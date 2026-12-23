@@ -1,9 +1,9 @@
 {
   "id": "./",
-  "name": "碎島狂鬥",
-  "short_name": "碎島狂鬥",
-  "description": "原創 3D 競技場格鬥：八個怪咖，五座快散掉的島，把人轟下去就對了。",
-  "lang": "zh-Hant",
+  "name": "Breakisle 碎島狂鬥",
+  "short_name": "Breakisle",
+  "description": "An original 3D arena fighter: eight oddballs, five crumbling islands, knock everyone off.",
+  "lang": "en",
   "dir": "ltr",
   "start_url": "./",
   "scope": "./",

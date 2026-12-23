@@ -1,17 +1,22 @@
-# 碎島狂鬥
+# Breakisle（碎島狂鬥）
 
-原創 3D 競技場格鬥遊戲，可以安裝到手機主畫面，離線也能玩。
+An original 3D arena fighting game. It installs to a phone's home screen and plays offline. English by default, Traditional Chinese in Settings.
 
-- 手機：左手拖曳移動，右邊按鈕攻擊、技能、必殺、跳、閃避。
-- 鍵盤：WASD 移動，J 攻擊，K 技能，L 必殺，空白鍵跳，Shift 閃避，E 用道具。
+- Phone: drag with the left thumb to move, buttons on the right to attack, use a skill, ultimate, jump and dodge.
+- Keyboard: WASD move, J attack, K skill, L ultimate, Space jump, Shift dodge, E item.
+- Stand still and dodge to lie down. Attack while lying or hanging to strike back.
 
-## 放上網址
+## Put it online
 
-這個資料夾就是完整的網站，不需要建置。用 GitHub Pages 時，來源選 `main` 分支的 `/ (root)`。
+This folder is the whole site, with nothing to build. For GitHub Pages, pick the `main` branch and `/ (root)` as the source.
 
-## 安裝到手機
+## Install on a phone
 
-- iPhone：用 Safari 打開網址，按「分享」，選「加入主畫面」。
-- Android：用 Chrome 打開網址，按畫面上的「安裝到手機」。
+- iPhone: open the address in Safari, tap Share, choose Add to Home Screen.
+- Android: open the address in Chrome and tap Install on phone.
 
-使用的開源元件授權見 `LICENSES.txt`。
+Open source licences are in `LICENSES.txt`.
+
+---
+
+原創 3D 競技場格鬥遊戲，可以裝到手機主畫面，離線也能玩。預設英文，設定裡可以換成繁體中文。GitHub Pages 的來源選 `main` 分支的 `/ (root)`。iPhone 用 Safari 的「加入主畫面」安裝，Android 用 Chrome 畫面上的安裝按鈕。

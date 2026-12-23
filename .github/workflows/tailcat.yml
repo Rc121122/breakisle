@@ -1,0 +1,50 @@
+# Builds the browser version of Tailscale's open source tailcat, from its official source, and saves it in this repository.
+# 從官方原始碼編譯 tailcat 的瀏覽器版本，存回這個專案。只有手動按下去才會執行。
+name: Build tailcat
+on:
+  workflow_dispatch:
+  push:
+    branches: [tailcat-build]
+    paths: [.github/workflows/tailcat.yml]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: tailscale/tailcat
+          ref: v0.8.0
+          path: _tailcat
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: _tailcat/go.mod
+          cache: false
+      - name: Build
+        working-directory: _tailcat
+        run: |
+          go run ./cmd/tailcat-webdist -o "$RUNNER_TEMP/dist"
+          mkdir -p "$GITHUB_WORKSPACE/tailcat"
+          gzip -9 -n -c "$RUNNER_TEMP/dist/main.wasm" > "$GITHUB_WORKSPACE/tailcat/main.wasm.gz"
+          cp "$RUNNER_TEMP/dist/wasm_exec.js" "$GITHUB_WORKSPACE/tailcat/"
+          {
+            echo "main.wasm.gz is tailcat (https://github.com/tailscale/tailcat), built from commit $(git rev-parse HEAD)."
+            echo "wasm_exec.js comes from the Go project. Licences of everything inside follow."
+            echo; echo "==== Go ===="; cat "$(go env GOROOT)/LICENSE"
+            GOOS=js GOARCH=wasm go list -deps -f '{{with .Module}}{{.Path}} {{.Dir}}{{end}}' ./web | sort -u | while read -r p d; do
+              for f in "$d"/LICENSE* "$d"/COPYING* "$d"/NOTICE*; do if [ -f "$f" ]; then echo; echo "==== $p ===="; cat "$f"; fi; done
+            done
+          } > "$GITHUB_WORKSPACE/tailcat/LICENSES.txt"
+          ls -l "$GITHUB_WORKSPACE/tailcat"
+      - name: Save
+        run: |
+          rm -rf _tailcat
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tailcat
+          git commit -m "Add the browser build of tailcat" || exit 0
+          git push

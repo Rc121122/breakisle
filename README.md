@@ -4,7 +4,8 @@ An original 3D arena fighting game. It installs to a phone's home screen and pla
 
 - Phone: drag with the left thumb to move, buttons on the right to attack, use a skill, ultimate, jump and dodge.
 - Keyboard: WASD move, J attack, K skill, L ultimate, Space jump, Shift dodge, E item.
-- Stand still and dodge to lie down. Attack while lying or hanging to strike back.
+- Dodge works on the ground only, right before a hit lands. Attack while lying or hanging to strike back.
+- Ten fighters with one speciality each, eleven battle modes, a tower and a training yard. Two kinds of items per match.
 
 ## Put it online
 

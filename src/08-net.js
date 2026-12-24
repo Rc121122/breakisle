@@ -3,6 +3,9 @@
 (function () {
   const { U } = SF, N = (SF.Net = {}), enc = new TextEncoder(), dec = new TextDecoder();
   N.VER = '/*SIMV*/dev'; N.MAX = 4;
+  // 給人看的版本編號（src/VERSION）與這一份檔案的編號，建置時填入；能不能連線只看上面的 VER
+  N.REL = '/*REL*/0.0.0'; N.BUILD = '/*BUILD*/dev'; N.rel = (v) => (/^\d{1,4}(\.\d{1,4}){1,2}$/.test(v) ? v : ''); // 對方傳來的編號要先檢查格式
+  N.newer = (a, b) => { const p = (v) => (N.rel(v) || '0').split('.').map(Number), A = p(a), B = p(b); for (let i = 0; i < 3; i++) { const d = (A[i] || 0) - (B[i] || 0); if (d) return d; } return 0; };
   N.now = () => performance.now();
   const BIT = ['atk', 'skl', 'ult', 'jump', 'dash', 'item', 'jumpH'];
   // 一步的輸入壓成三個位元組：方向兩個、按鈕一個
@@ -83,7 +86,7 @@
     get me() { return this.P.find((p) => p.pid === this.pid); }
     peer(pid) { return this.peers.find((p) => p.pid === pid); }
     attach(p) {
-      this.peers.push(p); p.onctl = (q, o) => this.ctl(q, o); p.oninput = (q, u) => this.input(q, u); p.onpath = () => this.on.change(); if (!this.host) { p.pid = 0; p.ctl({ k: 'hi', v: N.VER, hero: this.hero }); }
+      this.peers.push(p); p.onctl = (q, o) => this.ctl(q, o); p.oninput = (q, u) => this.input(q, u); p.onpath = () => this.on.change(); if (!this.host) { p.pid = 0; p.ctl({ k: 'hi', v: N.VER, n: N.REL, hero: this.hero }); }
     }
     all(o, x) { for (const p of this.peers) if (p !== x && (p.pid >= 0 || !this.host)) p.ctl(o); }
     share() { if (!this.host) return; this.all({ k: 'room', P: this.P, cfg: this.cfg, busy: this.busy }); this.on.change(); }
@@ -94,17 +97,19 @@
     setReady(v) { this.ready = v ? 1 : 0; if (!this.host) this.tell(); }
     canStart() { return this.host && !this.busy && this.P.length > 1 && this.P.every((p) => p.ready); }
     ctl(p, o) {
+      if (this.dead) return;
       if (o.k === 'rtc') { if (this.rtc) this.rtc(p, o); return; }
       const hero = (h) => (SF.ROSTER.some((r) => r.id === h) ? h : 'rumble');
       if (this.host) {
-        if (o.k === 'hi') { if (p.pid >= 0) return; const why = o.v !== N.VER ? 'ver' : this.P.length >= this.max() ? 'full' : ''; if (why) { p.ctl({ k: 'no', why }); setTimeout(() => this.lose(p), 1500); return; } let i = 1; while (this.P.some((q) => q.pid === i)) i++; p.pid = i; this.P.push({ pid: i, hero: hero(o.hero), ready: 0 }); p.ctl({ k: 'yes', pid: i }); this.on.note('join', i); this.share(); return; }
+        if (o.k === 'hi') { if (p.pid >= 0) return; const why = o.v !== N.VER ? 'ver' : this.P.length >= this.max() ? 'full' : ''; if (why) { p.ctl({ k: 'no', why, n: N.REL }); if (why === 'ver') this.on.note('ver', N.rel(o.n)); setTimeout(() => this.lose(p), 1500); return; } let i = 1; while (this.P.some((q) => q.pid === i)) i++; p.pid = i; this.P.push({ pid: i, hero: hero(o.hero), ready: 0 }); p.ctl({ k: 'yes', pid: i }); this.on.note('join', i); this.share(); return; }
         const q = this.P.find((x) => x.pid === p.pid); if (!q) return;
         if (o.k === 'me') { q.hero = hero(o.hero); q.ready = o.ready ? 1 : 0; this.share(); }
         else if (o.k === 'bye') this.lose(p, 'bye');
         else if (o.k === 'h' && this.sync && o.e === this.sync.ep) this.check(p, o);
       } else {
         if (o.k === 'yes') { this.pid = o.pid | 0; this.on.change(); }
-        else if (o.k === 'no') { this.on.over(o.why === 'full' ? 'full' : 'ver'); this.close(); }
+        else if (o.k === 'no') { this.on.over(o.why === 'full' ? 'full' : 'ver', N.rel(o.n)); this.close(); }
+        else if (o.k === 'back') { this.on.over('back'); this.close(); }
         else if (o.k === 'room') { if (!Array.isArray(o.P) || !o.cfg) return; this.P = o.P.slice(0, N.MAX).map((x) => ({ pid: x.pid | 0, hero: hero(x.hero), ready: x.ready ? 1 : 0, rtt: +x.rtt || 0, dir: x.dir ? 1 : 0 })); this.cfg = { mode: MODES.includes(o.cfg.mode) ? o.cfg.mode : 'ffa', stage: o.cfg.stage === 'random' || SF.STAGES.some((s) => s.id === o.cfg.stage) ? o.cfg.stage : 'random', lv: U.clamp(o.cfg.lv | 0, 0, 2), items: o.cfg.items ? 1 : 0, side: o.cfg.side ? 1 : 0 }; this.busy = !!o.busy; if (this.me) this.hero = this.me.hero; this.on.change(); }
         else if (o.k === 'go') { const m = this.valid(o.m); if (m) this.launch(m); }
         else if (o.k === 'd') { this.D = U.clamp(o.v | 0, 2, 20); if (this.sync) this.sync.D = this.D; }

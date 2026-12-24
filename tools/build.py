@@ -7,6 +7,9 @@ import hashlib
 js = [(os.path.basename(p), open(p, encoding='utf8').read()) for p in sorted(glob.glob(f'{R}/src/*.js'))]
 # 戰鬥程式的指紋：兩支手機的指紋一樣才能連線，因為兩邊要算出一模一樣的結果
 sim = hashlib.sha256(''.join(s for n, s in js if int(n[:2]) <= 8).encode()).hexdigest()[:10]; js = [(n, s.replace("'/*SIMV*/dev'", f"'{sim}'")) for n, s in js]
+# 版本編號寫在 src/VERSION，每次更新給玩家前要加一；BUILD 是這一份內容的短編號
+rel = open(f'{R}/src/VERSION').read().strip(); build = hashlib.sha256((rel + ''.join(s for _, s in js) + ''.join(open(f'{R}/src/{f}', encoding='utf8').read() for f in ('index.html', 'pwa/pwa.js', 'pwa/sw.js', 'pwa/head.html', 'pwa/body.html'))).encode()).hexdigest()[:6]
+js = [(n, s.replace('/*REL*/0.0.0', rel).replace('/*BUILD*/dev', build)) for n, s in js]
 # tailcat 的檔案放在 assets/tailcat（main.wasm.gz、wasm_exec.js、LICENSES.txt），沒有就先關閉連線功能
 TC = f'{R}/assets/tailcat' if os.path.isdir(f'{R}/assets/tailcat') else f'{R}/tailcat'; tcok = all(os.path.exists(f'{TC}/{f}') for f in ('main.wasm.gz', 'wasm_exec.js', 'LICENSES.txt')); tcv = hashlib.sha256(open(f'{TC}/main.wasm.gz', 'rb').read() + open(f'{TC}/wasm_exec.js', 'rb').read()).hexdigest()[:10] if tcok else ''
 online = [(n, s.replace('/*ONLINE*/0', '1' if tcok else '-1').replace('/*TCV*/', tcv)) for n, s in js]
@@ -39,13 +42,13 @@ P = f'{R}/dist-pwa'; three = f'{W}/node_modules/three/build/three.min.js'; os.ma
 q = re.sub(r'<script src="https://cdn[\s\S]*?<!--SCRIPTS-->', '<script src="./three.min.js"></script>\n<!--SCRIPTS-->', raw).replace('<claude-share id="share"></claude-share>\n', rd('pwa/body.html')); q = re.sub(r'claude-share\{.*\}\n', '', q); q = re.sub(r'<meta name="claude:search" content="([^"]*)">', r'<meta name="description" content="\1">', q)
 q = q.replace('</head>', rd('pwa/head.html') + '</head>').replace('/*F900*/', f9).replace('/*F700*/', f7).replace('<!--SCRIPTS-->', '\n'.join(f'<script>\n/* ==== {n} ==== */\n{s.strip()}\n</script>' for n, s in online + [('pwa.js', rd('pwa/pwa.js'))]))
 assert 'https://cdn' not in q and 'unpkg' not in q and 'claude' not in q.lower()
-open(f'{P}/index.html', 'w', encoding='utf8').write(q); shutil.copyfile(three, f'{P}/three.min.js'); shutil.copyfile(f'{R}/src/pwa/manifest.webmanifest', f'{P}/manifest.webmanifest'); shutil.copytree(f'{R}/assets/icons' if os.path.isdir(f'{R}/assets/icons') else f'{R}/icons', f'{P}/icons', dirs_exist_ok=True); shutil.copyfile(f'{R}/src/pwa/LICENSES.txt', f'{P}/LICENSES.txt'); open(f'{P}/.nojekyll', 'w').close()
+open(f'{P}/index.html', 'w', encoding='utf8').write(q); shutil.copyfile(three, f'{P}/three.min.js'); shutil.copyfile(f'{R}/src/pwa/manifest.webmanifest', f'{P}/manifest.webmanifest'); shutil.copytree(f'{R}/assets/icons' if os.path.isdir(f'{R}/assets/icons') else f'{R}/icons', f'{P}/icons', dirs_exist_ok=True); shutil.copyfile(f'{R}/src/pwa/LICENSES.txt', f'{P}/LICENSES.txt'); open(f'{P}/.nojekyll', 'w').close(); open(f'{P}/version.json', 'w').write(json.dumps({'n': rel, 'build': build}))
 files = ['index.html', 'three.min.js', 'manifest.webmanifest'] + sorted('icons/' + os.path.basename(p) for p in glob.glob(f'{P}/icons/*.png')); h = hashlib.sha256(rd('pwa/sw.js').encode())
 for f in files: h.update(open(f'{P}/{f}', 'rb').read())
 shutil.rmtree(f'{P}/tailcat', ignore_errors=True)
 if tcok: shutil.copytree(TC, f'{P}/tailcat')
 open(f'{P}/sw.js', 'w', encoding='utf8').write(rd('pwa/sw.js').replace('/*TCV*/', tcv).replace('/*VER*/', h.hexdigest()[:10]).replace('/*FILES*/[]', json.dumps(['./' if f == 'index.html' else './' + f for f in files])))
 with zipfile.ZipFile(f'{R}/Breakisle-install.zip', 'w', zipfile.ZIP_DEFLATED) as z:
-    for f in files + ['sw.js', 'LICENSES.txt', '.nojekyll']: z.write(f'{P}/{f}', f)
+    for f in files + ['sw.js', 'version.json', 'LICENSES.txt', '.nojekyll']: z.write(f'{P}/{f}', f)
     for f in sorted(os.listdir(TC)) if tcok else []: z.write(f'{TC}/{f}', f'tailcat/{f}')
-print('pwa', h.hexdigest()[:10], sum(os.path.getsize(f'{P}/{f}') for f in files) // 1024, 'KB')
+print('version', rel, build, 'pwa', h.hexdigest()[:10], sum(os.path.getsize(f'{P}/{f}') for f in files) // 1024, 'KB')

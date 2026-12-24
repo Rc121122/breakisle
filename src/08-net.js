@@ -114,12 +114,12 @@
         else if (o.k === 'bye') this.lose(p, 'bye');
       }
     }
-    valid(m) { if (!m || !Array.isArray(m.players) || m.players.length < 2 || m.players.length > 6 || !MODES.includes(m.mode) || !SF.STAGES.some((s) => s.id === m.stage)) return null; const ids = (x) => SF.ROSTER.some((r) => r.id === x); if (!m.players.every((p) => p && ids(p.id))) return null; return { mode: m.mode, stage: m.stage, seed: m.seed | 0, items: !!m.items, slow: m.slow ? 1 : 0, ep: m.ep & 255, D: U.clamp(m.D | 0, 2, 20), players: m.players.map((p) => ({ id: p.id, team: p.team | 0, pid: p.pid === undefined || p.pid === null ? -1 : p.pid | 0, lv: U.clamp(p.lv | 0, 0, 2) })) }; }
+    valid(m) { if (!m || !Array.isArray(m.players) || m.players.length < 2 || m.players.length > 6 || !MODES.includes(m.mode) || !SF.STAGES.some((s) => s.id === m.stage)) return null; const ids = (x) => SF.ROSTER.some((r) => r.id === x); if (!m.players.every((p) => p && ids(p.id))) return null; return { mode: m.mode, stage: m.stage, seed: m.seed | 0, items: !!m.items, slow: m.slow ? 1 : 0, pause: U.clamp(m.pause | 0, 0, 2), ep: m.ep & 255, D: U.clamp(m.D | 0, 2, 20), players: m.players.map((p) => ({ id: p.id, team: p.team | 0, pid: p.pid === undefined || p.pid === null ? -1 : p.pid | 0, lv: U.clamp(p.lv | 0, 0, 2) })) }; }
     // 主機排好席位後開打
-    start(slow) {
+    start(slow, pause) {
       if (!this.canStart()) return; const c = this.cfg, n = SF.mode(c.mode).n, H = this.P.slice(0, n), r = Math.random, L = new Array(n).fill(null), TM = c.mode === 'zone' || c.mode === 'flag', order = TM ? (c.side ? [0, 1, 2, 3] : [0, 2, 4, 1]) : [0, 1, 2, 3, 4, 5]; H.forEach((p, i) => { L[order[i]] = { id: p.hero, pid: p.pid }; });
       const rest = U.shuffle(SF.ROSTER.map((f) => f.id).filter((x) => !H.some((p) => p.hero === x)), r); for (let i = 0; i < n; i++) { if (!L[i]) L[i] = { id: rest.pop() || 'rumble', pid: -1 }; L[i].team = TM ? i % 2 : i; L[i].lv = c.lv; }
-      this.pace(1); const m = { mode: c.mode, stage: c.stage === 'random' ? ((L) => L[Math.floor(r() * L.length)].id)(SF.fits(c.mode)) : c.stage, seed: (r() * 1e9) | 0, items: !!c.items, slow: slow ? 1 : 0, players: L, ep: (this.ep + 1) & 255, D: this.D }; this.all({ k: 'go', m }); this.launch(this.valid(m)); this.share();
+      this.pace(1); const m = { mode: c.mode, stage: c.stage === 'random' ? ((L) => L[Math.floor(r() * L.length)].id)(SF.fits(c.mode)) : c.stage, seed: (r() * 1e9) | 0, items: !!c.items, slow: slow ? 1 : 0, pause: pause === undefined ? 1 : pause, players: L, ep: (this.ep + 1) & 255, D: this.D }; this.all({ k: 'go', m }); this.launch(this.valid(m)); this.share();
     }
     launch(m) { this.busy = true; this.m = m; this.ep = m.ep; this.D = m.D; this.ready = 0; for (const p of this.P) p.ready = p.pid === 0 ? 1 : 0; this.out = false; this.left = new Set(); this.on.start(m); }
     // 每個回合開始時建立新的同步

@@ -35,7 +35,7 @@
     zoomKick(v) { this.fkv -= v * 26 * (0.4 + 0.6 * this.o.shake); }
     slowmo(s, t) { if (this.o.noslow) return; if (s < this.slowTo || this.slowT <= 0) { this.slowTo = s; this.slowT = t; this.slow0 = t; } }
     // 慢動作：連線時所有人要一起慢，所以只在真人對真人時出現
-    slow2(a, b, me, s, t) { if (this.o.net ? a && b && a !== b && a.human && b.human : me) this.slowmo(s, t); }
+    slow2(a, b, me, s, t) { if (this.o.net && this.w.pauseMode < 2 && a && this.f[a.i].ut > this.w.t - 240 && this.w.fighters.filter((q) => q.human).length > 2) return; /* 三人以上連線時，大招命中不讓全場變慢 */ if (this.o.net ? a && b && a !== b && a.human && b.human : me) this.slowmo(s, t); }
     flash(c, a) { a *= this.o.flash; if (a > this.J.flash) { this.J.flash = a; this.fc.set(c); } }
     impact(a, c) { if (this.o.flash < 0.5) return; this.J.imp = Math.max(this.J.imp, a); if (this.post) this.post.u.impC.value.set(c); }
     screenAt(x, y, z) { const v = new T3.Vector3(x, y, z).project(this.cam); this.cx = U.clamp(v.x * 0.5 + 0.5, 0.1, 0.9); this.cy = U.clamp(v.y * 0.5 + 0.5, 0.1, 0.9); }
@@ -66,7 +66,7 @@
           case 'swing': { const f = e.f, c = f.def.color; fx.arc(f, e.s, e.s.ice ? 0x9be7ff : e.s.fire ? 0xff7a2c : f.empower > 0 ? 0x7ff0ff : c); S(e.s.r > 2.3 ? 'swing2' : 'swing1', 0.45); break; }
           case 'move': { const f = e.f; if (e.m.rise && e.mv === 'as') { fx.smoke(f.x, f.y, f.z, 8 * q, 0xffffff, 0.4, 3); S('whoosh', 0.7); } if (e.mv === 'sk') S('skill', 0.6); if (e.mv === 'ul') S('ult', 1); break; }
           case 'cue': if (e.lvl === 1) { fx.p.add({ x: e.f.x, y: e.f.y + 1, z: e.f.z, k: 2, c: 0xffffff, s: 0.9, s1: 0.1, l: 0.22, vr: 9 }); } break;
-          case 'super': { const f = e.f, me = f === this.hero, k = this.near(f.x, f.z); if (e.n) { this.J.tint = me ? 0.75 : 0.5; this.tc.set(U.mix(f.def.color, 0x120a24, 0.72)); if (me) this.push = { f, a: 0.4, t: 0, l: e.n / 60 + 0.25 }; this.J.lines = me ? 0.55 : 0.2; } this.shake(0.18 * k); fx.ring(f.x, f.y, f.z, 3.6, f.def.color, 0.6); fx.beam(f.x, f.y, f.z, 1.1, f.def.color, 0.7); fx.spray(22 * q, { x: f.x, y: f.y + 0.3, z: f.z, k: 2, c: f.def.color2, s: 0.16, s1: 0.02, l: 0.8, dr: 2 }, 5, 8, 6.28); break; }
+          case 'super': { const f = e.f, me = f === this.hero, k = this.near(f.x, f.z); this.f[f.i].ut = w.t; if (me || e.who.includes(this.hero)) { this.J.tint = me ? 0.75 : 0.5; this.tc.set(U.mix(f.def.color, 0x120a24, 0.72)); if (me) this.push = { f, a: 0.4, t: 0, l: Math.max(e.n, 18) / 60 + 0.25 }; this.J.lines = me ? 0.55 : 0.2; } this.shake(0.18 * k); fx.ring(f.x, f.y, f.z, 3.6, f.def.color, 0.6); fx.beam(f.x, f.y, f.z, 1.1, f.def.color, 0.7); fx.spray(22 * q, { x: f.x, y: f.y + 0.3, z: f.z, k: 2, c: f.def.color2, s: 0.16, s1: 0.02, l: 0.8, dr: 2 }, 5, 8, 6.28); break; }
           case 'jump': fx.smoke(e.x, e.y + 0.05, e.z, e.big ? 10 : 4 * q, 0xfff4e0, 0.2, 2.4); this.f[e.f.i].an.kick(3.6); S('jump', 0.35); break;
           case 'djump': fx.ring(e.x, e.y, e.z, 1.1, 0xffffff, 0.3); S('jump', 0.4, 1.25); break;
           case 'land': { const h = U.sat(e.v / 24); fx.smoke(e.x, e.y + 0.05, e.z, Math.round((3 + h * 9) * q), 0xfff4e0, 0.3, 2 + h * 4); this.f[e.f.i].an.kick(-3 - h * 4); if (e.tumble || e.spawn) { fx.ring(e.x, e.y, e.z, 1.6, 0xfff4e0, 0.35); this.shake(0.12 * n); S('thud', 0.7); } else S('land', 0.3); break; }
@@ -161,13 +161,13 @@
       for (const [z, v] of this.zv) { if (z.gone) { this.scene.remove(v.g); this.zv.delete(z); continue; } this.zoneTick(z, v, dt); }
     }
     fighter(v, dt, a, rdt) {
-      const f = v.f, fx = this.fx, w0 = this.w, hs = f.hitstop > 0 || this.w.freeze > 0, x = U.lerp(f.px, f.x, a), y = U.lerp(f.py, f.y, a), z = U.lerp(f.pz, f.z, a), sp = U.hyp(f.vx, f.vz) * 60; f.vis.set(x, y, z);
+      const f = v.f, fx = this.fx, w0 = this.w, hs = f.hitstop > 0 || f.haltT > 0 || this.w.freeze > 0, x = U.lerp(f.px, f.x, a), y = U.lerp(f.py, f.y, a), z = U.lerp(f.pz, f.z, a), sp = U.hyp(f.vx, f.vz) * 60; f.vis.set(x, y, z);
       this.reachUpd(v, a, dt); const gone = f.state === 'out' || (f.state === 'dead' && (!f.fly || f.sf > 46)); let vis = !gone; const foeHid = f.hidden && this.hero && f.team !== this.hero.team && !w0.seen(this.hero, f); if (foeHid) vis = false; v.g.visible = vis; v.ring.visible = v.blob.visible = vis && f.state !== 'dead'; if (v.arrow) v.arrow.visible = v.ring.visible; v.seen = vis;
       if (foeHid && !gone && w0.rules.dark && dt > 0) this.steps(v, x, y, z, sp);
       for (const k of ['shield', 'wall', 'bub', 'held', 'crown', 'tor', 'ball', 'chain']) if (!vis && v[k]) v[k].visible = false;
       if (!vis) return;
       let ox = 0, oz = 0; if (f.hitstop > 0 && v.shs && (f.state === 'hurt' || f.state === 'launch' || f.state === 'dead')) { const k = Math.sin(this.t * 95) * v.shs * Math.min(1, f.hitstop / 6); ox = v.shx * k; oz = v.shz * k; }
-      v.g.position.set(x + ox, y, z + oz); let dd = U.wrap(f.dir - f.pdir); v.g.rotation.set(0, f.pdir + dd * a, 0); const fr = f.mf + (hs ? 0 : a * (f.ts || 1)) - 1; const adt = hs ? (f.superPose && this.w.freezeF === f ? dt : dt * 0.06) : dt * (f.ts || 1); v.an.update(f, Math.max(adt, 0), Math.max(0, fr), sp); if (f.state === 'dead') v.g.scale.setScalar(f.size * Math.max(0.05, 1 - f.sf / 60)); else v.g.scale.setScalar(f.size);
+      v.g.position.set(x + ox, y, z + oz); let dd = U.wrap(f.dir - f.pdir); v.g.rotation.set(0, f.pdir + dd * a, 0); const fr = f.mf + (hs ? 0 : a * (f.ts || 1)) - 1; const adt = hs ? ((f.superPose && this.w.freezeF === f) || (f.haltMe && f.haltT > 6) ? dt : dt * 0.06) : dt * (f.ts || 1); v.an.update(f, Math.max(adt, 0), Math.max(0, fr), sp); if (f.state === 'dead') v.g.scale.setScalar(f.size * Math.max(0.05, 1 - f.sf / 60)); else v.g.scale.setScalar(f.size);
       // 受擊閃白與狀態色
       const U1 = v.m.mat.u; v.flash = Math.max(0, v.flash - rdt * (hs ? 5 : 9)); let fl = Math.min(1, v.flash * 1.5) * (0.55 + 0.35 * this.o.flash), c = v.fc; const mv = f.move;
       // 狀態色：受擊＝閃白、躺地與掛邊＝持續發白、防擊退＝金黃。這三種優先於其他狀態

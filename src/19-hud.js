@@ -32,7 +32,7 @@
       else if (e.k === 'capture') { const m = h && e.t === h.team; H.say(m ? tr('Your team holds the core', '我方佔領星核') : tr('Enemy team holds the core', '敵方佔領星核'), { c: m ? C.sky : C.coral, s: 30 }); } else if (e.k === 'zonepct') { const m = h && e.t === h.team; H.say(`${m ? tr('Your team', '我方') : tr('Enemy team', '敵方')} ${e.p}%`, { c: m ? C.sky : C.coral, s: 26, l: 1 }); }
       else if (e.k === 'clock') H.say(tr(`${e.s} seconds left`, `剩下 ${e.s} 秒`), { c: '#fff', s: 26 }); else if (e.k === 'tickdown') H.say(String(e.s), { s: 60, l: 0.8, c: C.coral });
       else if (e.k === 'perfect' && e.f === h) H.say(tr('Perfect dodge', '完美閃避'), { c: '#9ff4ff', s: 32, l: 0.9, sub: tr('Next hit is stronger', '下一擊變強') }); else if (e.k === 'pick' && e.f === h) { H.pt = 2.4; H.pid = e.id; }
-      else if (e.k === 'super') { const f = e.f; if (f === h || (e.n && h)) H.cut = { f, t: 0, l: f === h ? 1.05 : 0.85, me: f === h }; }
+      else if (e.k === 'super') { const f = e.f; if (f === h || (h && e.who.includes(h))) H.cut = { f, t: 0, l: f === h ? 1.05 : 0.85, me: f === h }; }
       if (g.train) g.trainEv(e);
     }
     g.view.ui.length = 0;

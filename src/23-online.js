@@ -27,7 +27,7 @@
     over(w) { const m = { full: tr('That room is already full.', '這個房間已經滿了。'), ver: tr('Your games are different versions. Reload the game on both phones, then try again.', '兩邊的遊戲版本不同，請都重新開啟遊戲再試。'), closed: tr('The host closed the room.', '房主關閉了房間。'), lost: tr('The connection to the host was lost.', '跟房主的連線中斷了。') }; g.room = g.net = null; clearInterval(O.iv); g.att = 0; g.attract(); O.open(); O.err = m[w] || m.lost; },
     start(m) {
       const r = g.room; g.att = 0; g.train = false; g.pend = {}; g.run = null; O.dlg && O.dlg.close(); O.tab = undefined; g.net = r; g.first = 1; g.round = { n: 1, win: [0, 0] };
-      g.opt = { stage: m.stage, mode: m.mode, items: m.items, slow: m.slow, seed: m.seed, players: m.players.map((p) => { const n = SF.fighter(p.id).name; return p.pid >= 0 ? { id: p.id, team: p.team, human: true, pre: p.pid === r.pid ? '' : `P${p.pid + 1}`, me: p.pid === r.pid, name: p.pid === r.pid ? n : SF.L(`P${p.pid + 1} ${SF.fighter(p.id).name}`, `P${p.pid + 1} ${SF.fighter(p.id).name}`) } : { id: p.id, team: p.team, ai: { lv: p.lv } }; }) };
+      g.opt = { stage: m.stage, mode: m.mode, items: m.items, slow: m.slow, pause: m.pause, seed: m.seed, players: m.players.map((p) => { const n = SF.fighter(p.id).name; return p.pid >= 0 ? { id: p.id, team: p.team, human: true, pre: p.pid === r.pid ? '' : `P${p.pid + 1}`, me: p.pid === r.pid, name: p.pid === r.pid ? n : SF.L(`P${p.pid + 1} ${SF.fighter(p.id).name}`, `P${p.pid + 1} ${SF.fighter(p.id).name}`) } : { id: p.id, team: p.team, ai: { lv: p.lv } }; }) };
       g.begin(); A.music(m.stage);
     },
     redo(e, s) { if (!g.net) return; g.net.ep = e; g.first = 1; g.opt.seed = s; if (g.state === 'result') return; g.begin(); },
@@ -87,7 +87,7 @@
     cyc('st', st.name, stg, cfg.stage, (v) => r.set('stage', v)); }
     // 底部
     const hb = 62 * s; if (G.ibtn('ch', 'swap', L, by, hb, { h: 48 * s, r: 0.4, t: tr('Change fighter', '換角色') })) return g.go('hero'); const gx = L + hb + 10 * s, gw = R - gx, ok = r.canStart();
-    if (r.host) { if (G.btn('go', gx, by, gw, 48 * s, ok ? tr('Fight', '開打') : r.P.length < 2 ? tr('Waiting for a friend', '等朋友加入') : tr('Not all ready', '還有人沒準備'), { c: C.coral, tc: ok ? '#fff' : C.ink, fs: ok ? 24 : 16, off: !ok, pri: ok, key: ok ? 'ok' : null })) r.start(g.set.slow); }
+    if (r.host) { if (G.btn('go', gx, by, gw, 48 * s, ok ? tr('Fight', '開打') : r.P.length < 2 ? tr('Waiting for a friend', '等朋友加入') : tr('Not all ready', '還有人沒準備'), { c: C.coral, tc: ok ? '#fff' : C.ink, fs: ok ? 24 : 16, off: !ok, pri: ok, key: ok ? 'ok' : null })) r.start(g.set.slow, g.set.pause); }
     else if (G.btn('rd', gx, by, gw, 48 * s, r.busy ? tr('They are still fighting', '他們還在打') : r.ready ? tr('Cancel ready', '取消準備') : tr('Ready', '準備'), { c: r.ready ? C.teal : C.yellow, tc: r.ready ? '#fff' : C.ink, fs: r.ready || r.busy ? 16 : 22, off: r.busy, pri: 1, key: 'ok' })) r.setReady(!r.ready); void me; toast();
   };
   if (globalThis.document && document.addEventListener) { let hid = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) hid = Date.now(); else if (g.room && g.room.host && g.room.wake && Date.now() - hid > 3000) g.room.wake(); }); if (globalThis.addEventListener) addEventListener('hashchange', () => O.hash()); }

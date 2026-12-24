@@ -9,7 +9,7 @@
       const cv = $('gl'), ui = $('ui'), renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }), probe = $('safe');
       const safe = () => { const s = getComputedStyle(probe), p = (k) => parseFloat(s[k]) || 0; return { l: p('paddingLeft'), r: p('paddingRight'), t: p('paddingTop'), b: p('paddingBottom') }; };
       const mobile = /iPhone|iPad|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && Math.min(screen.width, screen.height) < 900); SF.I.touch = mobile; SF.I.gesture = () => SF.A.unlock(); SF.I.attach(ui); addEventListener('keydown', () => SF.A.unlock());
-      g.init({ renderer, ui, mobile, width: () => ui.clientWidth || innerWidth, height: () => ui.clientHeight || innerHeight, dpr: () => devicePixelRatio || 1, safe }); SF.Online.hash();
+      g.init({ renderer, ui, mobile, width: () => ui.clientWidth || innerWidth, height: () => ui.clientHeight || innerHeight, dpr: () => devicePixelRatio || 1, safe }); SF.Online.hash(); SF.Online.resume();
       let rt = 0; const rs = () => { clearTimeout(rt); rt = setTimeout(() => g.resize(), 80); }; addEventListener('resize', rs); addEventListener('orientationchange', rs); if (globalThis.visualViewport && visualViewport.addEventListener) visualViewport.addEventListener('resize', rs); addEventListener('pageshow', rs); setTimeout(rs, 400); setTimeout(rs, 1500);
       document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!g.net) g.pauseGame(); SF.A.pause(true); } else SF.A.pause(false); });
       cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); $('load').style.display = 'grid'; msg(SF.T('The system took back the graphics memory. Please reload the page.', '畫面資源被系統收回了，請重新整理頁面')); });

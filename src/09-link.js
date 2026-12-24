@@ -46,9 +46,9 @@
 
   /* ---------- 開房與加入 ---------- */
   // 回傳 { room, addr }；離開畫面太久再回來時用同一把鑰匙重開，邀請連結不會變
-  N.create = async (hero, on) => {
-    await tc.load(); const room = new N.Room(true, hero, on), call = N.direct(room); let srv = null, key = '';
-    const listen = async () => { srv = await globalThis.tailcatListen({ derpMapURL: N.DERP, privateKey: key, onConnection: (c) => { if (room.dead) return c.close(); const s = stream(c), p = new N.Peer(-1); p.pid = -1; room.attach(p); p.add(s); s.read(); const pr = setInterval(() => { if (p.dead || room.dead) clearInterval(pr); else if (p.pid >= 0) { clearInterval(pr); call(p, 1); } }, 200); } }); key = srv.privateKeyJSON; room.addr = srv.addr; };
+  N.create = async (hero, on, old) => {
+    await tc.load(); const room = new N.Room(true, hero, on), call = N.direct(room); let srv = null, key = old || '';
+    const listen = async () => { srv = await globalThis.tailcatListen({ derpMapURL: N.DERP, privateKey: key, onConnection: (c) => { if (room.dead) return c.close(); const s = stream(c), p = new N.Peer(-1); p.pid = -1; room.attach(p); p.add(s); s.read(); const pr = setInterval(() => { if (p.dead || room.dead) clearInterval(pr); else if (p.pid >= 0) { clearInterval(pr); call(p, 1); } }, 200); } }); key = room.key = srv.privateKeyJSON; room.addr = srv.addr; };
     await listen(); room.onclose = () => { try { srv.close(); } catch (e) { /* 略過 */ } };
     room.wake = async () => { if (room.dead || room.peers.length || room.waking) return; room.waking = 1; try { srv.close(); await listen(); } catch (e) { on.note('relisten'); } room.waking = 0; }; return room;
   };

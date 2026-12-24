@@ -5,6 +5,7 @@ self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((k) => P
 self.addEventListener('message', (e) => { if (e.data === 'go') self.skipWaiting(); });
 self.addEventListener('fetch', (e) => {
   const q = e.request; if (q.method !== 'GET' || new URL(q.url).origin !== self.location.origin) return;
+  if (q.mode !== 'navigate' && (q.cache === 'reload' || q.cache === 'no-store')) return; // 檢查更新時要直接問網站
   if (q.url.includes('/tailcat/')) { e.respondWith(caches.open(TC).then((c) => c.match(q).then((r) => r || fetch(q).then((n) => { if (n.ok) { const k = n.clone(); e.waitUntil(c.put(q, k).catch(() => {})); } return n; })))); return; }
   e.respondWith(caches.open(V).then((c) => c.match(q.mode === 'navigate' ? './' : q, { ignoreSearch: true })).then((r) => r || fetch(q)));
 });

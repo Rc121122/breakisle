@@ -9,7 +9,7 @@ def sub(s, a, b, n=1):
     return s.replace(a, b)
 rd = lambda f: open(f'{P}/{f}', encoding='utf8').read()
 shutil.copytree(P, O, dirs_exist_ok=True)
-page = sub(sub(rd('index.html'), "'breakisle.v1'", "'breakisle-test.v1'"), 'apple-mobile-web-app-title" content="Breakisle"', 'apple-mobile-web-app-title" content="碎島測試"'); page = re.sub(r'<title>[^<]*</title>', '<title>Breakisle 測試版</title>', page, count=1)
+page = sub(sub(rd('index.html'), "'breakisle.v1'", "'breakisle-test.v1'"), 'apple-mobile-web-app-title" content="Breakisle"', 'apple-mobile-web-app-title" content="碎島測試"'); page = sub(sub(page, "PRE = 'breakisle-'", "PRE = 'testisle-'"), "'breakisle.back'", "'breakisle-test.back'"); page = re.sub(r'<title>[^<]*</title>', '<title>Breakisle 測試版</title>', page, count=1)
 man = sub(sub(rd('manifest.webmanifest'), '"Breakisle 碎島狂鬥"', '"Breakisle 測試版"'), '"short_name": "Breakisle"', '"short_name": "碎島測試"')
 v = hashlib.sha256((page + man).encode()).hexdigest()[:10]
 sw = sub(rd('sw.js'), 'breakisle-', 'testisle-', 3); sw = re.sub(r"const V = 'testisle-[0-9a-f]+'", f"const V = 'testisle-{v}'", sw)

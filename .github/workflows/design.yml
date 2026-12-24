@@ -18,3 +18,5 @@ jobs:
       - run: node tools/design.js --check
       - name: Quick fight test
         run: node tools/balance.js duel 4 1
+      - name: Update button test
+        run: node tools/updatetest.js

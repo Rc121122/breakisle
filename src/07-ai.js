@@ -1,0 +1,203 @@
+// 電腦對手：網格尋路 + 反應延遲 + 各角色的出招習慣。不讀玩家按鍵，只看畫面上看得到的事
+(function () {
+  const { U } = SF;
+  // 尋路範圍跟著場景大小走：小場景 ±18 x ±14，大場景在 nav 裡寫自己的範圍
+  let X0 = -18, Z0 = -14, NX = 37, NZ = 29; const MAXN = 57 * 47, VOID = -50, BLOCK = -60;
+  const idx = (x, z) => (z - Z0) * NX + (x - X0);
+  // 全場共用的高度網格，每 20 步更新
+  function grid(w) {
+    const [ax, az] = w.stage.nav || [18, 14]; X0 = -ax; Z0 = -az; NX = ax * 2 + 1; NZ = az * 2 + 1; const n = w.nav || (w.nav = { t: -99, h: new Float32Array(NX * NZ) });
+    if (w.t - n.t < 20) return n; n.t = w.t; const ter = w.ter, bl = ter.solids.filter((s) => s.on && s.wall && !s.oneWay && (!s.walk || s.hp > 0)), hot = ter.solids.filter((s) => s.hot);
+    for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
+      const x = i + X0, z = j + Z0; let v = ter.ground(x, z, 6, -0.15, 0);
+      if (v < -20) v = VOID; else if (ter.gs.hot) v = BLOCK;
+      for (const s of bl) if (s.inside(x, z, 0.45)) { v = BLOCK; break; }
+      if (v > BLOCK) for (const s of hot) if (s.inside(x, z, 0.3) && ter.ground(x, z, 6, 0, 0) < -0.3) v = BLOCK;
+      n.h[idx(x, z)] = v;
+    }
+    return n;
+  }
+  const open = new Int32Array(MAXN), gs = new Float32Array(MAXN), fr = new Int32Array(MAXN), stamp = new Int32Array(MAXN); let st = 0;
+  function path(w, sx, sz, tx, tz) {
+    const h = grid(w).h, cl = (v, a, n) => U.clamp(Math.round(v) - a, 0, n - 1), s = cl(sz, Z0, NZ) * NX + cl(sx, X0, NX); let t = cl(tz, Z0, NZ) * NX + cl(tx, X0, NX);
+    if (h[t] <= VOID) { let b = -1, bd = 1e9; const ti = t % NX, tj = (t / NX) | 0; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const a = ti + i, c = tj + j; if (a < 0 || c < 0 || a >= NX || c >= NZ) continue; const q = c * NX + a; if (h[q] > VOID && i * i + j * j < bd) { bd = i * i + j * j; b = q; } } if (b < 0) return null; t = b; }
+    if (s === t) return []; st++; let n = 0; const tx_ = t % NX, tz_ = (t / NX) | 0, H = (q) => U.hyp((q % NX) - tx_, ((q / NX) | 0) - tz_);
+    open[n++] = s; gs[s] = 0; fr[s] = -1; stamp[s] = st; const closed = path.c || (path.c = new Int32Array(MAXN)); let guard = 0;
+    while (n && guard++ < NX * NZ) {
+      let bi = 0, bv = 1e9; for (let i = 0; i < n; i++) { const v = gs[open[i]] + H(open[i]); if (v < bv) { bv = v; bi = i; } }
+      const q = open[bi]; open[bi] = open[--n]; if (q === t) break; closed[q] = st; const qx = q % NX, qz = (q / NX) | 0, hq = h[q] > VOID ? h[q] : 0;
+      for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
+        if (!i && !j) continue; const a = qx + i, c = qz + j; if (a < 0 || c < 0 || a >= NX || c >= NZ) continue; const p = c * NX + a; if (closed[p] === st || h[p] <= VOID) continue;
+        if (i && j && (h[qz * NX + a] <= VOID || h[c * NX + qx] <= VOID)) continue;
+        const dh = h[p] - hq; if (dh > 3.1) continue; const g = gs[q] + (i && j ? 1.41 : 1) + (dh > 1.7 ? 5 : dh > 0.45 ? 2.2 : 0);
+        if (stamp[p] !== st || g < gs[p]) { if (stamp[p] !== st) { open[n++] = p; stamp[p] = st; } gs[p] = g; fr[p] = q; }
+      }
+    }
+    if (stamp[t] !== st) return null; const out = []; for (let q = t; q !== s && q >= 0; q = fr[q]) out.push([(q % NX) + X0, ((q / NX) | 0) + Z0, h[q]]); return out.reverse();
+  }
+  // 直線能不能走
+  function straight(w, f, tx, tz) {
+    const h = grid(w).h, dx = tx - f.x, dz = tz - f.z, d = U.hyp(dx, dz), n = Math.ceil(d / 0.6); let y = f.y;
+    for (let i = 1; i <= n; i++) { const x = f.x + (dx * i) / n, z = f.z + (dz * i) / n, a = Math.round(x) - X0, b = Math.round(z) - Z0; if (a < 0 || b < 0 || a >= NX || b >= NZ) return false; const v = h[b * NX + a]; if (v <= VOID) return false; if (v - y > 0.5) return false; y = v; }
+    return true;
+  }
+  const LV = [
+    { think: 26, react: 24, dodge: 0.05, chain: 0.6, skill: 0.25, gu: 0.25, idle: 0.42, item: 0.5, aim: 0.5 },
+    { think: 14, react: 14, dodge: 0.22, chain: 0.88, skill: 0.6, gu: 0.6, idle: 0.14, item: 0.85, aim: 0.85 },
+    { think: 7, react: 8, dodge: 0.48, chain: 0.98, skill: 0.92, gu: 0.85, idle: 0.02, item: 1, aim: 1 },
+  ];
+  // 什麼時候放技能：d 距離、t 對手、f 自己、foes 看得到的敵人、w 世界
+  const crowd = (f, L, r) => L.filter((o) => U.hyp(o.x - f.x, o.z - f.z) < r).length, hurtPal = (w, f, r) => w.fighters.some((o) => o.team === f.team && o.active() && o.hp < o.hpMax * 0.8 && U.hyp(o.x - f.x, o.z - f.z) < r);
+  const SK = {
+    cobble: (d, t, f, L, w) => (d < 2.8 && t.move && !t.move.fin) || w.projs.some((p) => p.owner.team !== f.team && U.hyp(p.x - f.x, p.z - f.z) < 4.5),
+    flurry: (d, t) => d < 4.2 && d > 1.2,
+    dewcap: (d, t, f, L, w) => (hurtPal(w, f, 3.4) && d < 7) || d < 2.6,
+    flick: (d) => d < 4.8,
+    inkwell: (d) => d > 3 && d < 9,
+    timber: (d, t, f, L, w, ai) => { if (d > 2.2 && d < 6 && f.hp < f.hpMax * 0.5) { ai.lift = 0; return true; } if (d < 1.9) { ai.lift = w.rng() < 0.45 ? 1 : 0; return true; } return false; },
+    skid: (d) => d < 5 && d > 1,
+    moonpip: (d) => d > 1.5 && d < 7,
+    hemly: (d) => d < 5.5,
+    rumble: (d, t) => d < 3 || (d < 5 && t.def.gun),
+  };
+  const UL = { cobble: (d, t, f, L) => d < 4, flurry: (d) => d < 5, dewcap: (d, t, f, L, w) => (f.hp < f.hpMax * 0.62 && d < 5) || f.hp < f.hpMax * 0.4 || w.fighters.some((o) => o.team === f.team && o.active() && o.hp < o.hpMax * 0.35 && U.hyp(o.x - f.x, o.z - f.z) < 5), flick: (d) => d < 6.5, inkwell: (d) => d < 5.5, timber: (d) => d < 3.6, skid: (d) => d > 2 && d < 11, moonpip: (d) => d < 6.5, hemly: (d, t, f, L) => crowd(f, L, 6) >= Math.min(2, L.length) && d < 6, rumble: (d) => d < 2.8 };
+  class AI {
+    constructor(w, f, lv) { this.w = w; this.f = f; this.p = LV[lv === undefined ? 1 : lv]; this.next = 0; this.mx = this.mz = 0; this.press = {}; this.path = null; this.pt = 0; this.tg = null; this.seenMv = null; this.lastS = ''; this.str = 1; this.wait = 0; this.stuck = 0; this.goal = null; }
+    out(mx, mz, b) { const o = { mx: mx || 0, mz: mz || 0, jumpH: this.hold > 0 }; if (this.hold > 0) this.hold--; Object.assign(o, b); return o; }
+    think() {
+      const { w, f, p } = this, r = w.rng, b = {};
+      if (!f.active() || f.dummy) return this.out();
+      if (this.delay) { if (--this.delay.t <= 0) { Object.assign(b, this.delay.b); if (this.delay.m) { this.mx = this.delay.m[0]; this.mz = this.delay.m[1]; } this.delay = null; return this.out(this.mx, this.mz, b); } }
+      const S = f.state, fresh = S !== this.lastS; this.lastS = S;
+      if (f.blindT > 0) { if (w.t % 40 === 0) { this.mx = r() * 2 - 1; this.mz = r() * 2 - 1; } if (S === 'free' && f.ground) { if (r() < 0.05) b.atk = 1; const q = this.safe(this.mx, this.mz); return this.out(q[0] * 0.6, q[1] * 0.6, b); } } // 被閃到就看不見
+      if (S === 'ledge') { if (f.sf > 12 + p.react) { const n = w.nearestFoe(f, 3); if (n && r() < p.gu) b.atk = 1; else b.jump = 1; } return this.out(0, 0, b); }
+      if (S === 'trap') { if (w.t % (p.react > 20 ? 9 : 6) === 0) b.atk = 1; return this.out(0, 0, b); }
+      if (S === 'launch' || S === 'hurt') {
+        const below = w.ter.ground(f.x, f.z, f.y + 1, 0) > -20;
+        const g = below ? null : w.nearestGround(f.x, f.z, f.y, 14); if (f.gv && !f.gv.y) return this.out(-f.gv.x, -f.gv.z, b); return g ? this.out(...this.to(g.x, g.z), b) : this.out(0, 0, b);
+      }
+      if (S === 'down') { // 躺著等：有人靠近就起身反擊，沒人就起來
+        if (fresh) this.gu = r() < p.gu; const n = w.nearestFoe(f, 6), D = n ? U.hyp(n.x - f.x, n.z - f.z) : 99, R = f.def.m.gu.hits[0].R;
+        if (f.sf < 14 + p.react * 0.5) return this.out();
+        if (this.gu && D < R - 0.1 && !n.isInv() && r() < 0.3) b.atk = 1; else if (f.sf > (this.gu && D < 5 ? 110 : 34) + p.react || D > 5.5) b.jump = 1;
+        return this.out(0, 0, b);
+      }
+      if (S === 'held' || S === 'swirl' || S === 'getup' || S === 'spawn') return this.out();
+      if (f.gv && !f.gv.y && !(w.ter.ground(f.x + f.gv.x * 3, f.z + f.gv.z * 3, f.y + 0.5, 0) > -20)) return this.out(-f.gv.x, -f.gv.z, b);
+      if (f.zip && f.zip.ride) return this.out();
+      const below = w.ter.ground(f.x, f.z, f.y + 0.5, 0) > -20;
+      // 回場
+      if (!f.ground && !below && f.padT <= 0 && S !== 'throw') {
+        const g = w.nearestGround(f.x, f.z, f.y, 15); if (g) {
+          const m = this.to(g.x, g.z);
+          if (f.vy < -0.02 && f.y < g.y + 0.6 && S !== 'move') {
+            const d = U.hyp(g.x - f.x, g.z - f.z);
+            if (f.jumps > 0) b.jump = 1; else if (!f.airSk && f.cdS <= 0 && (d < 9 || f.y < g.y - 1)) b.skl = 1;
+          }
+          this.path = null; return this.out(m[0], m[1], b);
+        }
+      }
+      // 危險區
+      for (const d of w.dangers) {
+        if (d.owner && d.owner.team === f.team) continue; if (d.t > 70 - p.react) continue;
+        const dx = f.x - d.x, dz = f.z - d.z, D = d.lane ? Math.abs(dz) : U.hyp(dx, dz); if (D > d.r + 0.6 || (d.lane && Math.abs(dx) > 9 && w.st.tram && w.st.tram.on) || (d.soft && r() < 0.5)) continue;
+        if (r() < 0.25 && p.react > 20) continue;
+        const m = d.lane ? [0, dz >= 0 ? 1 : -1] : D < 0.1 ? [1, 0] : [dx / D, dz / D]; const s = this.safe(m[0], m[1]);
+        if (d.t < 9 && D < d.r && f.dashes > 0 && f.ground && r() < p.dodge * 0.5 && S === 'free') b.dash = 1; return this.out(s[0], s[1], b);
+      }
+      const foes = w.foes(f).filter((o) => w.seen(f, o));
+      if (w.t >= this.next || !this.tg || !this.tg.active()) {
+        this.next = w.t + p.think + r.int(p.think); let bs = 1e9; this.tg = null;
+        for (const o of foes) { let s = U.hyp(o.x - f.x, o.z - f.z) + (o.hp / o.hpMax) * 3 + (o === this.old ? -2 : 0) + (o.isInv() ? 4 : 0); for (const q of w.fighters) if (q !== f && q.team !== o.team && q.brain && q.brain.tg === o) s += 2.4; if (s < bs) { bs = s; this.tg = o; } }
+        this.old = this.tg; this.wait = r() < p.idle ? 10 + r.int(24) : 0; this.str = r() < 0.5 ? 1 : -1; this.useS = r() < p.skill; this.goItem = r() < p.item; this.zoneB = r() < 0.7;
+      }
+      const t = this.tg, d = t ? U.hyp(t.x - f.x, t.z - f.z) : 99, dy = t ? t.y - f.y : 0;
+      // 看到對手起手才閃
+      if (S === 'free' || S === 'move') for (const o of foes) {
+        const m = o.move; if (!m || (p.react < 10 && !m.hits.length && o.mv !== 'ul' && o.mv !== 'sk')) continue; const key = o.i + ':' + (w.t - o.mf); if (this.seenMv === key) continue; const D = U.hyp(o.x - f.x, o.z - f.z);
+        if (D > (o.mv === 'ul' ? 7 : o.mv === 'sk' ? 5.5 : 3) || Math.abs(U.wrap(SF.M.atan2(f.x - o.x, f.z - o.z) - o.dir)) > 0.9) continue; this.seenMv = key;
+        const busy = S === 'move' && f.mf < f.mvd.cancel; if (busy || !f.ground) continue; const hf = (m.hits[0] ? m.hits[0].f0 : 12) - o.mf; if (r() < p.dodge && f.dashes > 0) { const a = o.dir + (r() < 0.5 ? 1.5 : -1.5), s = this.safe(SF.M.sin(a), SF.M.cos(a)); this.delay = { t: Math.max(1, Math.max(p.react - 4 - r.int(4), hf - 5 + r.int(4))), b: { dash: 1 }, m: s }; }
+      }
+      for (const q of w.projs) if (q.owner && q.owner.team !== f.team && q.hit && f.ground && !this.delay && q.sp > 6 && f.dashes > 0) { const dx = f.x - q.x, dz = f.z - q.z, D = U.hyp(dx, dz); if (D < 4 && D > 1.4 && dx * q.dirx + dz * q.dirz > D * 0.93 && this.seenP !== q.id) { this.seenP = q.id; if (r() < p.dodge * 0.8) { const s = this.safe(q.dirz * this.str, -q.dirx * this.str); this.delay = { t: 2, b: { dash: 1 }, m: s }; } } }
+      if (S === 'move') {
+        if (f.mvHit && f.mf >= f.mvd.cancel - 3 && r() < p.chain) { b.atk = 1; }
+        else if (!f.mvHit && f.mf >= f.mvd.cancel - 2 && d < f.def.range + 0.6 && r() < p.chain * 0.7) b.atk = 1;
+        if (f.mvd.jc && f.mvHit && f.mf > f.mvHit + 4 && r() < p.chain * 0.8) { b.jump = 1; this.chase = 1; }
+        if (f.mv === 'as' && f.mvd.glide) { const g = w.nearestGround(f.x, f.z, f.y, 14); if (!below && g) return this.out(...this.to(g.x, g.z), b); }
+        if (f.mv === 'ul' && f.def.id === 'timber' && t) { const k = d > 3.2 ? 1 : d < 2 ? -1 : 0, m = this.to(t.x, t.z); return this.out(m[0] * k, m[1] * k, b); }
+        const m = t ? this.to(t.x, t.z) : [0, 0]; return this.out(m[0], m[1], b);
+      }
+      if (S !== 'free') return this.out(this.mx, this.mz, b);
+      if (this.chase && !f.ground) { if (t && (t.state === 'launch' || t.state === 'hurt') && d < 2.2) { if (f.vy < 0.1 || t.y < f.y + 1.2) { b.atk = 1; this.chase = 0; } } const m = t ? this.to(t.x, t.z) : [0, 0]; if (f.sf > 40) this.chase = 0; return this.out(m[0], m[1], b); } else this.chase = 0;
+      // 道具
+      if (f.carry && w.t % 20 === f.i) { const R = w.rules, b0 = R.bases[f.team], pal = w.fighters.find((o) => o !== f && o.team === f.team && o.active() && U.hyp(o.x - f.x, o.z - f.z) < 9 && U.hyp(o.x - b0.x, o.z - b0.z) < U.hyp(f.x - b0.x, f.z - b0.z) - 2.5); if (pal && (d < 3.5 || r() < 0.25)) { b.item = 1; return this.out(...this.to(pal.x, pal.z), b); } }
+      if (f.item && !f.carry && f.ground && r() < 0.09 * (0.4 + p.item)) {
+        const id = f.item.id, hp = f.hp / f.hpMax;
+        const go = { tuna: d < 2.3 && Math.abs(dy) < 1, popcorn: d > 2.5 && d < 8.5, pearl: d > 1.5 && d < 9, soda: d > 3 || r() < 0.2, charm: d > 2.5, bento: hp < 0.62 && d > 3.5 }[id];
+        if (go) { b.item = 1; const m = t ? this.to(t.x, t.z) : [0, 0]; return this.out(m[0], m[1], b); }
+      }
+      let gx, gz, near = 0.4, want = null;
+      const R = w.rules;
+      if (this.goItem && w.items.length && !f.item && !f.carry) { let bi = null, bd = f.hp / f.hpMax < 0.5 ? 9 : 6.5; for (const it of w.items) { const D = U.hyp(it.x - f.x, it.z - f.z); if (D < bd && D < d + 2) { bd = D; bi = it; } } if (bi) want = [bi.x, bi.z, 0.2]; }
+      const goal = R.goal ? R.goal(f, this, d) : null; if (goal) { want = goal; if (goal[3] && U.hyp(goal[0] - f.x, goal[1] - f.z) < f.def.range + 0.5 && f.ground) { if (r() < 0.25) b.atk = 1; return this.out(...this.to(goal[0], goal[1]), b); } if (d > 2.4 || f.carry) { if (U.hyp(goal[0] - f.x, goal[1] - f.z) >= goal[2]) { const m = this.walk(goal[0], goal[1], b); return this.out(m[0], m[1], b); } } else want = null; }
+      if (R.zone && this.zoneB && !want) { const z = R.zone, D = U.hyp(z.x - f.x, z.z - f.z); if (D > z.r * 0.7 && !(d < (f.def.gun ? 2.2 : f.def.range + 0.5))) want = [z.x + SF.M.sin(f.i * 2.1) * z.r * 0.42, z.z + SF.M.cos(f.i * 2.1) * z.r * 0.42, 0.5]; else if (!t || d > 6) want = [z.x, z.z, 1.2]; }
+      if (t && !want) {
+        const far = f.def.range > 4, rg = f.def.range;
+        const los = Math.abs(dy) < 1.2 && !w.ter.blocked(f.x, f.y + 0.9, f.z, t.x, t.y + 0.9, t.z);
+        if (R.mode === 'tower' && f.ground && d < 3.6 && !f.boss) { let q = 0; for (const o of w.fighters) if (o !== f && o.team === f.team && o.active() && !o.dummy && (o.state === 'move' || U.hyp(o.x - t.x, o.z - t.z) < d - 0.2)) q = 1; if (q && r() < 0.97) this.wait = Math.max(this.wait, 2); }
+        // 對手躺著或掛在邊緣時不要貼上去，退到起身反擊打不到的地方等
+        if (f.ground && (t.state === 'down' || t.state === 'ledge' || t.state === 'getup') && r() < 0.3 + p.aim * 0.68 && d < 6) { const k = d < 3.5 ? -1 : d > 4.3 ? 1 : 0, m = this.to(t.x, t.z), q = this.safe(m[0] * k - m[1] * this.str * 0.6, m[1] * k + m[0] * this.str * 0.6); return this.out(q[0] * 0.7, q[1] * 0.7, b); }
+        if (this.wait > 0) { this.wait--; const m = this.safe(-(t.z - f.z) / d * this.str, ((t.x - f.x) / d) * this.str); return this.out(m[0] * 0.6, m[1] * 0.6, b); }
+        if (f.ground && !t.isInv()) {
+          const id = f.def.id;
+          if (f.ult >= 100 && !(f.peace > 0) && d < 12 && (los || id === 'skid') && t.state !== 'dash' && UL[id](d, t, f, foes, w) && r() < 0.1 + p.skill * 0.1 && (id !== 'rumble' || this.rushOk(t, 3))) { b.ult = 1; return this.out(...this.to(t.x, t.z), b); }
+          if (this.useS && f.cdS <= 0 && r() < 0.16) {
+            this.lift = 0; if (SK[id](d, t, f, foes, w, this) && (los || id === 'dewcap' || id === 'inkwell')) { b.skl = 1; this.useS = r() < p.skill; return this.out(...(this.lift ? [0, 0] : this.to(t.x, t.z)), b); }
+          }
+          if (t.shielding() && r() < p.aim && d < 6) { const k = d < 3.4 ? -1 : 0, m = this.to(t.x, t.z), q = this.safe(m[0] * k - m[1] * this.str * 0.6, m[1] * k + m[0] * this.str * 0.6); return this.out(q[0] * 0.8, q[1] * 0.8, b); } // 對方舉盾就先退開
+          if (los && d < (far ? 6.6 : rg + 0.25) && Math.abs(dy) < 1) { if (r() < 0.2 + p.chain * 0.4) b.atk = 1; const m = this.to(t.x, t.z); if (far && d < 3) { const s = R.zone ? this.to(R.zone.x, R.zone.z) : this.safe(-m[0], -m[1]); if (b.atk) return this.out(m[0], m[1], b); return this.out(s[0], s[1], b); } return this.out(m[0], m[1], b); }
+          if (d > 3.5 && d < 5.5 && f.dashes > 1 && los && r() < 0.006 * (1 + p.skill)) b.dash = 1;
+          if (d < 3.4 && d > 1.8 && !far && r() < 0.008) b.jump = 1;
+        }
+        if (!f.ground && d < 1.9 && dy < 0.8 && f.vy < 0.03 && below && r() < 0.15) b.atk = 1;
+        if (!f.ground && f.y > t.y + 0.4 && !f.airSk && f.cdS <= 0 && !f.airAtk && below && r() < 0.03 * p.skill && ({ cobble: d < 2.6, flick: d < 6 && d > 2, inkwell: d < 6, skid: d < 2, moonpip: d > 3 && d < 6, hemly: d < 6 && d > 2, rumble: d < 4 && this.rushOk(t, 5), dewcap: hurtPal(w, f, 3) || d < 2.3 }[f.def.id])) { b.skl = 1; return this.out(...this.to(t.x, t.z), b); }
+        if (far && d < 5 && d > 3 && los) { const m = this.safe(-((t.z - f.z) / d) * this.str, ((t.x - f.x) / d) * this.str); return this.out(m[0] * 0.8, m[1] * 0.8, b); }
+        want = [t.x, t.z, far ? 4.2 : rg * 0.7];
+      }
+      if (!want) { if (!this.goal || U.hyp(this.goal[0] - f.x, this.goal[1] - f.z) < 1.2 || r() < 0.004) { const s = r.pick(w.stage.spawns); this.goal = s; } want = [this.goal[0], this.goal[1], 0.8]; }
+      // 上下層重疊時別呆站：在下面就跳上去打，在上面就往外走
+      if (t && want[0] === t.x && Math.abs(dy) > 1.15 && d < 1.9) {
+        if (dy > 0) { if (f.ground) { b.jump = 1; this.hold = 14; } else if (f.jumps > 0 && f.vy < 0.05 && f.sf > 8 && dy > 0.6) b.jump = 1; else if (r() < 0.12) b.atk = 1; const m = this.to(t.x, t.z); return this.out(m[0], m[1], b); }
+        const a = (f.i * 2 + ((w.t / 50) | 0)) * 1.3, s = this.safe(SF.M.sin(a), SF.M.cos(a)); return this.out(s[0], s[1], b);
+      }
+      [gx, gz, near] = want;
+      if (U.hyp(gx - f.x, gz - f.z) < near) return this.out(0, 0, b);
+      const m = this.walk(gx, gz, b); return this.out(m[0], m[1], b);
+    }
+    to(x, z) { const dx = x - this.f.x, dz = z - this.f.z, d = U.hyp(dx, dz) || 1; return [dx / d, dz / d]; }
+    ok(x, z) { const g = this.w.ter.ground(x, z, this.f.y + 0.5, 0); return g > -20 && !(this.w.ter.gs && this.w.ter.gs.hot); }
+    rushOk(t, d) { const f = this.f, m = this.to(t.x, t.z); return this.p.react > 20 || this.ok(f.x + m[0] * d, f.z + m[1] * d) || this.ok(f.x + m[0] * d * 0.7, f.z + m[1] * d * 0.7); }
+    safe(mx, mz) {
+      const f = this.f; if (!f.ground) return [mx, mz]; const a0 = SF.M.atan2(mx, mz), slip = f.gs && f.gs.slip ? 1.8 : 1.05;
+      for (const o of [0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9, 2.6, -2.6, 3.14]) { const a = a0 + o * this.str, s = SF.M.sin(a), c = SF.M.cos(a); if (this.ok(f.x + s * slip, f.z + c * slip) && this.ok(f.x + s * 0.55, f.z + c * 0.55)) return [s, c]; }
+      return this.to(0, 0);
+    }
+    walk(gx, gz, b) {
+      const { w, f } = this; let tx = gx, tz = gz;
+      if (straight(w, f, gx, gz)) this.path = null;
+      else {
+        if (!this.path || w.t - this.pt > 36) { this.path = path(w, f.x, f.z, gx, gz); this.pt = w.t; }
+        const P = this.path; if (P && P.length) { while (P.length > 1 && U.hyp(P[0][0] - f.x, P[0][1] - f.z) < 0.75) P.shift(); const k = P.length > 1 && straight(w, f, P[1][0], P[1][1]) ? P[1] : P[0]; tx = k[0]; tz = k[1]; }
+      }
+      let m = this.to(tx, tz); const dx = m[0], dz = m[1], g1 = w.ter.ground(f.x + dx * 0.95, f.z + dz * 0.95, f.y + 3.2, 0, 0);
+      if (f.ground && g1 > f.y + 0.46 && !(w.ter.gs && w.ter.gs.kind === 'ramp' && g1 < f.y + 0.7)) { b.jump = 1; this.wantUp = g1; }
+      else if (!f.ground && this.wantUp > f.y + 0.1 && f.vy < 0.02 && f.jumps > 0 && f.sf > 8) b.jump = 1;
+      else if (f.ground) { this.wantUp = -99; const s = this.safe(dx, dz); m = s; }
+      const mv = U.hyp(f.x - (this.lx || 0), f.z - (this.lz || 0)); this.lx = f.x; this.lz = f.z; if (mv < 0.02 && f.ground) { if (++this.stuck > 24) { b.jump = 1; this.stuck = 0; this.str *= -1; } } else this.stuck = 0;
+      return m;
+    }
+  }
+  SF.AI = AI;
+  SF.attachAI = (w) => { for (const f of w.fighters) if (!f.human && !f.dummy) f.brain = new AI(w, f, f.ai ? f.ai.lv : 1); };
+  SF.aiInputs = (w, human) => w.fighters.map((f) => (f.human && human ? human : f.brain ? f.brain.think() : null));
+})();

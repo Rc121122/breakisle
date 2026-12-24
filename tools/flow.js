@@ -1,0 +1,14 @@
+// 在無瀏覽器環境跑完整遊戲並截圖。node flow.js W H dpr out "cmd;cmd;..."
+const E = require('./env'), path = require('path'); const [, , W0, H0, D0, out, cmds] = process.argv, W = +W0, H = +H0, D = +D0; globalThis.innerWidth = W; globalThis.innerHeight = H; globalThis.localStorage = { d: {}, getItem(k) { return this.d[k] || null; }, setItem(k, v) { this.d[k] = v; } }; globalThis.addEventListener = () => {};
+for (const w of [700, 900]) E.C.GlobalFonts.registerFromPath(path.join(__dirname, `../assets/sf-${w}.ttf`), 'SF Sans');
+const SF = require('./load')(23), g = SF.Game, I = SF.I, r = E.renderer(W * D, H * D), ui = E.mk(W, H); r.setSize = function (a, b) { THREE.WebGLRenderer.prototype; this._w = a; this._h = b; }; const RS = r.getSize; void RS;
+{ const R = E.renderer; void R; } const real = Object.getPrototypeOf(r); void real;
+// 真正的 setSize 會改 canvas 寬高；測試用固定大小的緩衝
+const T = THREE; r.setPixelRatio = () => {}; T.WebGLRenderer.prototype; r.setSize = () => {};
+let shots = []; const shot = (n) => { const c = E.C.createCanvas(W * D, H * D), x = c.getContext('2d'); x.drawImage(E.grab(r, W * D, H * D), 0, 0); x.drawImage(ui, 0, 0, W * D, H * D); if (n) E.save(c, `${out}_${n}.png`); shots.push(c); };
+g.init({ renderer: r, ui, mobile: H > W || W < 1000, width: () => W, height: () => H, dpr: () => D, safe: () => (H > W ? { l: 0, r: 0, t: 47, b: 34 } : W < 1000 ? { l: 47, r: 47, t: 0, b: 21 } : { l: 0, r: 0, t: 0, b: 0 }) });
+I.touch = W < 1000; const frames = (n, dt) => { for (let i = 0; i < n; i++) { const d3 = g.draw3; if (i < n - 1) g.draw3 = () => {}; g.frame(dt || 1 / 60); g.draw3 = d3; } };
+const tap = (x, y) => I.ptr.push({ t: 'u', x, y, x0: x, y0: y }); let auto = false; const bot = () => { if (!auto || !g.hero) return; if (!g.hero.bt) g.hero.bt = new SF.AI(g.w, g.hero, 2); };
+const game0 = I.game; I.game = () => { if (!auto) return game0(); bot(); return Object.assign({ mx: 0, mz: 0 }, g.hero.bt.think()); };
+for (const c of cmds.split(';')) { const [k, a, b] = c.trim().split(' '); if (k === 'f') frames(+a, b ? +b : 0); else if (k === 'shot') shot(a); else if (k === 'go') { g.go(a); } else if (k === 'cfg') g.cfg[a] = isNaN(+b) ? b : +b; else if (k === 'set') { g.set[a] = +b; g.apply(a); } else if (k === 'btn') { const it = SF.G.items.find((i) => i.id === a); if (!it) { console.log('NO BUTTON', a, SF.G.items.map((i) => i.id).join(',')); continue; } tap(it.x + it.w / 2, it.y + it.h / 2); frames(1); } else if (k === 'hit') { I.hit[a] = 1; frames(1); } else if (k === 'auto') auto = a !== '0'; else if (k === 'until') { let n = 0; { const q = g.draw3; g.draw3 = () => {}; while (g.state !== a && n++ < 30000) frames(1); g.draw3 = q; } console.log('until', a, n, g.state); } else if (k === 'js') { console.log((0, eval)(c.trim().slice(3))); } }
+console.log('state', g.state, 'glerr', r.getContext().getError());

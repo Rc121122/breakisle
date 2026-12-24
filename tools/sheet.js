@@ -1,0 +1,5 @@
+const E = require('./env'); const SF = require('./load')(12); const V = SF.V, T = THREE; const W = 1600, H = 900, r = E.renderer(W, H); r.outputColorSpace = T.LinearSRGBColorSpace;
+const s = new T.Scene(); s.background = new T.Color(0x8fb8c9); s.add(new T.HemisphereLight(0xffffff, 0x8a7a9a, 1.6)); const d = new T.DirectionalLight(0xfff2dd, 2.6); d.position.set(3, 6, 5); s.add(d);
+const cam = new T.PerspectiveCamera(28, W / H, 0.1, 100); const ids = SF.ROSTER.map((x) => x.id); const mode = process.argv[2] || 'front', clip = process.argv[3], fr = +process.argv[4] || 0;
+let tris = 0; ids.forEach((id, i) => { const m = new V.Model(id, {}); m.group.position.set((i % 5) * 1.95 - 3.9, i < 5 ? 1.15 : -1.15, 0); m.group.rotation.y = mode === 'front' ? 0.45 : mode === 'back' ? 2.8 : 0; if (V.Animator) { const a = new V.Animator(m, SF.fighter(id)); a.debug(clip, fr); } s.add(m.group); tris += m.mesh.geometry.index.count / 3; });
+cam.position.set(0, 1.6, 10.5); cam.lookAt(0, 0.62, 0); r.render(s, cam); E.save(E.grab(r, W, H), process.argv[5] || '/tmp/sheet.png'); console.log('tris', tris, 'calls', r.info.render.calls, 'glerr', r.getContext().getError());

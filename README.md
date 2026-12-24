@@ -7,9 +7,16 @@ An original 3D arena fighting game. It installs to a phone's home screen and pla
 - Dodge works on the ground only, right before a hit lands. Attack while lying or hanging to strike back.
 - Ten fighters with one speciality each, eleven battle modes, a tower and a training yard. Two kinds of items per match.
 
+## Design and development
+
+- [`design/`](design/) holds the design docs: one file per fighter in `design/character/`, one per map in `design/level/`, plus the shared rules. Start with [`design/README.md`](design/README.md), which explains how designers, coders and AI agents work together and how each design term maps to the code.
+- `src/` is the game's source, `tools/` the tests and the build script. The site files in this folder are built from them, so change `src/`, not `index.html`.
+- `node tools/design.js` refreshes the number tables and map pictures in the docs. GitHub checks on every push that docs and code agree.
+- To build: `npm i three@0.160 @fontsource/noto-sans-tc`, `pip install fonttools brotli`, then `python3 tools/build.py`. The finished site lands in `dist-pwa/`; copy it over this folder.
+
 ## Put it online
 
-This folder is the whole site, with nothing to build. For GitHub Pages, pick the `main` branch and `/ (root)` as the source.
+This folder is the whole site. For GitHub Pages, pick the `main` branch and `/ (root)` as the source.
 
 ## Install on a phone
 
@@ -25,5 +32,7 @@ The files in `tailcat/` are built from Tailscale's source by `.github/workflows/
 Open source licences are in `LICENSES.txt` and `tailcat/LICENSES.txt`.
 
 ---
+
+設計檔在 [`design/`](design/)：`character` 是角色、`level` 是地圖，流程寫在 [`design/README.md`](design/README.md)。改遊戲請改 `src/`，不要直接改 `index.html`。
 
 原創 3D 競技場格鬥遊戲，可以裝到手機主畫面，離線也能玩。預設英文，設定裡可以換成繁體中文。GitHub Pages 的來源選 `main` 分支的 `/ (root)`。iPhone 用 Safari 的「加入主畫面」安裝，Android 用 Chrome 畫面上的安裝按鈕。 「連線對戰」最多四人，不用帳號，開房間後把連結或 QR 圖傳給朋友就行。

@@ -1,0 +1,20 @@
+# 設計檔和程式要一致：每次提交都檢查一次
+name: Design docs match the code
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tools/design.js --check
+      - name: Quick fight test
+        run: node tools/balance.js duel 4 1

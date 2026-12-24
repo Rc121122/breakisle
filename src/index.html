@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Breakisle 碎島狂鬥</title>
+<meta name="claude:search" content="Breakisle is an original 3D arena fighting game. Pick one of ten oddballs, each with one speciality such as shields, traps, walls, bombs or gravity, land short combos on five shifting floating islands, and knock everyone off. Eleven ways to play, including battle royale, king hunt, outbreak, flag run and roulette, plus a tower and training, for touch and keyboard, in English and Traditional Chinese. 碎島狂鬥：原創 3D 平台格鬥遊戲。">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<style>
+@font-face{font-family:"SF Sans";font-weight:900;src:url(data:font/woff2;base64,/*F900*/) format("woff2")}
+@font-face{font-family:"SF Sans";font-weight:700;src:url(data:font/woff2;base64,/*F700*/) format("woff2")}
+:root{color-scheme:dark}
+html,body{margin:0;height:100%;overflow:hidden;background:#1f1430;color:#fff6e3;font:700 17px/1.6 "SF Sans","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0}
+#safe{position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
+claude-share{position:fixed;z-index:3;top:calc(env(safe-area-inset-top,0px) + 12px);right:calc(env(safe-area-inset-right,0px) + 12px);--claude-color:#1f1430;--claude-background:#fff6e3;--claude-radius:12px}
+#load{z-index:4;position:fixed;inset:0;display:grid;place-content:center;gap:10px;text-align:center;background:#1f1430;padding:24px}
+#load b{font-size:44px;font-weight:900;color:#ffcf33;transform:skewX(-8deg);line-height:1.1}
+#load p{margin:0}
+</style>
+</head>
+<body>
+<canvas id="gl" aria-hidden="true"></canvas>
+<canvas id="ui" tabindex="0" role="application" aria-label="Breakisle game screen. Arrow keys move between options, Enter confirms, Esc goes back or pauses."></canvas>
+<div id="safe"></div>
+<claude-share id="share"></claude-share>
+<div id="load"><b data-zh="碎島狂鬥">BREAKISLE</b><p id="msg" data-zh="正在把島拼回來…">Putting the islands back together…</p></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>window.THREE||document.write('<script src="https://unpkg.com/three@0.160.0/build/three.min.js"><\/script>')</script>
+<!--SCRIPTS-->
+</body>
+</html>

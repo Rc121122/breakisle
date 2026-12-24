@@ -1,0 +1,31 @@
+# 碎島狂鬥 原始碼
+- `src/` 依編號載入：01-07 是不依賴畫面的遊戲邏輯，10-21 是畫面、音效、輸入與選單，99 是啟動。
+- 設計檔在 `design/`（角色、地圖、共同規則、平衡紀錄），流程見 `design/README.md`。改完數值跑 `node tools/design.js`，`--check` 只檢查。
+- 三張大場景在 `src/03x-big.js`（邏輯）與 `src/13x-bigview.js`（外觀）；`big` 標明適合的模式，`SF.fits(mode)` 決定隨機場景的範圍，`nav` 是尋路範圍，`ring` 是毒圈起始半徑，`ores` 是固定礦點。
+- 數值都在 `src/04-roster.js`；多人模式的微調與電腦難度倍率在 `src/05-world.js` 開頭。
+- `python3 tools/build.py` 產生單一檔案 `dist/index.html`。
+- 測試：`tools/balance.js duel|ffa|zone 場數 難度`（電腦對戰統計）、`tools/boottest.js`（用成品模擬手指走完整流程）、`tools/flow.js`（截圖）。
+
+## 戰鬥規則（第三版）
+- 十個角色，每人五種招式：地面連段 `a1..aN`、空中一下 `aa`、技能 `sk`、空中技能 `as`、必殺 `ul`，加上起身反擊 `gu`。
+- 出手時間：突刺 `TH`（5 格，幾乎瞬間）、輕招 `LT`（12 格，0.2 秒）、重招 `HV`（18 格，0.3 秒）。360 度揮擊會慢慢畫完一圈光。
+- 地面連段用 `N()`/`S()`，收尾用 `F()`：擊退較大、讓對手倒地、自己停頓。`jc` 可以取消成跳躍追擊，`up` 是把人挑飛。
+- 閃避只能在地面用，前 9 格有效，挨打時不能用。不能主動躺下；倒地 `down` 最多躺 270 格，掛邊 `ledge`，兩者都能按攻擊反擊一下。
+- 擊退：`ang` 決定方向（負的往下灌），血量越低飛越遠。
+- 道具六種，每場用 `SF.pickItems(seed)` 抽兩種。
+- 場上物件 `w.props`（油桶、陷阱、滑索、礦石）、區域 `w.zones`（回血、派對、結界、上升氣流、煙、黑潮、火）。
+- 模式寫在 `src/06-rules.js` 的 `SF.MODES` 與 `SF.Rules`，共 13 種；旗子基地在 `03-stages.js` 的 `bases`。
+- 畫面專用零件（道具模型、模式圖示、技能特效）在 `src/15x-kit.js`。
+- 文字：`SF.T(英, 中)` 給畫面、`SF.L(英, 中)` 給資料；預設英文，設定可換繁體中文。
+- 測試：`tools/combo.js`（連段長度）、`tools/camtest.js`（玩家是否永遠在畫面內）、`tools/states.js`（狀態截圖）、`tools/skills.js`（每個角色三個技能的截圖）、`tools/tune.js`（自動調平衡，結果填 `SF.POW`、`SF.MULTI`）。
+
+## 安裝版（PWA）
+- `src/pwa/` 是安裝版才有的部分：`pwa.js`（安裝提示、更新、安卓返回鍵）、`sw.js`（離線快取）、`manifest.webmanifest`、`head.html`、`body.html`。
+- `python3 tools/build.py` 會一併產生 `dist-pwa/` 與 `Breakisle-install.zip`。整個資料夾原封不動放到任何 https 網址即可安裝，子路徑也行。內容一變，快取版本會自動換新。
+- 圖示：`tools/icon.js assets/icons a1 9 rumble -0.35 3.0 1.28 0`（遮罩版用 4.7 1.0）。測試：`tools/swtest.js`（離線與更新）、`PWA=web|app tools/boottest.js`。
+
+## Online play (連線對戰)
+- `src/08-net.js` lockstep core (only inputs travel, both sides compute the same fight), `09-link.js` tailcat + direct WebRTC, `22-qr.js`, `23-online.js` screens and flow.
+- The fight code (01 to 08) must stay deterministic: use `SF.M.sin/cos/atan2/asin`, never `Math.sin`, `Math.random` or anything from the view. `f.human` = controlled by a person (same on every phone), `f.me` = this phone's own fighter (view only).
+- `assets/tailcat/` (or `tailcat/` next to `src/`) must hold `main.wasm.gz`, `wasm_exec.js`, `LICENSES.txt` for online play to be on (`N.ON`: 1 on, -1 files missing, 0 = claude page, never allowed). `tools/github/tailcat.yml` builds them from Tailscale's official source on GitHub.
+- Tests: `tools/nettest.js mode people direct seconds [warm|leave|cut|host|nodirect|away|bad]`, `tools/duotest.js out mode direct [again|leave|host|freeze]` (two full games side by side).

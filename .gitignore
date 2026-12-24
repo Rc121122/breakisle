@@ -1,0 +1,7 @@
+node_modules/
+dist/
+dist-pwa/
+package-lock.json
+package.json
+*.zip
+__pycache__/

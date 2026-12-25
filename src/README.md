@@ -4,6 +4,7 @@
 - 三張大場景在 `src/03x-big.js`（邏輯）與 `src/13x-bigview.js`（外觀）；`big` 標明適合的模式，`SF.fits(mode)` 決定隨機場景的範圍，`nav` 是尋路範圍，`ring` 是毒圈起始半徑，`ores` 是固定礦點。
 - 版本編號寫在 `src/VERSION`，每次給玩家更新前要加一（例如 1.5.0 改成 1.5.1）。畫面左下角顯示它和這一份檔案的短編號，`version.json` 讓舊版知道有新版。能不能連線只看戰鬥程式的指紋，不看版本編號。更新與回到房間的流程在 `src/pwa/pwa.js` 的 `P.update` 和 `src/23-online.js` 的 `O.keep`／`O.resume`，測試：`tools/updatetest.js`、`tools/duotest.js 輸出 ffa 1 ver`（或 `hostver`）。
 - 倒地、翻滾、爬上邊緣的規則在 `src/05-world.js` 的 `LIE`、`ROLL`、`CLIMB`，測試：`tools/downtest.js`。大招暫停在同一個檔案的 `HALT`，測試：`tools/pausetest.js`。
+- 每個方向的跑速都一樣（方向長度上限 1，在 `src/05-world.js` 的 `latch`），測試：`tools/speedtest.js`。
 - 數值都在 `src/04-roster.js`；多人模式的微調與電腦難度倍率在 `src/05-world.js` 開頭。
 - `python3 tools/build.py` 產生單一檔案 `dist/index.html`。
 - 測試：`tools/balance.js duel|ffa|zone 場數 難度`（電腦對戰統計）、`tools/boottest.js`（用成品模擬手指走完整流程）、`tools/flow.js`（截圖）。

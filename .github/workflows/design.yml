@@ -22,3 +22,5 @@ jobs:
         run: node tools/updatetest.js
       - name: Knockdown and ledge test
         run: node tools/downtest.js
+      - name: Movement speed test
+        run: node tools/speedtest.js

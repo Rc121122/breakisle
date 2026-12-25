@@ -131,7 +131,9 @@
       this.rules.tick();
     }
     latch(f, inp) {
-      inp = inp || { mx: 0, mz: 0 }; f.inp = inp;
+      inp = inp || { mx: 0, mz: 0 };
+      // 方向的長度最多是 1：兩軸同時推滿也不會比直走快。每支手機都對每個人的輸入做一樣的限制，結果才會一致
+      const l = U.hyp(inp.mx, inp.mz); f.inp = l > 1 ? Object.assign({}, inp, { mx: inp.mx / l, mz: inp.mz / l }) : inp;
       for (const k of KEYS) { if (inp[k]) f.buf[k] = 9; else if (f.buf[k] > 0 && f.hitstop <= 0 && f.haltT <= 0) f.buf[k]--; }
     }
     take(f, k) { if (f.buf[k] > 0) { f.buf[k] = 0; return true; } return false; }

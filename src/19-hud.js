@@ -32,7 +32,7 @@
       else if (e.k === 'capture') { const m = h && e.t === h.team; H.say(m ? tr('Your team holds the core', '我方佔領星核') : tr('Enemy team holds the core', '敵方佔領星核'), { c: m ? C.sky : C.coral, s: 30 }); } else if (e.k === 'zonepct') { const m = h && e.t === h.team; H.say(`${m ? tr('Your team', '我方') : tr('Enemy team', '敵方')} ${e.p}%`, { c: m ? C.sky : C.coral, s: 26, l: 1 }); }
       else if (e.k === 'clock') H.say(tr(`${e.s} seconds left`, `剩下 ${e.s} 秒`), { c: '#fff', s: 26 }); else if (e.k === 'tickdown') H.say(String(e.s), { s: 60, l: 0.8, c: C.coral });
       else if (e.k === 'perfect' && e.f === h) H.say(tr('Perfect dodge', '完美閃避'), { c: '#9ff4ff', s: 32, l: 0.9, sub: tr('Next hit is stronger', '下一擊變強') }); else if (e.k === 'pick' && e.f === h) { H.pt = 2.4; H.pid = e.id; }
-      else if (e.k === 'super') { const f = e.f; if (f === h || (e.n && h)) H.cut = { f, t: 0, l: f === h ? 1.05 : 0.85, me: f === h }; }
+      else if (e.k === 'super') { const f = e.f; if (f === h || (h && e.who.includes(h))) H.cut = { f, t: 0, l: f === h ? 1.05 : 0.85, me: f === h }; }
       if (g.train) g.trainEv(e);
     }
     g.view.ui.length = 0;
@@ -117,7 +117,7 @@
       x.lineWidth = 3 * s; x.strokeStyle = C.ink; x.beginPath(); x.arc(b.x, b.y, r, 0, 7); x.stroke(); if (rdy && (b.k === 'ult' || chase || blink)) { x.beginPath(); x.arc(b.x, b.y, r + (3 + 3 * Math.sin(G.t * 12)) * s, 0, 7); x.strokeStyle = '#fff'; x.stroke(); }
       if (b.k === 'item' && h.carry) { G.icon('flag', b.x, b.y - 4 * s, r * 0.5, C.ink); G.text(tr('Pass', '傳旗'), b.x, b.y + r * 0.7, Math.max(11, 12 * s), { a: 'center', c: '#fff', ol: 2.6 * s }); } else if (b.k === 'item') { const it = h.item, im = H.itemPic && H.itemPic[it.id]; if (im) x.drawImage(im, b.x - r * 0.85, b.y - r * 0.85, r * 1.7, r * 1.7); if (it.n > 1) G.text(it.n, b.x + r * 0.7, b.y + r * 0.65, 15 * s, { a: 'center', c: '#fff', ol: 3 * s }); }
       else { G.icon(b.k, b.x, b.y - (b.k === 'atk' ? 3 : 3) * s, r * (b.k === 'atk' ? 0.52 : 0.46), rdy ? C.ink : '#cbbfe0'); if (b.k === 'skl' && !rdy) G.text(Math.ceil(h.cdS / 60), b.x, b.y - 2 * s, 20 * s, { a: 'center', c: '#fff', ol: 3.5 * s }); }
-      if (b.k !== 'item') G.text(chase ? tr('Strike up', '起身反擊') : NM[b.k], b.x, b.y + r * 0.7, Math.max(11, 12 * s), { a: 'center', c: '#fff', ol: 2.6 * s });
+      if (b.k !== 'item') G.text(chase ? (h.state === 'ledge' ? tr('Climb hit', '爬上反擊') : tr('Strike up', '起身反擊')) : b.k === 'dash' && h.state === 'down' ? tr('Roll', '翻滾') : NM[b.k], b.x, b.y + r * 0.7, Math.max(11, 12 * s), { a: 'center', c: '#fff', ol: 2.6 * s });
       if (!I.touch) { const t = I.pad ? { atk: 'X', skl: 'Y', ult: 'R', jump: 'A', dash: 'B', item: 'L' }[b.k] : KY[b.k], tw = Math.max(18 * s, G.tw(t, 12 * s) + 10 * s); x.fillStyle = C.ink; G.rr(b.x - r * 0.72 - tw / 2, b.y - r - 5 * s, tw, 17 * s, 5 * s); x.fill(); G.text(t, b.x - r * 0.72, b.y - r + 4 * s, 12 * s, { a: 'center', c: '#fff' }); } x.globalAlpha = 1;
     }
   };

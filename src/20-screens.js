@@ -69,8 +69,8 @@
       [lo('Keys', '快捷鍵'), lo('J attack, K skill, L ultimate, Space jump, Shift dodge, E item, Esc pause.', 'J 攻擊、K 技能、L 必殺、空白鍵跳、Shift 閃避、E 道具、Esc 暫停。')]]],
     [lo('Read the colours', '看懂狀態'), [
       [lo('Flashing white', '閃白'), lo('Being hit. You can do nothing until it stops.', '正在受擊，停下來之前什麼都不能做。')],
-      [lo('Steady white', '持續發白'), lo('Down or hanging on an edge. Nobody can hit you for a while.', '被打倒或掛在邊緣，短時間內打不到。')],
-      [lo('Strike back', '起身反擊'), lo('Lie still, then press attack when a foe comes close.', '倒地後先不動，等對手靠近再按攻擊，起身一擊把人打退。')],
+      [lo('Steady white', '持續發白'), lo('Down or on an edge. Light hits often miss you, skills never do.', '倒地或掛邊。躺著時普攻常打不中，技能和必殺一定中。')],
+      [lo('Strike back', '起身反擊'), lo('When down, press attack to hit back, or push a way to roll.', '倒地時按攻擊是起身反擊，推方向是翻滾站起。')],
       [lo('Gold', '金黃'), lo('Anti-knockback. Hits still hurt, but nothing interrupts you.', '特技帶來的防擊退。照樣扣血，但打不斷你。')],
       [lo('Yellow dot', '頭上黃點'), lo('That fighter has a full ultimate. Everyone can see it, so get ready.', '那個人的必殺已經集滿，所有人都看得到，小心一點。')],
       [lo('Floor light', '地上光線'), lo('Shows where an attack lands. It fills up right before the hit.', '畫出招式打得到的範圍，出手前會慢慢填滿。')]]],

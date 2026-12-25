@@ -88,7 +88,7 @@
         if (g.train && w.items.length === 0 && w.t % 240 === 0) w.itemT = 1;
       }
       if (S === 'result' && g.top) { const p = g.top.vis, k = G.port ? 0 : 1; v.shot = { x: p.x + 0.4 + k * 0.6, y: p.y + (k ? 1.7 : 1.9), z: p.z + (k ? 6.2 : 8.4), tx: p.x + k * 1.75, ty: p.y + (k ? 1.0 : -0.75), tz: p.z, f: 34 }; } else if (S === 'title' || (g.att && S !== 'fight')) { const a = g.t * 0.07; v.shot = { x: Math.sin(a) * 25, y: 15 + Math.sin(g.t * 0.11) * 2, z: Math.cos(a) * 25, tx: 0, ty: 0, tz: 0, f: G.port ? 58 : 36 }; } else v.shot = null;
-      const pz = !run && S !== 'result' && !(S === 'fight'); v.update(dt, U.clamp(g.acc, 0, 1), pz); g.draw3(v); if (S !== 'fight') v.ui.length = 0; if (S === 'fight') A.mood(w.freeze > 0 ? 0.5 : v.slow, w.rules.time > 0 && w.rules.time < 1800); else A.mood(1, false);
+      const pz = !run && S !== 'result' && !(S === 'fight'); v.update(dt, U.clamp(g.acc, 0, 1), pz); g.draw3(v); if (S !== 'fight') v.ui.length = 0; if (S === 'fight') A.mood(w.freeze > 0 || (g.hero && g.hero.haltT > 0) ? 0.5 : v.slow, w.rules.time > 0 && w.rules.time < 1800); else A.mood(1, false);
     }
     void sh; x.setTransform(g.ur, 0, 0, g.ur, 0, 0); G.begin(x, g.W, g.H, dt); if (S === 'fight') { HUD.layout(g); if (g.cnt > 0) { SF.S.count(g); if (g.view) g.view.ui.length = 0; } else { HUD.draw(g, dt); if (g.train) g.drawTasks(); if (g.net) SF.Online.hud(); } } else SF.S.draw(g); G.end(); I.clear(); I.any = 0;
   };

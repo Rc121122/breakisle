@@ -1,0 +1,8 @@
+set -e
+S=/mnt/project-files/breakisle; R=/home/claude/breakisle; cd $R
+cp -r $S/dist-pwa/. .
+rm -rf src tools design assets; cp -r $S/src $S/tools $S/design .; mkdir assets; cp $S/assets/sf-*.ttf assets/
+mkdir -p .github/workflows; cp tools/github/design.yml .github/workflows/design.yml; cp tools/github/pull_request_template.md .github/; rm -rf tools/github
+cp $S/README.md src/README.md
+printf 'node_modules/\ndist/\ndist-pwa/\npackage-lock.json\npackage.json\n*.zip\n__pycache__/\n' > .gitignore
+git add -A; git status --short | awk '{print $1}' | sort | uniq -c; du -sh --exclude=.git .

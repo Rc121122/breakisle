@@ -79,10 +79,13 @@
       if (S === 'down') { // 躺著等：有人靠近就起身反擊，沒人就起來
         if (fresh) this.gu = r() < p.gu; const n = w.nearestFoe(f, 6), D = n ? U.hyp(n.x - f.x, n.z - f.z) : 99, R = f.def.m.gu.hits[0].R;
         if (f.sf < 14 + p.react * 0.5) return this.out();
-        if (this.gu && D < R - 0.1 && !n.isInv() && r() < 0.3) b.atk = 1; else if (f.sf > (this.gu && D < 5 ? 110 : 34) + p.react || D > 5.5) b.jump = 1;
+        if (fresh) this.rl = r() < 0.65; if (this.gu && D < R - 0.1 && !n.isInv() && r() < 0.3) b.atk = 1;
+        else if (f.sf > (this.gu && D < 5 ? 60 : 24) + p.react || D > 5.5) { // 有人在旁邊就往旁邊或後面滾開，沒人就直接站起
+          if (this.rl && n && D < 5) { const m = this.to(n.x, n.z), s = this.str, q = this.safe(-m[0] * 0.7 - m[1] * s * 0.7, -m[1] * 0.7 + m[0] * s * 0.7); if (U.hyp(q[0], q[1]) > 0.5) return this.out(q[0], q[1], b); } b.jump = 1;
+        }
         return this.out(0, 0, b);
       }
-      if (S === 'held' || S === 'swirl' || S === 'getup' || S === 'spawn') return this.out();
+      if (S === 'held' || S === 'swirl' || S === 'getup' || S === 'roll' || S === 'climb' || S === 'spawn') return this.out();
       if (f.gv && !f.gv.y && !(w.ter.ground(f.x + f.gv.x * 3, f.z + f.gv.z * 3, f.y + 0.5, 0) > -20)) return this.out(-f.gv.x, -f.gv.z, b);
       if (f.zip && f.zip.ride) return this.out();
       const below = w.ter.ground(f.x, f.z, f.y + 0.5, 0) > -20;
@@ -146,7 +149,10 @@
         const los = Math.abs(dy) < 1.2 && !w.ter.blocked(f.x, f.y + 0.9, f.z, t.x, t.y + 0.9, t.z);
         if (R.mode === 'tower' && f.ground && d < 3.6 && !f.boss) { let q = 0; for (const o of w.fighters) if (o !== f && o.team === f.team && o.active() && !o.dummy && (o.state === 'move' || U.hyp(o.x - t.x, o.z - t.z) < d - 0.2)) q = 1; if (q && r() < 0.97) this.wait = Math.max(this.wait, 2); }
         // 對手躺著或掛在邊緣時不要貼上去，退到起身反擊打不到的地方等
-        if (f.ground && (t.state === 'down' || t.state === 'ledge' || t.state === 'getup') && r() < 0.3 + p.aim * 0.68 && d < 6) { const k = d < 3.5 ? -1 : d > 4.3 ? 1 : 0, m = this.to(t.x, t.z), q = this.safe(m[0] * k - m[1] * this.str * 0.6, m[1] * k + m[0] * this.str * 0.6); return this.out(q[0] * 0.7, q[1] * 0.7, b); }
+        // 對手躺著：技能和必殺一定打得到，先用；沒有就偶爾上去補一刀，不然就在外面等
+        if (f.ground && t.state === 'down' && !t.isInv() && los && t.sf % 12 === 0) this.poke = r() < 0.25 + p.aim * 0.2;
+        if (f.ground && t.state === 'down' && !t.isInv() && los && ((f.cdS <= 0 && this.useS && SK[f.def.id](d, t, f, foes, w, this)) || (f.ult >= 100 && UL[f.def.id](d, t, f, foes, w)) || this.poke)) { /* 往下走一般的進攻 */ }
+        else if (f.ground && (t.state === 'down' || t.state === 'ledge' || t.state === 'getup') && r() < 0.3 + p.aim * 0.68 && d < 6) { const k = d < 3.5 ? -1 : d > 4.3 ? 1 : 0, m = this.to(t.x, t.z), q = this.safe(m[0] * k - m[1] * this.str * 0.6, m[1] * k + m[0] * this.str * 0.6); return this.out(q[0] * 0.7, q[1] * 0.7, b); }
         if (this.wait > 0) { this.wait--; const m = this.safe(-(t.z - f.z) / d * this.str, ((t.x - f.x) / d) * this.str); return this.out(m[0] * 0.6, m[1] * 0.6, b); }
         if (f.ground && !t.isInv()) {
           const id = f.def.id;

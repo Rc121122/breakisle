@@ -20,6 +20,8 @@
   const lunge = { LL: [-58, 0, 4], SL: [48, 0, 0], LR: [46, 0, -4], SR: [12, 0, 0], y: -0.12 };
   const back = { LL: [-10, 0, 4], SL: [24, 0, 0], LR: [-6, 0, -4], SR: [30, 0, 0], y: -0.07 };
   /* ---- 片段產生器：h 命中起、e 命中迄、d 全長 ---- */
+  // 蹲在邊緣、雙手撐地：爬上來的最後一格，也是反擊的第一格
+  const PERCH = { T: [52, 0, 0], H: [-34, 0, 0], AL: [-62, 0, 14], FL: [-6, 0, 0], AR: [-62, 0, -14], FR: [-6, 0, 0], LL: [-104, 0, 16], SL: [118, 0, 0], LR: [-84, 0, -16], SR: [112, 0, 0], y: -0.3 };
   const G = {
     jab(h, e, d, o) { const w = mix(back, { T: [2, -34, 0], H: [0, 24, 0], AR: [46, 0, -22], FR: [-112, 0, 0], AL: [-62, 0, 10], FL: [-70, 0, 0], z: -0.05 }), s = mix(lunge, { T: [14, 52, 0], H: [-6, -38, 0], AR: [-88, 0, 8], FR: [-2, 0, 0], AL: [34, 0, 24], FL: [-84, 0, 0], z: 0.14 }); const k = [[0, w, 1], [Math.max(1, h - 2), w], [h, s, 2], [e + 3, s], [d, null]]; return o === 'L' ? k.map((q) => [q[0], q[1] && flip(q[1]), q[2]]) : k; },
     big(h, e, d, o) { const w = mix(back, { T: [-6, -68, -6], H: [4, 52, 0], AR: [62, 0, -36], FR: [-120, 0, 0], AL: [-80, 0, 0], FL: [-30, 0, 0], z: -0.14, y: -0.14 }), s = mix(lunge, { T: [26, 66, 6], H: [-16, -50, 0], AR: [-92, 0, 14], FR: [0, 0, 0], AL: [52, 0, 34], FL: [-60, 0, 0], z: 0.24, y: -0.17 }); const k = [[0, null], [h * 0.55, w, 2], [h - 2, mix(w, { z: -0.18 })], [h, s, 2], [e + 7, s], [d, null]]; return o === 'L' ? k.map((q) => [q[0], q[1] && flip(q[1]), q[2]]) : k; },
@@ -41,6 +43,8 @@
     upper(h, e, d) { const w = mix(back, { T: [34, -46, 0], H: [-16, 34, 0], AR: [50, 0, -24], FR: [-60, 0, 0], AL: [-70, 0, 10], FL: [-70, 0, 0], LL: [-60, 0, 6], SL: [90, 0, 0], LR: [-40, 0, -6], SR: [86, 0, 0], y: -0.24 }), s = { T: [-18, 44, 0], H: [-14, -30, 0], AR: [-172, 0, 4], FR: [-14, 0, 0], AL: [36, 0, 34], FL: [-50, 0, 0], LL: [-6, 0, 6], SL: [6, 0, 0], LR: [24, 0, -6], SR: [20, 0, 0], y: 0.1 }; return [[0, null], [h * 0.55, w, 2], [h - 2, w], [h + 1, s, 2], [e + 14, mix(s, { y: 0.02 })], [d, null]]; },
     // 起身反擊：從躺姿彈起來轉一整圈
     gup(h, e, d, o) { const p = mix({ T: [16, 0, 0], AR: [-84, 0, -74], FR: [-4, 0, 0], AL: [-84, 0, 74], FL: [-4, 0, 0], LL: [-60, 0, 26], SL: [60, 0, 0], LR: [-20, 0, -26], SR: [70, 0, 0], y: -0.16 }, o); return [[0, { HI: [-70, -80, 0], T: [30, 0, 0], H: [20, 0, 0], AL: [-40, 0, 60], AR: [-40, 0, -60], LL: [-90, 0, 10], SL: [100, 0, 0], LR: [-90, 0, -10], SR: [100, 0, 0], y: -0.28 }, 1], [h - 3, mix(p, { HI: [-10, -60, 0], y: -0.24 }), 2], [e + 1, mix(p, { HI: [0, 330, 0] }), 1], [e + 10, mix(p, { HI: [0, 360, 0] })], [d, { HI: [0, 360, 0] }]]; },
+    // 翻上邊緣接反擊：從撐著邊緣的蹲姿，扭腰、掃一整圈
+    vault(h, e, d, o) { const p = mix({ T: [16, 0, 0], AR: [-84, 0, -74], FR: [-4, 0, 0], AL: [-84, 0, 74], FL: [-4, 0, 0], LL: [-50, 0, 22], SL: [60, 0, 0], LR: [-16, 0, -22], SR: [50, 0, 0], y: -0.14 }, o); return [[0, PERCH, 1], [h - 4, mix(p, { HI: [0, -64, 0], T: [34, 0, 0], y: -0.24 }), 2], [e + 1, mix(p, { HI: [0, 330, 0] }), 1], [e + 10, mix(p, { HI: [0, 360, 0] })], [d, { HI: [0, 360, 0] }]]; },
     // 持槍射擊：舉槍、後座、放下
     gun(h, e, d, o) { const n = (o && o.k) || 1, a = mix({ T: [6, 34, 0], H: [-2, -30, 0], AR: [-92, 0, 14], FR: [0, 0, 0], AL: [-74, 0, -34], FL: [-36, 0, 0], LL: [-34, 0, 6], SL: [34, 0, 0], LR: [26, 0, -6], SR: [14, 0, 0], y: -0.08 }, o && o.p); return [[0, null], [Math.max(2, h * 0.5), a, 2], [h - 1, a], [h + 1, mix(a, { T: [a.T[0] - 14 * n, 26, 0], AR: [a.AR[0] - 26 * n, 0, 14], z: -0.12 * n }), 2], [h + 7, a], [d, null]]; },
     // 拉弓：左手持弓前伸，右手拉弦到臉旁，放箭後彈開
@@ -76,7 +80,7 @@
   const ITEM = { tuna: ['swing'], throw: ['cast'], use: ['use'], shoot: ['shoot'] };
   const cc = {};
   const clipOf = (def, key, m) => {
-    const id = def.id + key; if (cc[id]) return cc[id]; const c = (CL[def.id] && CL[def.id][key]) || ITEM[key]; if (!c) return null; if (typeof c === 'function') return (cc[id] = c);
+    const id = def.id + key; if (cc[id]) return cc[id]; if (key === 'lg') { const g = CL[def.id].gu; return (cc[id] = G.vault(m.hits[0].f0, m.hits[0].f1, m.dur, g[1])); } const c = (CL[def.id] && CL[def.id][key]) || ITEM[key]; if (!c) return null; if (typeof c === 'function') return (cc[id] = c);
     const ev = m.ev ? +Object.keys(m.ev)[0] : 0, last = m.hits.length ? m.hits[m.hits.length - 1] : null, h = m.pounce ? m.pounce[0] : m.hits.length ? m.hits[0].f0 : ev || 8, e = m.pounce ? m.pounce[1] : last && !last.hold ? last.f1 : h + 3;
     return (cc[id] = G[c[0]](h, e, Math.max(m.dur, e + 6), c[1]));
   };
@@ -95,7 +99,12 @@
   const HURT = [{ T: [-22, 24, 0], H: [-26, 20, 8], AL: [-20, 0, 60], FL: [-30, 0, 0], AR: [10, 0, -60], FR: [-30, 0, 0], LL: [-20, 0, 8], SL: [40, 0, 0], LR: [24, 0, -8], SR: [16, 0, 0], y: -0.06, z: -0.06 }, { T: [26, -26, 0], H: [24, -20, -8], AL: [-30, 0, 30], FL: [-70, 0, 0], AR: [-30, 0, -30], FR: [-70, 0, 0], LL: [-30, 0, 8], SL: [50, 0, 0], LR: [10, 0, -8], SR: [40, 0, 0], y: -0.1, z: -0.08 }];
   const FLY = { T: [-18, 0, 0], H: [-20, 0, 0], AL: [-100, 0, 60], FL: [-10, 0, 0], AR: [-100, 0, -60], FR: [-10, 0, 0], LL: [-50, 0, 14], SL: [30, 0, 0], LR: [-24, 0, -14], SR: [40, 0, 0] };
   const LIE = { HI: [-88, 0, 0], T: [0, 0, 0], H: [0, 20, 0], AL: [-10, 0, 70], AR: [-10, 0, -70], LL: [-10, 0, 14], SL: [16, 0, 0], LR: [0, 0, -14], y: -0.3 };
-  const HANG = { T: [-6, 0, 0], H: [-24, 0, 0], AL: [-176, 0, 6], FL: [-6, 0, 0], AR: [-176, 0, -6], FR: [-6, 0, 0], LL: [-20, 0, 4], SL: [40, 0, 0], LR: [6, 0, -4], SR: [20, 0, 0] };
+  // 掛邊：身體貼著牆，手扣在邊緣上，一腳踩牆；手臂角度和身體高度由 hold() 依手長算
+  const HANG = { T: [2, 0, 0], H: [-20, 0, 0], AL: [-160, 0, 4], FL: [-4, 0, 0], AR: [-160, 0, -4], FR: [-4, 0, 0], LL: [-46, 0, 8], SL: [84, 0, 0], LR: [2, 0, -5], SR: [16, 0, 0] };
+  const PUSH = { T: [40, 0, 0], H: [-34, 0, 0], AL: [-30, 0, 16], FL: [-30, 0, 0], AR: [-30, 0, -16], FR: [-30, 0, 0], LL: [-96, 0, 18], SL: [96, 0, 0], LR: [10, 0, -6], SR: [40, 0, 0] };
+  const TUCK = { T: [44, 0, 0], H: [34, 0, 0], AL: [-64, 0, 12], FL: [-84, 0, 0], AR: [-64, 0, -12], FR: [-84, 0, 0], LL: [-112, 0, 6], SL: [124, 0, 0], LR: [-104, 0, -6], SR: [120, 0, 0] };
+  const RUN0 = { T: [26, 0, 0], H: [-12, 0, 0], AL: [40, 0, 14], FL: [-60, 0, 0], AR: [-50, 0, -14], FR: [-60, 0, 0], LL: [-56, 0, 0], SL: [50, 0, 0], LR: [34, 0, 0], SR: [30, 0, 0] };
+  const DEEP = { cobble: 0.42, dewcap: 0.36, skid: 0.36, timber: 0.34, moonpip: 0.34, hemly: 0.34, rumble: 0.36 }; // 身體有多厚：貼牆時不要埋進牆裡
   const WIN = { T: [-12, 0, 0], H: [-16, 0, 0], AR: [-172, 0, -16], FR: [-6, 0, 0], AL: [20, 0, 40], FL: [-110, 0, 0], LL: [0, 0, 10], LR: [0, 0, -10] };
   const CARRY = { T: [-14, 0, 0], AR: [-165, 0, -10], FR: [-10, 0, 0], AL: [-165, 0, 10], FL: [-10, 0, 0], LL: [-20, 0, 10], SL: [40, 0, 0], LR: [-20, 0, -10], SR: [40, 0, 0] };
 
@@ -103,17 +112,33 @@
     constructor(model, def) { this.m = model; this.def = def; this.st = ST[def.id]; this.cur = blank(); this.tar = blank(); this.ph = Math.random() * 6; this.t = Math.random() * 9; this.sq = 0; this.sv = 0; this.ext = [0, 0, 0, 0].map(() => ({ x: 0, z: 0, vx: 0, vz: 0 })); this.blink = 2; this.pvx = this.pvz = this.pvy = 0; this.win = 0; this.hk = 0; this.first = 1; this.spinA = 0; }
     debug(clip, t) { const m = this.def.m[clip]; const o = this.tar; if (m) { const c = clipOf(this.def, clip, m); typeof c === 'function' ? this.pose(c(t) || this.st, o) : sample(c, t, this.st, o); } else this.pose(this.st, o); this.cur = o; this.apply(0); }
     pose(p, out) { for (const k of KEYS) { const q = val(p, k, this.st), o = out[k]; o[0] = q[0]; o[1] = q[1]; o[2] = q[2]; } out.x = p.x || 0; out.y = p.y === undefined ? this.st.y || 0 : p.y; out.z = p.z || 0; }
+    // 掛邊時手要剛好扣住邊緣：依這個角色的手長算出手臂角度、身體要抬多高、離牆多近
+    hold() {
+      if (this.hd) return this.hd; const B = this.m.bones, keep = this.cur, D = DEEP[this.def.id] || 0.3, gap = 0.53, v = new THREE.Vector3(), root = B.root.parent || B.root; let best = null;
+      for (let a = -172; a <= -96; a += 4) {
+        const o = blank(); this.pose(HANG, o); o.y = 0; o.AL[0] = o.AR[0] = a; this.cur = o; this.apply(0); B.root.updateWorldMatrix(true, true); B.handL.getWorldPosition(v); root.worldToLocal(v); const reach = v.z + 0.05;
+        best = { a, z: gap - D, y: 1.25 - v.y - 0.02 }; if (reach >= D + 0.06) break;
+      }
+      this.cur = keep; this.apply(0); return (this.hd = best);
+    }
     kick(v) { this.sv += v; }
     // f：角色；dt：畫面秒數；fr：招式幀（含插值）；sp：水平速度
     update(f, dt, fr, sp) {
       this.t += dt; const o = this.tar, t = this.t, id = this.def.id; let k = 16; const s = f.state;
-      if (s === 'move' && f.mvd) { const c = clipOf(this.def, f.mv, f.mvd); k = 46; if (typeof c === 'function') { this.pose(c(fr) || this.st, o); k = 30; } else if (c) { sample(c, fr, this.st, o); k = 60; } else this.pose(this.st, o); }
+      if (s === 'move' && f.mvd) { const c = clipOf(this.def, f.lg && f.mv === 'gu' ? 'lg' : f.mv, f.mvd); k = 46; if (typeof c === 'function') { this.pose(c(fr) || this.st, o); k = 30; } else if (c) { sample(c, fr, this.st, o); k = 60; } else this.pose(this.st, o); }
       else if (s === 'dash') { this.pose(DASH, o); k = 40; if (f.dodged) o.HI[1] = 0; }
       else if (s === 'hurt') { this.pose(HURT[this.hk], o); k = 40; if (f.dizzyT > 0) { this.pose(mix(HURT[1], { AL: [-10, 0, 20], AR: [-10, 0, -20] }), o); o.HI[1] = S(t * 5) * 26; o.T[2] = S(t * 4) * 16; o.H[2] = C(t * 4) * 22; k = 14; } }
       else if (s === 'launch' || (s === 'dead' && f.fly)) { this.pose(FLY, o); this.spinA += dt * (s === 'dead' ? 16 : Math.min(12, 3 + sp * 0.8)); o.HI[0] = -((this.spinA * 57.3) % 360); k = 30; }
       else if (s === 'down') { this.pose(LIE, o); if (f.sf > 40) o.H[1] = S(t * 2.4) * 22; k = 24; }
       else if (s === 'getup') { this.pose(mix(DASH, { y: -0.24, T: [50, 0, 0] }), o); k = 14; }
-      else if (s === 'ledge') { this.pose(HANG, o); k = 24; o.LL[0] += S(t * 5) * 10; o.LR[0] -= S(t * 5) * 10; }
+      else if (s === 'roll') { // 向前團身翻一圈，再順著跑出去
+        const u = U.sat(f.sf / SF.ROLL.n), q = U.sat((u - 0.72) / 0.28); this.pose(TUCK, o); for (const j of KEYS) for (let i = 0; i < 3; i++) o[j][i] = U.lerp(o[j][i], val(RUN0, j, this.st)[i], q); o.HI[0] = U.lerp(-88, 360, U.smooth(U.sat(u * 1.12))); o.y = U.lerp(-0.34, -0.08, q) + 0.78 * Math.max(0, -C(o.HI[0] * R)); /* 倒過來的時候抬高，頭才不會埋進地裡 */ k = 60;
+      }
+      else if (s === 'ledge') { const h = this.hold(); this.pose(HANG, o); o.AL[0] = o.AR[0] = h.a; o.y = h.y; o.z = h.z; o.T[0] += S(t * 2.4) * 1.5; o.LR[0] += S(t * 2.4) * 5; k = 26; }
+      else if (s === 'climb') { // 手撐著邊緣往上推，一腳先跨上去，最後蹲在邊緣
+        const h = this.hold(), u = U.sat(f.sf / SF.CLIMB), A = u < 0.5 ? mix(HANG, { AL: [h.a, 0, 6], AR: [h.a, 0, -6] }) : PUSH, B = u < 0.5 ? PUSH : PERCH, q = U.smooth(u < 0.5 ? u * 2 : u * 2 - 1); this.pose(this.st, o);
+        for (const j of KEYS) for (let i = 0; i < 3; i++) o[j][i] = U.lerp(val(A, j, this.st)[i], val(B, j, this.st)[i], q); const v = U.sat(1 - u * 1.6); o.y = U.lerp(u < 0.5 ? U.lerp(h.y, -0.02, q) : -0.02, u < 0.5 ? U.lerp(h.y, -0.02, q) : -0.3, u < 0.5 ? 0 : q); o.z = h.z * v; k = 55;
+      }
       else if (s === 'trap') { this.pose(FLY, o); o.HI[0] = S(t * 2.2) * 24; o.HI[2] = C(t * 1.7) * 24; o.AL[0] += S(t * 14) * 30; o.AR[0] += C(t * 14) * 30; }
       else if (s === 'swirl') { this.pose(FLY, o); this.spinA += dt * 15; o.HI[0] = 70; o.HI[2] = (this.spinA * 57.3) % 360; k = 30; }
       else if (f.zip && f.zip.ride) { this.pose(mix(HANG, { LL: [-40, 0, 8], SL: [20, 0, 0], LR: [-30, 0, -8], SR: [30, 0, 0], T: [-16, 0, 0] }), o); k = 26; }

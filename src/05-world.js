@@ -11,9 +11,9 @@
   };
   SF.AILV = [[0.78, 1.14], [1, 1], [1.08, 0.93]]; // 電腦難度對應的傷害與承傷
   // 角色平衡：[傷害倍率, 承傷倍率]，由大量電腦對戰調出來
-  SF.POW = { cobble: [1.23, 0.8], flurry: [1.1, 0.74], dewcap: [0.97, 0.96], flick: [0.8, 1.23], inkwell: [1.16, 0.85], timber: [1.08, 0.93], skid: [0.75, 1.25], moonpip: [1.0, 0.99], hemly: [0.74, 1.32], rumble: [0.97, 1.03] };
+  SF.POW = { cobble: [1.14, 0.86], flurry: [1.1, 0.74], dewcap: [0.97, 0.96], flick: [0.8, 1.23], inkwell: [1.16, 0.85], timber: [1.08, 0.93], skid: [0.82, 1.14], moonpip: [1.0, 0.99], hemly: [0.74, 1.32], rumble: [0.94, 1.05] };
   // 多人模式專用微調：[傷害倍率, 承傷倍率]
-  SF.MULTI = { zone: { cobble: [0.91, 1.1], dewcap: [0.88, 1.12], flick: [1.09, 0.93], timber: [1.13, 0.9], skid: [1.12, 0.9], rumble: [1.06, 0.94] }, ffa: { cobble: [0.78, 1.28], flurry: [0.92, 1.07], dewcap: [1.07, 0.97], flick: [1.18, 0.87], inkwell: [1.0, 1.0], timber: [1.03, 0.97], skid: [1.28, 0.8], moonpip: [0.87, 1.16], hemly: [1.06, 0.94], rumble: [1.0, 1.0] },
+  SF.MULTI = { zone: { cobble: [0.91, 1.1], dewcap: [0.88, 1.12], flick: [1.09, 0.93], timber: [1.13, 0.9], skid: [1.12, 0.9], rumble: [1.06, 0.94] }, ffa: { cobble: [0.86, 1.17], flurry: [0.95, 1.04], dewcap: [1.07, 0.97], flick: [1.18, 0.87], inkwell: [0.96, 1.05], timber: [1.03, 0.97], skid: [1.18, 0.88], moonpip: [0.85, 1.18], hemly: [1.06, 0.94], rumble: [1.0, 1.0] },
     royale: { cobble: [0.81, 1.22], flurry: [0.9, 1.1], dewcap: [0.98, 1.05], flick: [1.19, 0.86], inkwell: [1.05, 0.95], timber: [1.05, 0.96], skid: [1.2, 0.84], moonpip: [1.14, 0.85], hemly: [1.18, 0.84], rumble: [1.13, 0.88] } };
   SF.newMods = () => ({ dmg: 1, hp: 1, spd: 1, cd: 1, kb: 1, vamp: 0, jumps: 0, dashes: 0, dashCd: 1, splat: 1, arm: 1, ult: 1, charm: 0, def: 1, size: 1 });
 
@@ -36,7 +36,7 @@
       Object.assign(this, {
         state: 'free', sf: 0, mv: null, mf: 0, chain: 0, chainT: 0, hitstop: 0, stunT: 0, inv: 0, slowT: 0, burnT: 0, burnBy: null, rootT: 0, sodaT: 0, wslow: 0,
         empower: 0, armT: 0, prot: 0, hang: 0, jug: 0, jugT: 0, jumps: 1, airAtk: 0, airSk: 0, floatT: 0, padT: 0, pushx: 0, pushz: 0, acc: 0, ground: false, gs: null,
-        cloakT: 0, first: 0, dizzyT: 0, blindT: 0, link: null, gv: null, ffT: 0, ffBy: null, peace: 0, domeT: 0, swT: 0, by: null, up: 0, zip: null, held: null, grab: null, hidden: 0, exposeT: 0, ledgeN: 0, ledge: null, landLag: 0, mvHit: 0, trapHits: 0, runT: 0,
+        cloakT: 0, first: 0, dizzyT: 0, blindT: 0, link: null, gv: null, ffT: 0, ffBy: null, peace: 0, domeT: 0, swT: 0, by: null, up: 0, zip: null, held: null, grab: null, hidden: 0, exposeT: 0, ledgeN: 0, ledge: null, landLag: 0, haltT: 0, haltCd: 0, haltMe: 0, neu: 0, lie: 1, lg: 0, cl: null, mvHit: 0, trapHits: 0, runT: 0,
       });
       this.st = { gauge: 0 };
       for (const k of KEYS) this.buf[k] = 0;
@@ -50,8 +50,10 @@
     }
     active() { return this.state !== 'dead' && this.state !== 'spawn' && this.state !== 'out'; }
     isInv() {
+      if (this.haltT > 0) return true; // 被大招暫停時不能動，所以也不會受傷
       if (this.inv > 0 || this.state === 'dead' || this.state === 'out' || this.state === 'spawn' || this.state === 'held' || this.state === 'throw' || this.state === 'swirl') return true;
-      if (this.state === 'down') return true;
+      if (this.state === 'down') return this.sf < LIE.safe; // 剛倒地還不能動，那一瞬間打不到；之後看命中率
+      if (this.state === 'roll' || this.state === 'climb') return true;
       if (this.state === 'ledge') return this.sf <= this.hang;
       if (this.state === 'launch' && this.prot && this.sf > 2) return true; // 被收尾打飛後，落地前不會再被追打
       const m = this.move;
@@ -65,11 +67,20 @@
     shielding() { const m = this.move; return !!(m && m.shield && this.mf >= m.shield[0] && this.mf <= m.shield[1]); }
   }
 
+  // 打躺著的人的命中率：普攻、普攻最後一下（起身反擊也算）、技能與必殺；safe 是剛倒地打不到的格數
+  const LIE = (SF.LIE = { basic: 0.2, last: 0.5, skill: 1, safe: 14 });
+  // 翻滾站起：幾格翻完、起步是跑步速度的幾倍；CLIMB 是爬上邊緣要幾格
+  const ROLL = (SF.ROLL = { n: 22, k: 1.7 }), CLIMB = (SF.CLIMB = 13);
+
+  // 大招的局部暫停：半徑（公尺）、停多久、同一個人多久內不會再被停一次（每秒 60 格）
+  const HALT = (SF.HALT = { r: 6, n: 18, cd: 240 });
+
   class World {
     constructor(o) {
       this.o = o; this.mode = o.mode; this.rng = U.rng(o.seed || 1); this.stage = SF.stage(o.stage); this.t = 0; this.st = {}; this.ev = [];
       this.ter = new SF.Terrain(this.stage.solids()); this.pads = this.stage.pads(); this.bushes = this.stage.bushes.map((b) => ({ x: b[0], z: b[1], r: b[2], on: true, back: 0 }));
       this.projs = []; this.strikes = []; this.zones = []; this.props = []; this.items = []; this.dangers = []; this.freeze = 0; this.freezeF = null; this.superCd = 0;
+      this.pauseMode = o.pause === undefined ? 1 : o.pause; this.halts = []; // 大招暫停：遊戲裡固定是 1，只停附近的對手；0（不停）和 2（全場停）只給測試比較用
       this.fighters = o.players.map((p, i) => new Fighter(this, p, i));
       this.itemsOn = o.items !== false; this.pool = o.itemPool || SF.pickItems(o.seed || 1); this.itemT = 260; this.hazards = o.hazards !== false;
       this.rules = SF.makeRules(this, o);
@@ -107,7 +118,7 @@
       for (const f of this.fighters) { f.px = f.x; f.py = f.y; f.pz = f.z; f.pdir = f.dir; f.pushx = f.pushz = 0; }
       for (const p of this.projs) { p.px = p.x; p.py = p.y; p.pz = p.z; }
       if (this.freeze > 0) { this.freeze--; if (this.freezeF) { const f = this.freezeF; this.latch(f, inputs[f.i]); if (f.hitstop <= 0 && this.freeze > 6) f.superPose = 1; } return; }
-      this.freezeF = null;
+      this.freezeF = null; if (this.halts.length) this.halts = this.halts.filter((q) => --q.t > 0);
       if (this.superCd > 0) this.superCd--;
       for (const s of this.ter.solids) { if (s.vy && s.tag !== 'piston' && s.tag !== 'panL' && s.tag !== 'panR') s.vy = 0; }
       if (this.hazards || this.stage.id === 'scales') this.stage.update(this);
@@ -121,13 +132,14 @@
     }
     latch(f, inp) {
       inp = inp || { mx: 0, mz: 0 }; f.inp = inp;
-      for (const k of KEYS) { if (inp[k]) f.buf[k] = 9; else if (f.buf[k] > 0 && f.hitstop <= 0) f.buf[k]--; }
+      for (const k of KEYS) { if (inp[k]) f.buf[k] = 9; else if (f.buf[k] > 0 && f.hitstop <= 0 && f.haltT <= 0) f.buf[k]--; }
     }
     take(f, k) { if (f.buf[k] > 0) { f.buf[k] = 0; return true; } return false; }
 
     tick(f) {
       if (f.state === 'out') return;
       if (f.state === 'dead') return this.tickDead(f);
+      if (f.haltCd > 0) f.haltCd--; if (f.haltT > 0) { f.haltT--; return; }
       if (f.hitstop > 0) { f.hitstop--; return; }
       const m = f.mods;
       if (f.inv > 0) f.inv--;
@@ -146,9 +158,10 @@
       let ts = 1;
       if (f.wslow > 0) { f.wslow--; ts = 0.3; }
       f.ts = ts; f.acc += ts; if (f.acc < 1) return; f.acc -= 1;
-      f.sf++;
-      this[({ free: 'sFree', move: 'sMove', dash: 'sDash', hurt: 'sHurt', launch: 'sLaunch', down: 'sDown', getup: 'sGetup', ledge: 'sLedge', trap: 'sTrap', held: 'sHeld', swirl: 'sSwirl', throw: 'sThrow', spawn: 'sSpawn' })[f.state]](f);
-      if (f.state !== 'dead' && f.state !== 'held' && f.state !== 'swirl' && f.state !== 'ledge' && f.state !== 'spawn') this.physics(f);
+      f.sf++; this.lie = f.state === 'move' ? f.lie : 1; // 這個人現在的招打不打得到躺著的人
+      this[({ free: 'sFree', move: 'sMove', dash: 'sDash', hurt: 'sHurt', launch: 'sLaunch', down: 'sDown', getup: 'sGetup', roll: 'sRoll', climb: 'sClimb', ledge: 'sLedge', trap: 'sTrap', held: 'sHeld', swirl: 'sSwirl', throw: 'sThrow', spawn: 'sSpawn' })[f.state]](f);
+      if (f.state !== 'dead' && f.state !== 'held' && f.state !== 'swirl' && f.state !== 'ledge' && f.state !== 'climb' && f.state !== 'spawn') this.physics(f);
+      this.lie = 1;
     }
 
     /* ---------- 狀態 ---------- */
@@ -228,7 +241,7 @@
     start(f, key, def) {
       const m = def || f.def.m[key], prev = f.mvd, pf = f.mf;
       f.beat = 0; if (prev && prev.beat && pf >= prev.beat[0] && pf <= prev.beat[1] && f.press >= 7) f.beat = 1; f.press = 0;
-      f.set('move'); f.mvd = m; f.mv = key; f.mf = 0; f.hs = new Set(); f.hs2 = new Set(); f.mvHit = 0; f.landed = 0; f.shocked = 0; if (m.hits.length || m.combo || key === 'ul' || m.fin || m.grab) { f.exposeT = this.rules.dark ? 150 : 50; if (f.cloakT) this.emit('uncloak', { f, x: f.x, y: f.y + 0.9, z: f.z }); f.cloakT = 0; if (f.first) f.first = 50; } else if (this.rules.dark) f.exposeT = Math.max(f.exposeT, 110);
+      f.set('move'); f.lg = 0; f.lie = this.lie = key === 'gu' || (m.fin && m.combo) ? LIE.last : /^a[\da]$/.test(key) ? LIE.basic : LIE.skill; f.mvd = m; f.mv = key; f.mf = 0; f.hs = new Set(); f.hs2 = new Set(); f.mvHit = 0; f.landed = 0; f.shocked = 0; if (m.hits.length || m.combo || key === 'ul' || m.fin || m.grab) { f.exposeT = this.rules.dark ? 150 : 50; if (f.cloakT) this.emit('uncloak', { f, x: f.x, y: f.y + 0.9, z: f.z }); f.cloakT = 0; if (f.first) f.first = 50; } else if (this.rules.dark) f.exposeT = Math.max(f.exposeT, 110);
       if (f.beat) this.emit('beat', { f, x: f.x, y: f.y, z: f.z });
       const rg = key === 'sk' || key === 'as' ? Math.max(f.def.sklRange, 3) + 1 : key === 'ul' ? f.def.ultRange + 1 : f.def.range + 2;
       this.aim(f, rg);
@@ -293,14 +306,23 @@
       const over = this.ter.ground(f.x, f.z, f.y + 0.5, 0) > -20;
       if (f.sf >= (over ? f.stunT : Math.min(f.stunT, f.airStun || 40))) { f.set('free'); f.jugT = 12; f.jumps = Math.max(f.jumps, 1); f.airSk = 0; f.airAtk = 0; }
     }
-    // 被打倒之後可以一直躺著（躺著打不到），等對手靠近再按攻擊起身反擊；其他鍵是普通起身
+    // 躺著時比較難打中，但只要被打中就會被拉起來繼續挨打（命中率在 LIE）
+    // 攻擊＝原地起身反擊；推方向＝朝那邊翻滾站起；閃避＝往面前翻滾；其他鍵＝原地站起
     sDown(f) {
-      f.vx *= 0.8; f.vz *= 0.8; const b = f.buf, i = f.inp; if (f.sf < 14) return;
+      f.vx *= 0.8; f.vz *= 0.8; const b = f.buf, i = f.inp, mag = U.hyp(i.mx, i.mz); if (f.jugT > 0) f.jugT--; else f.jug = 0; if (mag < 0.3) f.neu = 1; if (f.sf < LIE.safe) return;
       if (f.dummy) { if (f.sf > 24) this.rise(f); return; }
       if (b.atk && !f.peace) { this.take(f, 'atk'); this.take(f, 'dash'); this.start(f, 'gu'); return; }
-      if (b.jump || b.dash || b.skl || b.item || U.hyp(i.mx, i.mz) > 0.75 && f.sf > 22 || f.sf > 270) { b.jump = b.dash = b.skl = b.item = 0; this.rise(f); }
+      if ((mag > 0.45 && (f.neu || f.sf > 26)) || b.dash) { b.dash = 0; return this.roll(f, mag > 0.3 ? SF.M.atan2(i.mx, i.mz) : f.dir); } // 倒地前就一直推著方向的，多等一下才翻，留時間讓人選反擊
+      if (b.jump || b.dash || b.skl || b.item || f.sf > 270) { b.jump = b.dash = b.skl = b.item = 0; this.rise(f); }
     }
     sSwirl(f) { if (!f.by || f.by.mv !== 'ul' || f.by.state !== 'move' || f.sf > 110) { f.by = null; f.set('launch'); f.stunT = 14; } }
+    // 翻滾站起：全程打不到也不傷人，速度慢慢降到跑步速度，翻完直接接著跑
+    roll(f, a) { f.set('roll'); f.dir = f.pdir = f.dashDir = a; f.jug = f.jugT = 0; this.emit('roll', { f, x: f.x, y: f.y, z: f.z, dir: a }); }
+    sRoll(f) {
+      const sp = Math.max(this.speed(f), f.def.spd * 0.6) * T, u = f.sf / ROLL.n, v = sp * U.lerp(ROLL.k, 1, U.sat(u * 1.25)), s = SF.M.sin(f.dir), c = SF.M.cos(f.dir);
+      const edge = f.ground && this.ter.ground(f.x + s * 0.75, f.z + c * 0.75, f.y + 0.3, 0) < -20; // 不會自己滾下懸崖
+      f.vx = edge ? 0 : s * v; f.vz = edge ? 0 : c * v; if (f.sf >= ROLL.n || (!f.ground && f.sf > 4)) f.set('free');
+    }
     rise(f) { f.set('getup'); f.inv = Math.max(f.inv, 22); }
     sGetup(f) { f.vx *= 0.8; f.vz *= 0.8; if (f.sf >= 12) { f.set('free'); f.jug = 0; } }
     sLedge(f) {
@@ -311,11 +333,18 @@
       const i = f.inp, away = i.mx * l.nx + i.mz * l.nz;
       if (f.sf < 8) return;
       if (f.buf.jump || f.buf.atk || f.buf.dash || away < -0.35 || f.sf > 170) {
-        const atk = f.buf.atk; this.take(f, 'jump'); this.take(f, 'dash');
-        f.x = l.x - l.nx * 0.55; f.z = l.z - l.nz * 0.55; f.y = l.y + 0.02; f.set('free'); f.ground = true; f.inv = Math.max(f.inv, 16); f.ledge = null; f.ledgeN++;
-        this.emit('climb', { f, x: f.x, y: f.y, z: f.z });
-        if (atk) { this.take(f, 'atk'); f.dir = SF.M.atan2(-l.nx, -l.nz); this.start(f, 'gu'); }
+        const atk = f.buf.atk; for (const k of ['jump', 'dash', 'atk']) this.take(f, k); f.set('climb'); f.cl = { l, atk: atk > 0 }; f.ledge = null; f.ledgeN++;
+        this.emit('climb', { f, x: l.x, y: l.y, z: l.z });
       } else if (away > 0.8 && f.sf > 16) { f.set('free'); f.ledge = null; f.ledgeN += 2; }
+    }
+    // 爬上邊緣：先把身體撐上來，再跨進去；中途按攻擊也會接反擊
+    sClimb(f) {
+      const c = f.cl, l = c.l; if (!l.s.on) { f.set('free'); f.cl = null; return; }
+      l.x += l.s.vx; l.z += l.s.vz; l.y = l.s.topAt(l.x, l.z); if (f.buf.atk) c.atk = this.take(f, 'atk');
+      const u = f.sf / CLIMB, up = U.smooth(U.sat(u / 0.66)), q = U.lerp(f.r + 0.05, -0.55, U.smooth(U.sat((u - 0.4) / 0.6)));
+      f.x = l.x + l.nx * q; f.z = l.z + l.nz * q; f.y = U.lerp(l.y - 1.25 * f.size, l.y + 0.02, up); f.vx = f.vy = f.vz = 0; f.dir = SF.M.atan2(-l.nx, -l.nz);
+      if (f.sf < CLIMB) return;
+      f.set('free'); f.cl = null; f.ground = true; f.gs = l.s; f.inv = Math.max(f.inv, 6); if (c.atk && !f.peace) { this.start(f, 'gu'); f.lg = 1; }
     }
     sTrap(f) {
       f.vx *= 0.9; f.vz *= 0.9; const g = this.ter.ground(f.x, f.z, f.y, 0.1), base = g > -20 ? g : f.y - 1; f.vy = (base + 1.1 - f.y) * 0.05;
@@ -426,7 +455,7 @@
         this.emit('land', { f, x: f.x, y: f.y, z: f.z, v: 16, tumble: 1 }); if (v > 11) this.quake(f.x, f.z, 0.6, 1);
         if (v > 13 && !f.bounced) { f.bounced = 1; f.ground = false; f.vy = v * 0.36 * T; f.vx *= 0.7; f.vz *= 0.7; return; }
         if (!f.big) { f.set('free'); f.landLag = 4; f.jugT = 10; return; } // 輕輕被彈起來的，落地就能再打
-        f.set('down'); f.prot = 0; f.up = 0; for (const k of KEYS) f.buf[k] = 0; f.vx *= 0.75; f.vz *= 0.75; return;
+        f.set('down'); f.prot = 0; f.up = 0; f.neu = 0; for (const k of KEYS) f.buf[k] = 0; f.vx *= 0.75; f.vz *= 0.75; return;
       }
       if (m) {
         if (m.landShock && !f.shocked && f.mf >= (m.dive ? m.dive[0] : 0)) {
@@ -461,12 +490,12 @@
         if (Math.abs(a.y - b.y) > 1.4) continue;
         const dx = b.x - a.x, dz = b.z - a.z, d = U.hyp(dx, dz), R = a.r + b.r; if (d >= R + 0.12) continue;
         // 被打飛的人撞到別人：連鎖撞擊
-        for (const [p, q] of [[a, b], [b, a]]) if (p.state === 'launch' && p.lastHitBy && q !== p.lastHitBy && p.lastHitBy.team !== q.team && !q.isInv() && U.hyp(p.vx, p.vz) * 60 > 7 && !(p.chained && p.chained.has(q))) {
+        for (const [p, q] of [[a, b], [b, a]]) if (p.state === 'launch' && p.lastHitBy && q !== p.lastHitBy && p.lastHitBy.team !== q.team && !q.isInv() && q.state !== 'down' && U.hyp(p.vx, p.vz) * 60 > 7 && !(p.chained && p.chained.has(q))) {
           (p.chained = p.chained || new Set()).add(q); const by = p.lastHitBy, sp = U.hyp(p.vx, p.vz) * 60;
           this.emit('chain', { x: (a.x + b.x) / 2, y: a.y + 0.9, z: (a.z + b.z) / 2, by }); by.stat.splat++;
           this.applyHit(q, { dmg: (22 + sp * 2.4) * by.mods.splat, kb: sp * 0.72, kbg: 2, ang: 34, lvl: 2, el: 'blunt', chain: 1 }, { x: p.x - p.vx, z: p.z - p.vz }, by, by); q.chained = new Set(p.chained).add(p); p.vx *= 0.4; p.vz *= 0.4; // 記住整串撞過誰，免得兩個人互撞撞不停
         }
-        if (d >= R || a.state === 'dash' || b.state === 'dash' || (a.mvd && a.mvd.ghost) || (b.mvd && b.mvd.ghost)) continue;
+        if (d >= R || a.state === 'dash' || b.state === 'dash' || a.state === 'roll' || b.state === 'roll' || (a.mvd && a.mvd.ghost) || (b.mvd && b.mvd.ghost)) continue;
         const k = ((R - d) * 0.4) / (d || 1), nx = d ? dx * k : 0.05, nz = d ? dz * k : 0.05, wa = b.weight / (a.weight + b.weight);
         a.x -= nx * wa * 1.2; a.z -= nz * wa * 1.2; b.x += nx * (1 - wa) * 1.2; b.z += nz * (1 - wa) * 1.2;
       }
@@ -520,6 +549,7 @@
       if ((v.isInv() && !h.ignoreInv) || v.peace > 0 || (att && att.peace > 0 && !h.zone)) return null;
       if (credit && credit !== v && credit.team === v.team) credit = v.ffBy || credit.ffBy || null; // 被煙霧騙去打隊友，功勞算放煙的人
       if (v.state === 'dash' && this.dodge(v)) return null;
+      if (v.state === 'down' && !h.haz) { const c = h.lie || this.lie || 1; if (c < 1 && this.rng() >= c) { this.emit('miss', { f: v, att, x: v.x, y: v.y, z: v.z }); return null; } }
       let dmg = h.dmg, kb = h.kb + h.kbg * (1 - v.hp / v.hpMax), lvl = h.lvl || 1;
       let nx = v.x - src.x, nz = v.z - src.z, nd = U.hyp(nx, nz);
       if (att && src === att && !h.blast) { const k = 0.65; nx = (nd ? nx / nd : 0) * (1 - k) + SF.M.sin(att.dir) * k; nz = (nd ? nz / nd : 0) * (1 - k) + SF.M.cos(att.dir) * k; nd = U.hyp(nx, nz); }
@@ -560,7 +590,7 @@
       if (h.burn) { v.burnT = h.burn; v.burnBy = credit; } if (h.slow) v.slowT = Math.max(v.slowT, h.slow);
       if (h.gu && att) att.stat.gu++;
       const dead = this.hurt(v, dmg, credit, h, 1, nx, nz, kb);
-      if (dead || arm) return 'hit';
+      if (dead || arm) { if (!dead && v.state === 'down') this.rise(v); return 'hit'; }
       if (v.state === 'ledge') { v.ledge = null; }
       if (h.swap && att && !v.boss && att.active() && att.state !== 'throw') { const q = [att.x, att.y, att.z]; this.emit('swap', { f: att, o: v, x0: att.x, y0: att.y, z0: att.z, x1: v.x, y1: v.y, z1: v.z }); this.warp(att, v.x, v.y + 0.05, v.z, 1); this.warp(v, q[0], q[1] + 0.05, q[2], 1); this.loose(v); v.set('launch'); v.big = 0; v.bounced = 1; v.prot = 0; v.stunT = 26; v.airStun = 26; v.vx = v.vz = 0; v.vy = 0; v.ground = false; att.inv = Math.max(att.inv, 12); att.jumps = Math.max(att.jumps, 1); return 'hit'; }
       if (h.dizzy) { if (v.dizCd <= 0 && !v.boss) { this.loose(v); v.set('hurt'); v.stunT = v.dizzyT = h.dizzy; v.dizCd = 260; v.vx = v.vz = 0; this.emit('dizzy', { f: v }); return 'hit'; } h = Object.assign({}, h, { kb: 5, ang: 20, stun: 24 }); kb = 5; }
@@ -607,10 +637,18 @@
       if (by) by.ult = Math.min(100, by.ult + 12);
       if (!v.waiting && v.stocks === 0) v.gone = 1;
     }
+    // 飛行物和落擊在暫停圈裡也要一起停，否則被停住的人一恢復就會中招
+    halted(o) { for (const q of this.halts) if (U.hyp(o.x - q.x, o.z - q.z) < q.r) return true; return false; }
     superFreeze(f) {
+      if (this.pauseMode < 2) {
+        const who = this.pauseMode ? this.fighters.filter((o) => f.foe(o) && o.active() && !o.dummy && !o.grab && !(o.haltCd > 0) && o.state !== 'held' && o.state !== 'swirl' && o.state !== 'trap' && o.state !== 'throw' && Math.abs(o.y - f.y) < 3 && U.hyp(o.x - f.x, o.z - f.z) < HALT.r) : [];
+        const n = who.length && (f.human || who.some((o) => o.human)) ? HALT.n : 0;
+        if (n) { for (const o of who) { o.haltT = n; o.haltCd = HALT.cd; o.haltMe = 0; } f.haltT = n; f.haltCd = HALT.cd; f.haltMe = 1; this.halts.push({ x: f.x, z: f.z, r: HALT.r, t: n }); }
+        this.emit('super', { f, n, who: n ? who : [] }); return;
+      }
       let n = f.human ? 30 : 0; if (!n && this.superCd <= 0) for (const h of this.fighters) if (h.human && h.active() && U.hyp(h.x - f.x, h.z - f.z) < 10) n = 16;
       if (n) { this.freeze = n; this.freezeF = f; this.superCd = 240; }
-      this.emit('super', { f, n });
+      this.emit('super', { f, n, who: n ? this.fighters : [] });
     }
     /* ---------- 技能共用 ---------- */
     morph(f, id) { this.loose(f); for (const o of this.fighters) if (o.by === f) o.by = null; f.def = SF.fighter(id); const st = f.state; f.refresh(); f.cdS = 60; f.cdMax = 60; f.name = f.pre ? SF.L(`${f.pre} ${f.def.name.en || f.def.name}`, `${f.pre} ${f.def.name.zh || f.def.name}`) : f.def.name; f.chain = 0; f.st = { gauge: 0 }; if (st !== 'dead' && st !== 'spawn' && st !== 'out') { f.set('free'); f.inv = Math.max(f.inv, 40); } this.emit('morph', { f, id, x: f.x, y: f.y, z: f.z }); }
@@ -647,14 +685,14 @@
     /* ---------- 飛行道具 ---------- */
     shoot(f, o) {
       const a = o.a !== undefined ? o.a : f.dir;
-      const p = Object.assign({ owner: f, sp: 10, vy: 0, grav: 0, r: 0.4, life: 60, age: 0, dirx: SF.M.sin(a), dirz: SF.M.cos(a), hs: new Set(), arm: 0, seek: 0 }, o);
+      const p = Object.assign({ owner: f, sp: 10, vy: 0, grav: 0, r: 0.4, life: 60, age: 0, dirx: SF.M.sin(a), dirz: SF.M.cos(a), hs: new Set(), arm: 0, seek: 0, lie: this.lie || 1 }, o);
       p.vy *= T; p.px = p.x; p.py = p.y; p.pz = p.z; p.id = this.pid = (this.pid || 0) + 1; p.life0 = p.life;
       this.projs.push(p); this.emit('shoot', { p }); f.exposeT = 50; return p;
     }
     endProj(p) { p.gone = 1; if (p.boom) this.blast(p.owner, p.x, p.y, p.z, p.boom.r, p.boom, { kind: p.kind }); if (p.onEnd) p.onEnd(this, p); this.emit('projend', { p }); }
     tickProjs() {
       for (const p of this.projs) {
-        if (p.gone) continue; p.age++; const f = p.owner;
+        if (p.gone || (this.halts.length && !p.orbit && this.halted(p))) continue; p.age++; const f = p.owner;
         if (--p.life <= 0) { this.endProj(p); continue; }
 let slow = 1; for (const q of this.fighters) if (q.wslow > 0 && q.team === f.team) { slow = 0.35; break; }
         if (p.orbit) { const o = p.orbit; o.a += o.w; const r = o.r0 + Math.min(p.age, 150) * o.dr; p.x = f.x + SF.M.cos(o.a) * r; p.z = f.z + SF.M.sin(o.a) * r; p.y = f.y + 0.85; if (!f.active()) p.life = 1; }
@@ -694,7 +732,7 @@ let slow = 1; for (const q of this.fighters) if (q.wslow > 0 && q.team === f.tea
           if (o.shielding() && !p.ground && !p.rope) { { const q = p.owner, dx = q ? q.x - o.x : -p.dirx, dz = q ? q.z - o.z : -p.dirz, D = U.hyp(dx, dz) || 1; p.owner = o; p.dirx = dx / D; p.dirz = dz / D; p.seek = 0.03; p.hs = new Set(); p.life = Math.max(p.life, 30); this.emit('guard', { f: o, x: p.x, y: p.y, z: p.z, big: 1 }); break; } }
           if (p.boom && !p.hit.dmg) { p.life = 0; this.endProj(p); break; }
           if (o.charm > 0 && !o.isInv()) { o.charm--; o.inv = 20; p.owner = o; p.dirx *= -1; p.dirz *= -1; p.ret = 0; p.hs = new Set(); p.life = Math.max(p.life, 40); this.emit('charm', { f: o, x: o.x, y: o.y + 0.9, z: o.z }); break; }
-          const res = this.applyHit(o, Object.assign({ far: 1 }, p.hit), { x: p.x - p.dirx * 2, z: p.z - p.dirz * 2, y: p.y - 0.8 }, f, f);
+          const res = this.applyHit(o, Object.assign({ far: 1, lie: p.lie }, p.hit), { x: p.x - p.dirx * 2, z: p.z - p.dirz * 2, y: p.y - 0.8 }, f, f);
           if (!res) continue;
           if (p.hit.swap) p.done = 1;
           if (!p.pierce) { p.life = 0; this.endProj(p); break; }
@@ -710,6 +748,7 @@ let slow = 1; for (const q of this.fighters) if (q.wslow > 0 && q.team === f.tea
       for (const s of this.strikes) {
         if (s.chaseT && s.t > 22 && s.chaseT.active()) { s.x = U.lerp(s.x, s.chaseT.x, 0.12); s.z = U.lerp(s.z, s.chaseT.z, 0.12); }
         if (s.follow) { s.x = s.follow.x; s.z = s.follow.z; s.y = s.follow.y1; }
+        if (this.halts.length && !s.follow && this.halted(s)) continue;
         if (--s.t > 0) continue; s.gone = 1;
         if (s.y > -6) s.y = Math.max(this.ter.top(s.x, s.z), -6);
         this.emit('blast', { x: s.x, y: s.y + 0.4, z: s.z, r: s.r, el: s.el, lvl: s.lvl, kind: s.kind });

@@ -4,6 +4,8 @@ const C = require(W + '/node_modules/@napi-rs/canvas'), createGL = require(W + '
 globalThis.window = globalThis; globalThis.self = globalThis;
 const mk = (w = 300, h = 150) => { const c = C.createCanvas(w, h); c.style = {}; c.addEventListener = () => {}; return c; };
 globalThis.document = globalThis.document || { createElement: (t) => (t === 'canvas' ? mk() : { style: {} }), createElementNS: (n, t) => (t === 'canvas' ? mk() : { style: {} }), addEventListener() {}, body: { appendChild() {} } };
+// 圖片直接解開，不用等：載入程式就能像在瀏覽器裡一樣用 new Image()
+globalThis.Image = class { set src(u) { const i = new C.Image(); i.src = Buffer.from(u.split(',')[1], 'base64'); const c = mk(i.width, i.height); c.getContext('2d').drawImage(i, 0, 0); this.width = i.width; this.height = i.height; this.getContext = (k) => c.getContext(k); if (this.onload) this.onload(); } };
 globalThis.THREE = require(W + '/node_modules/three/build/three.cjs');
 const pix = (s) => { if (s && s.getContext) { const d = s.getContext('2d').getImageData(0, 0, s.width, s.height); return new Uint8Array(d.data.buffer, d.data.byteOffset, d.data.length); } return null; };
 exports.gl = (w, h) => {

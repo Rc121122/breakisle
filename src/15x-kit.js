@@ -152,7 +152,7 @@
     if (f.dizzyT > 0 && on) { v.dz = (v.dz || 0) + dt; if (v.dz > 0.05) { v.dz = 0; const a = this.t * 7; for (let i = 0; i < 2; i++) p.add({ x: x + Math.cos(a + i * PI) * 0.5, y: y + 1.95 * f.size, z: z + Math.sin(a + i * PI) * 0.5, k: 2, c: 0xffe066, s: 0.2, s1: 0.05, l: 0.22 }); } }
     if (f.blindT > 0 && on && Math.random() < 0.3) p.add({ x: x + rnd() * 0.6, y: y + 1.5 * f.size, z: z + rnd() * 0.3, vy: 0.8, k: 2, c: 0xffffff, s: 0.24, s1: 0.03, l: 0.4 });
     // 王冠與禮物光環
-    if (f.king && !v.crown) { v.crown = V.prop('crown'); this.scene.add(v.crown); } if (v.crown) { v.crown.visible = !!f.king && v.g.visible && on; const b = v.m.bones.head; b.getWorldPosition(v.crown.position); v.crown.position.y += (id === 'dewcap' ? 0.78 : id === 'moonpip' || id === 'hemly' ? 0.66 : 0.5) * f.size; v.crown.scale.setScalar(f.size * 1.05); v.crown.rotation.y += dt; }
+    if (f.king && !v.crown) { v.crown = V.prop('crown'); this.scene.add(v.crown); } if (v.crown) { v.crown.visible = !!f.king && v.g.visible && on; const b = v.m.bones.head; b.getWorldPosition(v.crown.position); v.crown.position.y += (v.m.c.top + 0.06) * f.size; v.crown.scale.setScalar(f.size * 1.05); v.crown.rotation.y += dt; }
     if (f.giftT > 0 && Math.random() < 0.6) p.add({ x: x + rnd() * 1.1, y: y + Math.random() * 1.6, z: z + rnd() * 1.1, vy: 2, k: 2, c: Math.random() < 0.5 ? 0xffe066 : 0xff8fc4, s: 0.18, s1: 0.02, l: 0.5 });
     if (f.domeT > 0 && Math.random() < 0.2) p.add({ x: x + rnd(), y: y + Math.random() * 1.6, z: z + rnd(), vy: 1, k: 2, c: 0x8dffd0, s: 0.14, s1: 0.02, l: 0.5 });
     if (R.ring && f.poison > this.w.t - 40 && Math.random() < 0.5) p.add({ x: x + rnd() * 0.8, y: y + 0.4 + Math.random(), z: z + rnd() * 0.8, vy: 1.6, k: 8, c: 0xb45cff, s: 0.12, s1: 0.03, l: 0.6 });

@@ -6,6 +6,7 @@
   const go = async () => {
     try {
       if (document.fonts && document.fonts.load) await Promise.race([Promise.all([document.fonts.load('900 20px "SF Sans"', 'Aa碎島'), document.fonts.load('700 20px "SF Sans"', '碎島')]), new Promise((r) => setTimeout(r, 2500))]).catch(() => {});
+      await Promise.race([SF.V.castReady(), new Promise((r) => setTimeout(r, 8000))]); // 頭像在開場就要拍，先等角色貼圖解開
       const cv = $('gl'), ui = $('ui'), renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }), probe = $('safe');
       const safe = () => { const s = getComputedStyle(probe), p = (k) => parseFloat(s[k]) || 0; return { l: p('paddingLeft'), r: p('paddingRight'), t: p('paddingTop'), b: p('paddingBottom') }; };
       const mobile = /iPhone|iPad|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && Math.min(screen.width, screen.height) < 900); SF.I.touch = mobile; SF.I.gesture = () => SF.A.unlock(); SF.I.attach(ui); addEventListener('keydown', () => SF.A.unlock());

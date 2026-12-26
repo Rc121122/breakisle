@@ -66,11 +66,13 @@
 
   /* ---------- 卡通材質 ---------- */
   const ramp = new T3.DataTexture(new Uint8Array([92, 92, 92, 255, 150, 150, 150, 255, 222, 222, 222, 255, 255, 255, 255, 255]), 4, 1, T3.RGBAFormat); ramp.minFilter = ramp.magFilter = T3.NearestFilter; ramp.needsUpdate = true;
+  // 角色的明暗：兩段為主，交界收得很窄，低面數也看不出稜角
+  const skinRamp = (() => { const a = new Uint8Array(64 * 4); for (let i = 0; i < 64; i++) { const t = i / 63, v = 118 + 62 * U.smooth(U.sat((t - 0.3) / 0.05)) + 75 * U.smooth(U.sat((t - 0.56) / 0.05)); a.set([v, v, v, 255], i * 4); } const t = new T3.DataTexture(a, 64, 1, T3.RGBAFormat); t.minFilter = t.magFilter = T3.LinearFilter; t.needsUpdate = true; return t; })();
   const softRamp = (() => { const a = new Uint8Array(32 * 4); for (let i = 0; i < 32; i++) { const t = i / 31, v = 104 + 151 * U.smooth(U.sat((t - 0.38) / 0.36)); a.set([v, v, v, 255], i * 4); } const t = new T3.DataTexture(a, 32, 1, T3.RGBAFormat); t.minFilter = t.magFilter = T3.LinearFilter; t.needsUpdate = true; return t; })();
   const inject = (m, u, extra) => {
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, u);
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float glow; varying float vGlow;' + ((extra && extra.vh) || '')).replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = glow;' + ((extra && extra.vb) || ''));
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + ((extra && extra.ga) || 'attribute float glow;') + ' varying float vGlow;' + ((extra && extra.vh) || '')).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + ((extra && extra.gl) || 'vGlow = glow;') + ((extra && extra.vb) || ''));
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGlow; uniform float uFlash; uniform vec3 uFlashC; uniform vec4 uRim; uniform float uTime;' + ((extra && extra.fh) || ''))
         .replace('#include <opaque_fragment>', `outgoingLight = mix(outgoingLight, diffuseColor.rgb * 1.12, vGlow);
           { float rimv = 1.0 - saturate(dot(normalize(vNormal), normalize(vViewPosition))); outgoingLight += uRim.rgb * uRim.a * smoothstep(0.62, 0.95, rimv) * (1.0 - vGlow); }
@@ -82,6 +84,8 @@
   const baseU = () => ({ uFlash: { value: 0 }, uFlashC: { value: new T3.Color(1, 1, 1) }, uRim: { value: new T3.Vector4(1, 0.95, 0.85, 0.25) }, uTime: V.time });
   V.time = { value: 0 };
   V.toon = (o) => { o = o || {}; const m = new T3.MeshToonMaterial({ vertexColors: true, gradientMap: o.soft ? softRamp : ramp, map: o.map || null, transparent: !!o.transparent, opacity: o.opacity === undefined ? 1 : o.opacity, side: o.side || T3.FrontSide }); const u = baseU(); if (o.rim) u.uRim.value.set(...o.rim); m.u = u; inject(m, u, o.extra); return m; };
+  // 角色專用：貼圖上色，臉的那一塊可以換表情（uFace 往右移一格）
+  V.skin = (map, rim) => { const m = new T3.MeshToonMaterial({ gradientMap: skinRamp, map }), u = baseU(); u.uFace = { value: 0 }; if (rim) u.uRim.value.set(...rim); m.u = u; inject(m, u, { key: 'skin', gl: 'vGlow = gm.x;', ga: 'attribute vec2 gm;', vh: ' uniform float uFace;', vb: ' vMapUv.x += gm.y * uFace;' }); return m; };
   V.outline = (w, col) => {
     const m = new T3.MeshBasicMaterial({ color: col === undefined ? 0x1d1426 : col, side: T3.BackSide }); m.uw = { value: w };
     m.onBeforeCompile = (s) => { s.uniforms.uW = m.uw; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 onrm; uniform float uW;').replace('#include <begin_vertex>', 'vec3 transformed = position + onrm * uW;'); };

@@ -19,6 +19,7 @@
 - 場上物件 `w.props`（油桶、陷阱、滑索、礦石）、區域 `w.zones`（回血、派對、結界、上升氣流、煙、黑潮、火）。
 - 模式寫在 `src/06-rules.js` 的 `SF.MODES` 與 `SF.Rules`，共 13 種；旗子基地在 `03-stages.js` 的 `bases`。
 - 畫面專用零件（道具模型、模式圖示、技能特效）在 `src/15x-kit.js`。
+- 角色外觀：`src/10x-cast.js` 是十個角色的成品（低面數網格、512 貼圖、預先算好的動作），由專案檔案裡 `breakisle-characters/` 的製作工具產生，不要手改；做新角色照那裡的 `SKILL.md`。`src/11-models.js` 讀檔，`src/12-anim.js` 只查表播放，不做即時物理。改完跑 `tools/castcheck.js`（面數、骨架、動作是否齊全、腳有沒有陷地、打中那一刻有沒有伸手）與 `tools/perf.js`（四人對戰的三角形、繪製次數、每格時間）。截圖：`tools/look.js`、`tools/film.js`、`tools/versus.js`。
 - 文字：`SF.T(英, 中)` 給畫面、`SF.L(英, 中)` 給資料；預設英文，設定可換繁體中文。
 - 測試：`tools/combo.js`（連段長度）、`tools/camtest.js`（玩家是否永遠在畫面內）、`tools/states.js`（狀態截圖）、`tools/skills.js`（每個角色三個技能的截圖）、`tools/tune.js`（自動調平衡，結果填 `SF.POW`、`SF.MULTI`）。
 

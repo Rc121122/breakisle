@@ -39,6 +39,7 @@
         if (c2) this.c.push(U.lerp(c2.r, c1.r, t), U.lerp(c2.g, c1.g, t), U.lerp(c2.b, c1.b, t)); else this.c.push(c1.r, c1.g, c1.b);
         this.g.push(o.glow || 0); this.b.push(bi); if (o.wuv) this.u.push(v.x * o.wuv, v.z * o.wuv); else if (uv) this.u.push(uv.getX(i), uv.getY(i)); else this.u.push(0, 0);
       }
+      if (this.oc) for (let i = 0; i < P.count; i++) this.oc.push(this.oi);
       const I = geo.index; const tri = (a, b, c) => (flip ? this.ix.push(base + a, base + c, base + b) : this.ix.push(base + a, base + b, base + c));
       if (I) for (let i = 0; i < I.count; i += 3) tri(I.getX(i), I.getX(i + 1), I.getX(i + 2)); else for (let i = 0; i < P.count; i += 3) tri(i, i + 1, i + 2);
       return this;
@@ -56,7 +57,7 @@
     ico(b, x, y, z, sx, sy, sz, c, o) { const s = (o && o.jit) || 0; return this.add(memo('i' + s, () => { const g = new T3.IcosahedronGeometry(1, 1), p = g.attributes.position, r = U.rng(77 + s), m = {}; for (let i = 0; i < p.count; i++) { const k = p.getX(i).toFixed(2) + p.getY(i).toFixed(2) + p.getZ(i).toFixed(2), f = m[k] || (m[k] = 1 + (r() - 0.5) * 0.45 * (s ? 1 : 0)); p.setXYZ(i, p.getX(i) * f, p.getY(i) * f, p.getZ(i) * f); } return flat(g); }), b, x, y, z, sx, sy, sz, c, o); }
     build() {
       const g = new T3.BufferGeometry(), A = (n, a, s) => g.setAttribute(n, new T3.Float32BufferAttribute(a, s));
-      A('position', this.p, 3); A('normal', this.n, 3); A('onrm', this.o, 3); A('color', this.c, 3); A('glow', this.g, 1); A('uv', this.u, 2);
+      A('position', this.p, 3); A('normal', this.n, 3); A('onrm', this.o, 3); A('color', this.c, 3); A('glow', this.g, 1); A('uv', this.u, 2); if (this.oc) A('occ', this.oc, 1);
       if (this.bones) { const n = this.b.length, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4); for (let i = 0; i < n; i++) { si[i * 4] = this.b[i]; sw[i * 4] = 1; } g.setAttribute('skinIndex', new T3.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new T3.BufferAttribute(sw, 4)); }
       g.setIndex(this.ix); return g;
     }
@@ -91,6 +92,12 @@
     m.onBeforeCompile = (s) => { s.uniforms.uW = m.uw; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 onrm; uniform float uW;').replace('#include <begin_vertex>', 'vec3 transformed = position + onrm * uW;'); };
     m.customProgramCacheKey = () => 'outl'; return m;
   };
+
+  // 會擋住視線的高物件：平常併成一張網格。有人走到後面時，那一件超過 cut 高度的部分從網格裡拿掉（uO），改用半透明的 ghost 畫
+  const TV = 'attribute float occ; varying vec2 vO; uniform vec2 uO[24];', TB = 'vec2 qO = uO[int(occ + 0.5)]; vO = vec2(qO.x, position.y - qO.y);', TF = 'if (vO.x > 0.5 && vO.y > 0.0) discard;';
+  V.tall = (uO) => { const m = V.toon({ soft: 1, rim: [1, 1, 1, 0.1], extra: { key: 'tall', vh: TV, vb: TB, fh: 'varying vec2 vO;', fb: TF } }); m.u.uO = uO; return m; };
+  V.tallOutline = (w, col, uO) => { const m = V.outline(w, col), c = m.onBeforeCompile; m.onBeforeCompile = (s) => { c(s); s.uniforms.uO = uO; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + TV).replace('vec3 transformed', TB + ' vec3 transformed'); s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying vec2 vO; void main() { ' + TF); }; m.customProgramCacheKey = () => 'outltall'; return m; };
+  V.ghost = (cut) => { const m = V.toon({ soft: 1, transparent: true, rim: [1, 1, 1, 0.1], extra: { key: 'ghost', vh: 'varying float vC; uniform float uC;', vb: 'vC = position.y - uC;', fh: 'varying float vC; uniform float uA, uLo;', fb: 'if (vC < 0.0 && uLo < 0.5) discard; diffuseColor.a = mix(1.0, uA, smoothstep(0.0, 0.3, vC));' } }); m.depthWrite = false; m.u.uC = { value: cut }; m.u.uA = { value: 1 }; m.u.uLo = { value: 0 }; return m; };
 
   /* ---------- 程序貼圖 ---------- */
   V.canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };

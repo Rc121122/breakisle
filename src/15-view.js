@@ -20,7 +20,7 @@
       this.camUpdate(0, 1);
     }
     addF(f) {
-      const tc = V.teamColor(this.w, f), m = new V.Model(f.def.id, { xray: tc, outline: 0x1d1426 }), an = new V.Animator(m, f.def); m.omat.uw.value = 0.021; const g = m.group; g.scale.setScalar(f.size); this.scene.add(g);
+      const tc = V.teamColor(this.w, f), m = new V.Model(f.def.id, { xray: 1, outline: 0x1d1426 }), an = new V.Animator(m, f.def); m.omat.uw.value = 0.021; const g = m.group; g.scale.setScalar(f.size); this.scene.add(g);
       const ring = new T3.Mesh(new T3.RingGeometry(0.52, 0.64, 32).rotateX(-PI / 2), new T3.MeshBasicMaterial({ color: tc, transparent: true, opacity: f.me ? 0.95 : 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 })); ring.renderOrder = 7; ring.scale.setScalar(f.size); this.scene.add(ring);
       const blob = new T3.Mesh(new T3.CircleGeometry(0.5, 20).rotateX(-PI / 2), new T3.MeshBasicMaterial({ color: 0x1d1426, transparent: true, opacity: this.low ? 0.32 : 0.16, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); blob.renderOrder = 6; blob.scale.setScalar(f.size); this.scene.add(blob);
       const arrow = f.me ? new T3.Mesh(new T3.CircleGeometry(0.17, 3).rotateX(-PI / 2).rotateY(PI / 2 * -1 + PI), new T3.MeshBasicMaterial({ color: tc, depthWrite: false, transparent: true })) : null; if (arrow) { arrow.renderOrder = 7; this.scene.add(arrow); }
@@ -107,7 +107,7 @@
           case 'ko': { const me = e.v === this.hero || e.by === this.hero, k = me ? 1 : n * 0.5; if (e.type === 'ko') { fx.burst(e.x, e.y + 0.9, e.z, 3.6, 0xffd34d, 0.26); for (let i = 0; i < 3; i++) fx.ring(e.x, e.y + 0.1 + i * 0.3, e.z, 2.6 + i * 1.7, i % 2 ? 0xffffff : 0xff5a4e, 0.5 + i * 0.12); fx.spray(26 * q, { x: e.x, y: e.y + 0.9, z: e.z, k: 2, c: 0xffe066, s: 0.24, s1: 0.03, l: 0.9, dr: 2 }, 11, 7, 6.28); this.shake(0.8 * k); if (me) { this.screenAt(e.x, e.y + 0.9, e.z); this.impact(1, e.v === this.hero ? 0xff3b30 : 0xffcf33); this.flash(0xffffff, 0.35); this.J.zoom = 0.2; this.J.lines = 1; this.J.chr = 0.035; this.push = { x: e.x, y: e.y, z: e.z, a: 0.42, t: 0, l: 0.75 }; this.zoomKick(2.2); } this.slow2(e.v, e.by, me, 0.12, 0.62); } S(me ? 'ko' : 'ko2', me ? 1 : 0.5); break; }
           case 'ringout': { const y = -5; fx.beam(e.x, y - 6, e.z, 1.6, V.teamColor(w, e.f), 0.8); fx.ring(e.x, y, e.z, 4, 0xffffff, 0.5); fx.spray(24 * q, { x: e.x, y, z: e.z, k: 2, c: V.teamColor(w, e.f), s: 0.3, s1: 0.03, l: 1, dr: 1.5 }, 7, 16, 6.28); this.shake(0.45 * n); if (e.f === this.hero || e.f.lastHitBy === this.hero) { this.flash(0xffffff, 0.25); } this.slow2(e.f, e.f.lastHitBy, e.f === this.hero || e.f.lastHitBy === this.hero, 0.3, 0.3); S('ringout', 0.9); break; }
           case 'respawn': fx.beam(e.x, e.y, e.z, 1.2, V.teamColor(w, e.f), 0.9); S('respawn', e.f === this.hero ? 0.7 : 0.25); break;
-          case 'warn': A.play(e.kind === 'tram' ? 'bell' : 'warn', 0.7); break; case 'wind': A.play('wind', 0.8); break; case 'tram': A.play('tram', 0.8); break; case 'piston': S('slam', 0.4, 0.7); break;
+          case 'warn': A.play(e.kind === 'tram' ? 'bell' : 'warn', 0.7); break; case 'tram': A.play('tram', 0.8); break; case 'piston': S('slam', 0.4, 0.7); break;
           case 'capture': A.play(e.t === (this.hero ? this.hero.team : 0) ? 'good' : 'bad', 0.8); break; case 'tickdown': A.play('tick', 0.8); break; case 'end': A.play('gong', 1); break;
           case 'climb': case 'ledge': S('land', 0.3); fx.smoke(e.x, e.y + 0.05, e.z, 3 * q, 0xfff4e0, 0.16, 1.4); break;
           case 'roll': fx.smoke(e.x, e.y + 0.05, e.z, 6 * q, 0xfff4e0, 0.24, 2.2); S('dash', 0.4); break;
@@ -155,7 +155,7 @@
       for (const [it, v] of this.iv) if (it.gone || !w.items.includes(it)) { it.gone = 1; this.scene.remove(v.g); this.iv.delete(it); }
       this.zones(sdt); this.kitTick(sdt, a); fx.update(sdt || (frozen ? 0 : dt)); if (this.core) { const z = w.rules.zone, R = w.rules; this.core.position.set(z.x, z.y + 2.5 + Math.sin(this.t * 2) * 0.15, z.z); this.core.rotation.y += dt * 1.4; this.core.children[0].material.u.uFlashC.value.set(R.own < 0 ? 0xffffff : R.own === 0 ? 0x3fc7ff : 0xff5a4e); this.core.children[0].material.u.uFlash.value = 0.75; }
       for (const t of this.texts) t.t += dt; this.texts = this.texts.filter((t) => t.t < t.l);
-      this.juice(dt); this.camUpdate(dt);
+      this.juice(dt); this.camUpdate(dt); this.stage.clear(dt, this.cam, this.f.filter((v) => v.seen && v.f.state !== 'dead' && v.f.state !== 'spawn' && (v.f === this.hero || !v.f.hidden)).map((v) => ({ x: v.f.vis.x, y: v.f.vis.y, z: v.f.vis.z, size: v.f.size })));
     }
     zones(dt) {
       const w = this.w;

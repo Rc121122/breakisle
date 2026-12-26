@@ -85,7 +85,7 @@ node tools/combo.js 60               # 連段長度是否維持 3 到 5 下
 
 | 檔案 | 場景 | 機關 | 適合 |
 | --- | --- | --- | --- |
-| [meadow.md](level/meadow.md) | 雲頂牧場 Cloudtop Pasture | 風車陣風 | 其他所有模式 |
+| [meadow.md](level/meadow.md) | 雲頂牧場 Cloudtop Pasture | 沒有機關 | 其他所有模式 |
 | [forge.md](level/forge.md) | 熔心鍛造廠 Moltenheart Forge | 升降鍛錘 | 其他所有模式 |
 | [lake.md](level/lake.md) | 霜晶湖 Frostglass Lake | 會碎的冰面 | 其他所有模式 |
 | [market.md](level/market.md) | 霓虹夜市 Neon Night Market | 電車穿場 | 其他所有模式 |

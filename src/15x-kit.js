@@ -146,7 +146,7 @@
   X.kitFighter = function (v, x, y, z, dt) {
     const f = v.f, fx = this.fx, p = fx.p, R = this.w.rules, id = f.def.id, on = f.state !== 'dead';
     // 隱形：自己與隊友看得到半透明的樣子
-    const gh = f.hidden > 1 ? 0.3 : 1; if (v.gh !== gh) { v.gh = gh; v.m.mat.transparent = gh < 1; v.m.mat.opacity = gh; v.m.mat.needsUpdate = true; v.m.out.visible = gh === 1; if (v.m.xr) v.m.xr.visible = gh === 1; }
+    const gh = f.hidden > 1 ? 0.3 : 1; if (v.gh !== gh) { v.gh = gh; v.m.mat.transparent = gh < 1; v.m.mat.opacity = gh; v.m.mat.needsUpdate = true; v.m.out.visible = gh === 1;  if (v.m.xr) v.m.xr.visible = gh === 1; }
     // 重力翻轉：身體往那個方向倒
     v.tilt = U.damp(v.tilt || 0, f.gv ? 1 : 0, 10, dt); if (f.gv) v.gvd = f.gv; if (v.tilt > 0.01 && v.gvd) { if (v.gvd.y) { AX.set(0, 0, 1); v.g.position.y += v.tilt * 1.6 * f.size; Q.setFromAxisAngle(AX, PI * v.tilt); } else { AX.set(v.gvd.z, 0, -v.gvd.x).normalize(); Q.setFromAxisAngle(AX, 0.95 * v.tilt); } v.g.quaternion.premultiply(Q); if (f.gv && Math.random() < 0.4) p.add({ x: x + rnd(), y: y + Math.random() * 1.6, z: z + rnd(), vx: f.gv.x * 4, vy: f.gv.y * 4, vz: f.gv.z * 4, k: 3, st: 5, c: 0xb9a7ff, s: 0.05, s1: 0.01, l: 0.35 }); }
     if (f.dizzyT > 0 && on) { v.dz = (v.dz || 0) + dt; if (v.dz > 0.05) { v.dz = 0; const a = this.t * 7; for (let i = 0; i < 2; i++) p.add({ x: x + Math.cos(a + i * PI) * 0.5, y: y + 1.95 * f.size, z: z + Math.sin(a + i * PI) * 0.5, k: 2, c: 0xffe066, s: 0.2, s1: 0.05, l: 0.22 }); } }

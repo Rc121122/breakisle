@@ -35,7 +35,8 @@
       h.bones.forEach((n, i) => { const b = new T3.Bone(), f = h.off[i]; b.name = n; b.position.set(f[0], f[1], f[2]); this.bones[n] = b; list.push(b); if (h.par[i] >= 0) list[h.par[i]].add(b); });
       this.mat = V.skin(c.tex, o.rim); this.mesh = new T3.SkinnedMesh(c.geo, this.mat); this.mesh.add(this.bones.root); this.mesh.updateMatrixWorld(true); this.skel = new T3.Skeleton(list); this.mesh.bind(this.skel); this.mesh.frustumCulled = false; this.mesh.castShadow = !q; this.mesh.renderOrder = 3; this.group.add(this.mesh);
       this.omat = V.outline(0.02, o.outline); this.out = new T3.SkinnedMesh(c.geo, this.omat); this.out.bind(this.skel, this.mesh.bindMatrix); this.out.frustumCulled = false; this.out.renderOrder = 2; this.group.add(this.out);
-      if (o.xray) { this.xm = new T3.MeshBasicMaterial({ color: o.xray, blending: T3.CustomBlending, blendSrc: T3.SrcAlphaFactor, blendDst: T3.OneMinusSrcAlphaFactor, opacity: 0.36, depthFunc: T3.GreaterDepth, depthWrite: false }); this.xr = new T3.SkinnedMesh(c.geo, this.xm); this.xr.bind(this.skel, this.mesh.bindMatrix); this.xr.frustumCulled = false; this.xr.renderOrder = 1; this.group.add(this.xr); }
+      // 站在山坡後面或掛在島邊時，隔著地形也看得到原本的樣子（不塗色）。高的東西另外由場景淡掉
+      if (o.xray) { this.xm = V.skin(c.tex, o.rim); Object.assign(this.xm, { blending: T3.CustomBlending, blendSrc: T3.SrcAlphaFactor, blendDst: T3.OneMinusSrcAlphaFactor, opacity: 0.78, depthFunc: T3.GreaterDepth, depthWrite: false }); for (const k of ['uFace', 'uFlash', 'uFlashC']) this.xm.u[k] = this.mat.u[k]; this.xr = new T3.SkinnedMesh(c.geo, this.xm); this.xr.bind(this.skel, this.mesh.bindMatrix); this.xr.frustumCulled = false; this.xr.renderOrder = 1; this.group.add(this.xr); }
     }
     face(n) { this.mat.u.uFace.value = FACE[n] / 5; }
     clip(n) { return clip(this.c, n); }

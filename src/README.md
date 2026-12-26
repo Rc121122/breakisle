@@ -5,6 +5,8 @@
 - 版本編號寫在 `src/VERSION`，每次給玩家更新前要加一（例如 1.5.0 改成 1.5.1）。畫面左下角顯示它和這一份檔案的短編號，`version.json` 讓舊版知道有新版。能不能連線只看戰鬥程式的指紋，不看版本編號。更新與回到房間的流程在 `src/pwa/pwa.js` 的 `P.update` 和 `src/23-online.js` 的 `O.keep`／`O.resume`，測試：`tools/updatetest.js`、`tools/duotest.js 輸出 ffa 1 ver`（或 `hostver`）。
 - 倒地、翻滾、爬上邊緣的規則在 `src/05-world.js` 的 `LIE`、`ROLL`、`CLIMB`，測試：`tools/downtest.js`。大招暫停在同一個檔案的 `HALT`，測試：`tools/pausetest.js`。
 - 每個方向的跑速都一樣（方向長度上限 1，在 `src/05-world.js` 的 `latch`），測試：`tools/speedtest.js`。
+- 會動、會碎的地板與復活：`tools/floortest.js`（每張場景每個出生點都試，另抓穿過地板的情況）。
+- 擋住視線的高物件：在 `src/13-stageview.js` 用 `this.occ({x, z, r, y0, y1, cut}, 畫法)` 登記，有人走到後面時 `cut` 以上會變透明。看效果：`tools/spotshot.js 場景 輸出.png "x,z x,z"`。
 - 數值都在 `src/04-roster.js`；多人模式的微調與電腦難度倍率在 `src/05-world.js` 開頭。
 - `python3 tools/build.py` 產生單一檔案 `dist/index.html`。
 - 測試：`tools/balance.js duel|ffa|zone 場數 難度`（電腦對戰統計）、`tools/boottest.js`（用成品模擬手指走完整流程）、`tools/flow.js`（截圖）。

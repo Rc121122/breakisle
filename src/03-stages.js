@@ -16,8 +16,8 @@
 
   /* ---------- 1 雲頂牧場 ---------- */
   S.push({
-    id: 'meadow', name: lo('Cloudtop Pasture', '雲頂牧場'), sub: lo('Windmill gusts', '風車陣風'), color: 0x6cc644,
-    desc: lo('The hill is easy to hold until the gale sweeps the highest fighter off. Hide behind hay or boulders.', '中央山丘易守，但強風一來，站得高的人最先被吹走。躲到乾草捲或巨石後面可以避風。'),
+    id: 'meadow', name: lo('Cloudtop Pasture', '雲頂牧場'), sub: lo('No hazards', '沒有機關'), color: 0x6cc644,
+    desc: lo('A calm pasture with nothing in your way. The hill is easy to hold, but it can be climbed from four sides.', '安穩的草地，沒有任何機關干擾。中央山丘易守，但有四個方向可以攻上去。'),
     killY: -9, ext: 15, zone: { x: 0, z: 5.2, r: 4.3, y: 0 },
     ores: [[-12.7, 1.2], [-8.2, 6.6], [12.7, -1.2], [9.2, -7.6], [-3.6, 8.2], [4.2, 7.6], [-4.6, -5.0], [5.2, -8.2], [2.6, -1.2, 1], [-2.6, -4.2, 1]],
     bases: [[-10.6, 2.0], [10.6, -2.0]], spawns: [[-9, 4], [9, -4], [-7, -5], [5.4, -5.6], [-10.6, 0.6], [10.6, -0.6], [0, 8.6]],
@@ -35,17 +35,7 @@
     },
     pads: () => [pad(-4.6, -7.6, 1.6, -0.6, 1.6, 15), pad(9.6, 0.4, 1.4, -1.4, 1.6, 15)],
     bushes: [[-9.6, 1.2, 1.7], [9.2, -2.6, 1.7], [1.8, 8.3, 1.5], [-2.2, -9.0, 1.4]],
-    update(w) {
-      const T = w.t % 1200, st = w.st;
-      if (T === 700) { st.wind = w.rng() < 0.5 ? 1 : -1; w.emit('warn', { text: st.wind > 0 ? lo('Gale coming from the left', '強風要從左邊吹來了') : lo('Gale coming from the right', '強風要從右邊吹來了'), kind: 'wind', dir: st.wind }); }
-      st.windT = T >= 820 && T < 1040 ? 1 : 0;
-      if (T === 820) w.emit('wind', { dir: st.wind });
-      if (st.windT) for (const f of w.fighters) {
-        if (!f.active() || f.state === 'ledge') continue;
-        if (w.ter.blocked(f.x, f.y + 0.6, f.z, f.x - st.wind * 2.6, f.y + 0.6, f.z)) continue;
-        f.pushx += st.wind * (f.y > 1 ? 3.6 : 2.3) * (f.ground ? 1 : 1.25) / f.weight;
-      }
-    },
+    update() {}, // 沒有機關：純粹比站位
   });
 
   /* ---------- 2 熔心鍛造廠 ---------- */

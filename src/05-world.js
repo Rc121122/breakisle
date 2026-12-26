@@ -382,7 +382,9 @@
       }
     }
     sSpawn(f) {
-      f.y = Math.max(f.spawnY, f.y - 0.42); if (f.y <= f.spawnY) { f.y = f.spawnY; f.set('free'); f.ground = true; f.inv = 100; f.landLag = 6; this.emit('land', { f, x: f.x, y: f.y, z: f.z, v: 20, spawn: 1 }); }
+      // 地板可能正在升降、移動或剛好碎掉：每一步都重新找腳下的地面，不能只記出發時的高度
+      const g = this.ter.top(f.x, f.z), s = this.ter.gs; if (g > -5 && s && !s.hot) { f.spawnY = g; f.x += s.vx; f.z += s.vz; } else { const n = this.nearestGround(f.x, f.z, f.spawnY, 14); if (n) { f.x = n.x; f.z = n.z; f.spawnY = n.y; } }
+      f.y = Math.max(f.spawnY, f.y - 0.42); if (f.y <= f.spawnY) { f.y = f.spawnY; f.set('free'); f.ground = true; f.gs = this.ter.ground(f.x, f.z, f.y, 0.1) > -5 ? this.ter.gs : null; f.inv = 100; f.landLag = 6; this.emit('land', { f, x: f.x, y: f.y, z: f.z, v: 20, spawn: 1 }); }
     }
     tickDead(f) {
       if (f.hitstop > 0) { f.hitstop--; return; }

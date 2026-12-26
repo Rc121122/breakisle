@@ -13,8 +13,10 @@
   // 角色平衡：[傷害倍率, 承傷倍率]，由大量電腦對戰調出來
   SF.POW = { cobble: [1.14, 0.86], flurry: [1.1, 0.74], dewcap: [0.97, 0.96], flick: [0.8, 1.23], inkwell: [1.16, 0.85], timber: [1.08, 0.93], skid: [0.82, 1.14], moonpip: [1.0, 0.99], hemly: [0.74, 1.32], rumble: [0.94, 1.05] };
   // 多人模式專用微調：[傷害倍率, 承傷倍率]
-  SF.MULTI = { zone: { cobble: [0.91, 1.1], dewcap: [0.88, 1.12], flick: [1.09, 0.93], timber: [1.13, 0.9], skid: [1.12, 0.9], rumble: [1.06, 0.94] }, ffa: { cobble: [0.86, 1.17], flurry: [0.95, 1.04], dewcap: [1.07, 0.97], flick: [1.18, 0.87], inkwell: [0.96, 1.05], timber: [1.03, 0.97], skid: [1.18, 0.88], moonpip: [0.85, 1.18], hemly: [1.06, 0.94], rumble: [1.0, 1.0] },
-    royale: { cobble: [0.81, 1.22], flurry: [0.9, 1.1], dewcap: [0.98, 1.05], flick: [1.19, 0.86], inkwell: [1.05, 0.95], timber: [1.05, 0.96], skid: [1.2, 0.84], moonpip: [1.14, 0.85], hemly: [1.18, 0.84], rumble: [1.13, 0.88] } };
+  SF.MULTI = { king: { cobble: [0.82, 1.22], flurry: [0.96, 1.02], dewcap: [1.03, 1.00], flick: [1.34, 0.76], inkwell: [0.91, 1.11], timber: [0.95, 1.05], skid: [1.29, 0.80], moonpip: [0.88, 1.14], hemly: [1.15, 0.87], rumble: [0.95, 1.05] },
+    moon: { cobble: [0.82, 1.22], flurry: [1.16, 0.85], dewcap: [1.05, 0.98], flick: [1.13, 0.9], inkwell: [1.03, 0.98], timber: [0.88, 1.12], skid: [1.25, 0.82], moonpip: [0.55, 1.74], hemly: [1.4, 0.7], rumble: [0.78, 1.28] },
+    zone: { cobble: [0.91, 1.1], dewcap: [0.88, 1.12], flick: [1.09, 0.93], timber: [1.13, 0.9], skid: [1.12, 0.9], rumble: [1.06, 0.94] }, ffa: { cobble: [0.86, 1.17], flurry: [0.95, 1.04], dewcap: [1.07, 0.97], flick: [1.18, 0.87], inkwell: [0.96, 1.05], timber: [1.03, 0.97], skid: [1.18, 0.88], moonpip: [0.85, 1.18], hemly: [1.06, 0.94], rumble: [1.0, 1.0] },
+    royale: { cobble: [0.89, 1.10], flurry: [1.01, 0.98], dewcap: [0.95, 1.08], flick: [1.30, 0.78], inkwell: [1.04, 0.95], timber: [1.06, 0.94], skid: [1.11, 0.91], moonpip: [1.07, 0.90], hemly: [1.07, 0.92], rumble: [1.08, 0.92] } };
   SF.newMods = () => ({ dmg: 1, hp: 1, spd: 1, cd: 1, kb: 1, vamp: 0, jumps: 0, dashes: 0, dashCd: 1, splat: 1, arm: 1, ult: 1, charm: 0, def: 1, size: 1 });
 
   const big0 = (h, K) => (h.lvl || 1) >= 3 || K * 60 > 8.2;
@@ -121,7 +123,7 @@
       this.freezeF = null; if (this.halts.length) this.halts = this.halts.filter((q) => --q.t > 0);
       if (this.superCd > 0) this.superCd--;
       for (const s of this.ter.solids) { if (s.vy && s.tag !== 'piston' && s.tag !== 'panL' && s.tag !== 'panR') s.vy = 0; }
-      if (this.hazards || this.stage.id === 'scales') this.stage.update(this);
+      if (this.hazards || this.stage.always || this.stage.id === 'scales') this.stage.update(this);
       for (const p of this.pads) if (p.cd > 0) p.cd--;
       for (const b of this.bushes) if (!b.on && --b.back <= 0) { b.on = true; this.emit('bushback', { b }); }
       for (const s of this.strikes) this.dangers.push({ x: s.x, z: s.z, r: s.r, t: s.t, owner: s.owner });
@@ -156,6 +158,8 @@
       if (f.burnT > 0) { f.burnT--; if (f.burnT % 15 === 0) this.chip(f, 7, f.burnBy); if (f.state === 'dead') return; }
       if (f.dizCd > 0) f.dizCd--; if (f.dizzyT > 0) f.dizzyT--; if (f.blindT > 0) f.blindT--; if (f.link && --f.link.t <= 0) f.link = null; if (f.first > 0 && f.first <= 50) f.first--; if (f.giftT > 0) f.giftT--; if (f.ffT > 0) f.ffT--; if (f.peace > 0) f.peace--; if (f.domeT > 0) f.domeT--;
       if (f.cloakT > 0) { if (--f.cloakT === 0) { f.first = 0; this.emit('uncloak', { f, x: f.x, y: f.y + 0.9, z: f.z }); } }
+      // 暗黑森林：跑過水窪或嘎吱作響的地板會露出行蹤，慢慢走就不會
+      if (this.rules.dark && this.stage.wet && f.ground && f.y < 0.6 && U.hyp(f.vx, f.vz) > 2.7 * T) for (const q of this.stage.wet.L) if (U.hyp(f.x - q[0], f.z - q[1]) < q[2]) { f.exposeT = Math.max(f.exposeT, 46); if (this.t % 12 === f.i % 12) this.emit('splash', { f, x: f.x, y: f.y, z: f.z, kind: this.stage.wet.kind }); break; }
       f.hidden = (f.cloakT > 0 || this.rules.dark) && f.exposeT <= 0 && f.state !== 'dead' ? 2 : f.exposeT <= 0 && f.ground && this.bushes.some((b) => b.on && U.hyp(b.x - f.x, b.z - f.z) < b.r) ? 1 : 0;
       let ts = 1;
       if (f.wslow > 0) { f.wslow--; ts = 0.3; }
@@ -416,7 +420,7 @@
         const g = f.gv, k = Math.min(1, (130 - g.t) / 20) * Math.min(1, g.t / 14); if (g.y) { const b = Math.max(ter.ground(f.x, f.z, f.y, 0), -3); f.ground = false; f.gs = null; f.vy = f.y < b + 3.4 ? Math.min(f.vy + G * 1.55, 0.075) : f.vy + G * 0.9; } else { f.pushx += g.x * 5.2 * k; f.pushz += g.z * 5.2 * k; }
         if (--g.t <= 0 || f.state === 'ledge') f.gv = null;
       }
-      if (f.ground && f.gs) { if (!f.gs.on) f.ground = false; else { f.x += f.gs.vx; f.z += f.gs.vz; if (f.gs.conv) { f.x += f.gs.conv.x * T; f.z += f.gs.conv.z * T; } } }
+      if (f.ground && f.gs) { if (!f.gs.on) f.ground = false; else { SF.ride(f, f.gs, 1); if (f.gs.om) f.dir = U.wrap(f.dir + f.gs.om); } }
       f.x += f.vx + f.pushx * T; f.z += f.vz + f.pushz * T;
       const h = ter.push(f, f.r, f.h);
       if (h && f.state === 'launch') this.wall(f, h);
@@ -434,7 +438,7 @@
         if (f.vy <= 0) {
           const gy = ter.ground(f.x, f.z, oy, 0.1, 0.32);
           if (f.y <= gy) { f.y = gy; this.land(f, ter.gs); }
-          else if (f.y < 2 && f.state !== 'throw' && f.state !== 'trap' && f.state !== 'dash' && f.ledgeN < 4 && !(f.zip && f.zip.ride) && (f.state !== 'launch' || f.sf > 22)) {
+          else if (f.y < (this.stage.hang || 2) && f.state !== 'throw' && f.state !== 'trap' && f.state !== 'dash' && f.ledgeN < 4 && !(f.zip && f.zip.ride) && (f.state !== 'launch' || f.sf > 22)) {
             const l = ter.ledge(f);
             if (l && !(m && m.dive && f.mf < 60)) {
               f.set('ledge'); f.ledge = l; f.hang = f.ledgeN ? 16 : 100; f.jumps = 1; f.airSk = 0; f.airAtk = 0; f.zip = null; f.vx = f.vy = f.vz = 0;
@@ -671,7 +675,7 @@
     tickProps() {
       for (const p of this.props) {
         p.age++; const f = p.owner;
-        if (p.fall) { const g = this.ter.ground(p.x, p.z, p.y + 0.5, 0, 0); p.vy = Math.max(p.vy - G, -0.3); p.y += p.vy; if (p.y <= g) { p.y = g; p.vy = 0; p.on = 1; const s = this.ter.gs; if (s) { p.x += s.vx; p.z += s.vz; } } if (p.y < -9) p.gone = 1; }
+        if (p.fall) { const g = this.ter.ground(p.x, p.z, p.y + 0.5, 0, 0); p.vy = Math.max(p.vy - G, -0.3); p.y += p.vy; if (p.y <= g) { p.y = g; p.vy = 0; p.on = 1; const s = this.ter.gs; if (s) SF.ride(p, s, 0.5); } if (p.y < -9) p.gone = 1; }
         if (--p.life <= 0) p.gone = 1;
         if (p.kind === 'barrel') {
           if (p.fuse && --p.fuse <= 0) { p.gone = 1; this.blast(f, p.x, p.y + 0.7, p.z, 2.9, { dmg: 150, kb: 12.5, kbg: 9, ang: 44, lvl: 3, el: 'fire', quake: 1 }, { kind: 'barrel', big: 1 }); this.zone({ kind: 'fire', x: p.x, z: p.z, y: p.y, r: 2.5, life: 260, dmg: 13, owner: f }); }
@@ -796,7 +800,7 @@ let slow = 1; for (const q of this.fighters) if (q.wslow > 0 && q.team === f.tea
       for (const it of this.items) {
         it.t++; it.life--; if (it.lock > 0) it.lock--;
         if (!it.on) { it.vy = Math.max(it.vy - G * 0.5, -0.16); it.x += it.vx; it.z += it.vz; const g = this.ter.ground(it.x, it.z, it.y, 0); it.y += it.vy; if (it.vy < 0 && it.y <= g + 0.35) { it.y = g + 0.35; it.on = true; it.gs = this.ter.gs; this.emit('itemland', { it }); } if (it.y < -9) it.gone = 1; }
-        else { const s = it.gs; if (s && s.on) { it.x += s.vx; it.z += s.vz; if (s.conv) { it.x += s.conv.x * T * 0.5; } const g = this.ter.ground(it.x, it.z, it.y + 0.5, 0); if (g < it.y - 1) it.on = false; else it.y = g + 0.35; } else it.on = false; }
+        else { const s = it.gs; if (s && s.on) { SF.ride(it, s, 0.5); const g = this.ter.ground(it.x, it.z, it.y + 0.5, 0); if (g < it.y - 1) it.on = false; else it.y = g + 0.35; } else it.on = false; }
         if (it.life <= 0) it.gone = 1;
         if (it.lock <= 0 && !it.gone) for (const f of this.fighters) if (f.active() && f.state !== 'held' && f.state !== 'trap' && !f.dummy && f.state !== 'launch' && f.state !== 'down' && U.hyp(f.x - it.x, f.z - it.z) < 1.0 && Math.abs(f.y - it.y) < 1.5) {
           if (f.item) continue; it.gone = 1; f.stat.item++; f.item = { id: it.id, n: it.n }; this.emit('pick', { f, id: it.id, x: f.x, y: f.y + 1, z: f.z });

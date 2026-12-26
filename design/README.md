@@ -3,7 +3,7 @@
 這裡是遊戲設計的共用工作區，給設計師、工程師和 AI 助手一起用。想改角色或地圖，先改這裡的文字，再改程式；程式改了數值，這裡的表格會自動更新。
 
 - [`character/`](character/)：每個角色一份
-- [`level/`](level/)：每張地圖一份，附俯視圖
+- [`level/`](level/)：每張地圖一份，附俯視圖；[`level/plan.md`](level/plan.md) 是每種模式的地圖規劃
 - [`rules.md`](rules.md)：所有角色、地圖、模式都要遵守的規則
 - [`balance.md`](balance.md)：最近一次的勝率與測法
 
@@ -43,7 +43,7 @@
 | 某一招的傷害、距離、出手時間 | `src/04-roster.js`：`A(開始格, 結束格, 距離, 角度, 傷害, 擊退, 仰角, 等級)`，一格是 1/60 秒 |
 | 整個角色太強或太弱 | `src/05-world.js`：`SF.POW`（傷害倍率、承傷倍率）、`SF.MULTI`（多人模式再乘） |
 | 模式規則、時間、感染模式數值 | `src/06-rules.js`：`SF.MODES`、`SF.INF` |
-| 地形、機關、礦石、出生點 | `src/03-stages.js`、`src/03x-big.js` |
+| 地形、機關、礦石、出生點 | `src/03-stages.js`（共用小場景）、`src/03x-big.js`（雙堡、礦坑、鯨背港）、`src/03y-maps.js`（其他專屬地圖） |
 | 電腦對手什麼時候出招 | `src/07-ai.js`：`SK`、`UL` |
 | 血條、必殺黃點、倒數條、小地圖 | `src/19-hud.js` |
 | 選單與房間畫面 | `src/20-screens.js`、`src/23-online.js` |
@@ -85,14 +85,35 @@ node tools/combo.js 60               # 連段長度是否維持 3 到 5 下
 
 | 檔案 | 場景 | 機關 | 適合 |
 | --- | --- | --- | --- |
-| [meadow.md](level/meadow.md) | 雲頂牧場 Cloudtop Pasture | 沒有機關 | 其他所有模式 |
-| [forge.md](level/forge.md) | 熔心鍛造廠 Moltenheart Forge | 升降鍛錘 | 其他所有模式 |
-| [lake.md](level/lake.md) | 霜晶湖 Frostglass Lake | 會碎的冰面 | 其他所有模式 |
-| [market.md](level/market.md) | 霓虹夜市 Neon Night Market | 電車穿場 | 其他所有模式 |
-| [scales.md](level/scales.md) | 天秤遺跡 Ruins of the Scales | 人多就下沉 | 其他所有模式 |
+| [meadow.md](level/meadow.md) | 雲頂牧場 Cloudtop Pasture | 沒有機關 | 四人亂鬥、隨機亂鬥、星核爭奪 |
+| [forge.md](level/forge.md) | 熔心鍛造廠 Moltenheart Forge | 升降鍛錘 | 四人亂鬥、隨機亂鬥、星核爭奪 |
+| [lake.md](level/lake.md) | 霜晶湖 Frostglass Lake | 會碎的冰面 | 四人亂鬥、隨機亂鬥、星核爭奪 |
+| [market.md](level/market.md) | 霓虹夜市 Neon Night Market | 電車穿場 | 四人亂鬥、隨機亂鬥、星核爭奪 |
+| [scales.md](level/scales.md) | 天秤遺跡 Ruins of the Scales | 人多就下沉 | 四人亂鬥、隨機亂鬥、星核爭奪 |
 | [keeps.md](level/keeps.md) | 雙堡峽谷 Twin Keeps | 吊橋會收起 | 搶旗模式 |
 | [quarry.md](level/quarry.md) | 沉星礦坑 Starfall Quarry | 星屑墜落 | 大逃殺 |
-| [harbor.md](level/harbor.md) | 鯨背港 Whaleback Harbor | 鯨魚噴水 | 搶旗模式、大逃殺 |
+| [harbor.md](level/harbor.md) | 鯨背港 Whaleback Harbor | 鯨魚噴水 | 搶旗模式 |
+| [dojo.md](level/dojo.md) | 望月道場 Moonview Dojo | 平坦公平 | 一對一決鬥 |
+| [span.md](level/span.md) | 天空長橋 Skyline Span | 一條直線 | 一對一決鬥 |
+| [pit.md](level/pit.md) | 沉沙鬥場 Sunken Ring | 外高內低 | 一對一決鬥 |
+| [throne.md](level/throne.md) | 王座階梯 Crownstep Palace | 三層王座 | 國王模式 |
+| [garden.md](level/garden.md) | 樹籬王庭 Royal Hedges | 四個出入口 | 國王模式 |
+| [carousel.md](level/carousel.md) | 旋轉王座 Carousel Court | 地板會轉 | 國王模式 |
+| [glass.md](level/glass.md) | 失控溫室 Overgrown Glasshouse | 六個房間 | 感染模式 |
+| [station.md](level/station.md) | 末班車站 Last Train Station | 雙月台 | 感染模式 |
+| [blocks.md](level/blocks.md) | 封鎖街區 Sealed Quarter | 屋頂與巷弄 | 感染模式 |
+| [gorge.md](level/gorge.md) | 楓谷鐵道 Maplerail Gorge | 三條路線 | 搶旗模式 |
+| [oldtown.md](level/oldtown.md) | 四方古城 Old Square Town | 街道與屋頂 | 大逃殺 |
+| [worldroot.md](level/worldroot.md) | 巨樹之環 Worldroot Ring | 六座樹根橋 | 大逃殺 |
+| [woods.md](level/woods.md) | 水窪密林 Puddle Woods | 水窪會濺水 | 暗黑森林 |
+| [library.md](level/library.md) | 午夜書庫 Midnight Stacks | 地板會嘎吱響 | 暗黑森林 |
+| [beacon.md](level/beacon.md) | 霧岬燈塔 Beacon Cape | 燈光會掃過 | 暗黑森林 |
+| [toyshop.md](level/toyshop.md) | 玩具工廠 Toy Factory | 搭輸送帶 | 搶禮物 |
+| [rooftops.md](level/rooftops.md) | 雪夜屋頂 Chimney Rooftops | 禮物落在屋頂 | 搶禮物 |
+| [fair.md](level/fair.md) | 彈跳遊園 Trampoline Fair | 彈得高搶得早 | 搶禮物 |
+| [mare.md](level/mare.md) | 寧靜月坑 Quiet Crater | 三座高台 | 失重模式 |
+| [debris.md](level/debris.md) | 衛星殘骸 Satellite Drift | 到處是缺口 | 失重模式 |
+| [terrace.md](level/terrace.md) | 星階雲台 Starstep Terrace | 兩側有升降台 | 失重模式 |
 <!-- /auto:list -->
 
 新增角色或地圖時，複製 [`character/_template.md`](character/_template.md) 或 [`level/_template.md`](level/_template.md)。

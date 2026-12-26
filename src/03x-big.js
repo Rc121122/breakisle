@@ -1,11 +1,11 @@
-// 三個大場景：搶旗用的雙堡峽谷、大逃殺用的沉星礦坑、兩種都能玩的鯨背港（純邏輯，畫面在 13x-bigview.js）
-// big 列出這個場景最適合的模式；ring 是大逃殺毒圈的起始半徑；nav 是電腦尋路的範圍
+// 三個大場景：搶旗用的雙堡峽谷和鯨背港、大逃殺用的沉星礦坑（純邏輯，畫面在 13x-bigview.js）
+// big 是大場景（跟著走的陰影、小地圖、搶旗時間加長）；for 是專屬的模式；ring 是大逃殺毒圈的起始半徑；nav 是電腦尋路的範圍
 (function () {
   const { U } = SF, lo = SF.L, S = SF.STAGES, { cyl, box, ramp, pad } = SF.shape, PI = Math.PI;
 
   /* ---------- 6 雙堡峽谷（搶旗）：左右點對稱，三條路線 ---------- */
   S.push({
-    id: 'keeps', name: lo('Twin Keeps', '雙堡峽谷'), sub: lo('Drawbridges drop', '吊橋會收起'), color: 0x5f8f4e, big: ['flag'], ring: 23, nav: [24, 14],
+    id: 'keeps', name: lo('Twin Keeps', '雙堡峽谷'), sub: lo('Drawbridges drop', '吊橋會收起'), color: 0x5f8f4e, big: true, for: ['flag'], ring: 23, nav: [24, 14],
     desc: lo('Two forts, three ways across. The middle bridges drop on a timer, so watch the side ropeways.', '兩座堡壘、三條過河的路。中央吊橋會定時收起，記得留意兩側的繩橋。'),
     killY: -9, ext: 22, zone: { x: 0, z: 0, r: 4.3, y: 0 },
     bases: [[-19.2, 0], [19.2, 0]],
@@ -47,7 +47,7 @@
   /* ---------- 7 沉星礦坑（大逃殺）：中央坑底，外圍六座礦台圍成一圈 ---------- */
   const ISL = [0, 1, 2, 3, 4, 5].map((i) => { const a = (i * PI) / 3, D = i % 2 ? 13.2 : 14.4, q = (n) => Math.round(n * 1000) / 1000; return { x: q(SF.M.sin(a) * D), z: q(SF.M.cos(a) * D), y: i % 2 ? 0 : 1.5, a }; });
   S.push({
-    id: 'quarry', name: lo('Starfall Quarry', '沉星礦坑'), sub: lo('Star shards fall', '星屑墜落'), color: 0x6a5acd, big: ['royale'], ring: 22, nav: [21, 20],
+    id: 'quarry', name: lo('Starfall Quarry', '沉星礦坑'), sub: lo('Star shards fall', '星屑墜落'), color: 0x6a5acd, big: true, for: ['royale'], ring: 22, nav: [21, 20],
     desc: lo('A crater ringed by six mining isles. The richest rocks sit in the open middle, where star shards fall.', '隕石坑外圍繞著六座礦台。最肥的礦在毫無遮蔽的中央，而那裡會落下星屑。'),
     killY: -9, ext: 20, zone: { x: 0, z: 0, r: 4.3, y: 0 },
     bases: [[-13.6, -8.6], [13.6, 8.6]],
@@ -76,9 +76,9 @@
     },
   });
 
-  /* ---------- 8 鯨背港（搶旗、大逃殺）：港口建在一頭睡著的飛天鯨魚身上 ---------- */
+  /* ---------- 8 鯨背港（搶旗）：港口建在一頭睡著的飛天鯨魚身上 ---------- */
   S.push({
-    id: 'harbor', name: lo('Whaleback Harbor', '鯨背港'), sub: lo('The whale blows', '鯨魚噴水'), color: 0x3c86a8, big: ['flag', 'royale'], ring: 22, nav: [23, 15],
+    id: 'harbor', name: lo('Whaleback Harbor', '鯨背港'), sub: lo('The whale blows', '鯨魚噴水'), color: 0x3c86a8, big: true, for: ['flag'], ring: 22, nav: [23, 15],
     desc: lo('A port on a sleeping sky whale. Ride the rafts, or let the blowhole throw you over the fight.', '蓋在飛天鯨魚背上的港口。可以搭木筏繞路，或讓噴水孔把你送上半空。'),
     killY: -9, ext: 21, zone: { x: 0, z: 0, r: 4.3, y: 1 },
     bases: [[-18.4, 0], [18.4, 0]],
@@ -115,8 +115,4 @@
       if (T === 660) { w.emit('spout', { x: 0, y: 1, z: 0, r: 2.3 }); for (const f of w.fighters) if (f.active() && f.ground && U.hyp(f.x, f.z) < 2.3 + f.r * 0.5 && (f.state === 'free' || f.state === 'dash' || f.state === 'move' || f.state === 'hurt')) { if (f.state !== 'free') f.set('free'); f.move = null; f.vy = 20 / 60; f.ground = false; f.gs = null; f.padT = 40; f.jumps = 1 + f.mods.jumps; f.airAtk = f.airSk = 0; } }
     },
   });
-
-  // 每個模式適合的場景：大場景只推薦給它標明的模式，小場景給其他模式
-  SF.fits = (mode) => { const big = S.filter((s) => s.big && s.big.includes(mode)); return big.length ? big : S.filter((s) => !s.big); };
-  SF.fit = (mode, id) => SF.fits(mode).some((s) => s.id === id);
 })();

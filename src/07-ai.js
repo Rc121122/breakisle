@@ -6,39 +6,46 @@
   const idx = (x, z) => (z - Z0) * NX + (x - X0);
   // 全場共用的高度網格，每 20 步更新
   function grid(w) {
-    const [ax, az] = w.stage.nav || [18, 14]; X0 = -ax; Z0 = -az; NX = ax * 2 + 1; NZ = az * 2 + 1; const n = w.nav || (w.nav = { t: -99, h: new Float32Array(NX * NZ) });
-    if (w.t - n.t < 20) return n; n.t = w.t; const ter = w.ter, bl = ter.solids.filter((s) => s.on && s.wall && !s.oneWay && (!s.walk || s.hp > 0)), hot = ter.solids.filter((s) => s.hot);
+    const [ax, az] = w.stage.nav || [18, 14]; X0 = -ax; Z0 = -az; NX = ax * 2 + 1; NZ = az * 2 + 1; const n = w.nav || (w.nav = { t: -99, h: new Float32Array(NX * NZ), c: new Uint8Array(NX * NZ) });
+    if (w.t - n.t < 20) return n; n.t = w.t; const ore = w.rules.ores && w.props.filter((p) => p.kind === 'ore'); const ter = w.ter, bl = ter.solids.filter((s) => s.on && s.wall && !s.oneWay && !(s.hp > 0) && !s.walk), soft = ter.solids.filter((s) => s.on && s.hp > 0 && s.wall && !s.oneWay), hot = ter.solids.filter((s) => s.hot);
     for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
       const x = i + X0, z = j + Z0; let v = ter.ground(x, z, 6, -0.15, 0);
       if (v < -20) v = VOID; else if (ter.gs.hot) v = BLOCK;
       for (const s of bl) if (s.inside(x, z, 0.45)) { v = BLOCK; break; }
       if (v > BLOCK) for (const s of hot) if (s.inside(x, z, 0.3) && ter.ground(x, z, 6, 0, 0) < -0.3) v = BLOCK;
-      n.h[idx(x, z)] = v;
+      // 打得破的東西擋得住，但值得繞路就繞、繞不過就打破它
+      let c = 0; if (v > BLOCK) for (const s of soft) if (s.inside(x, z, 0.45)) { c = 9; v = ter.ground(x, z, s.y0 + 0.2, -0.15, 0); if (v < -20) v = BLOCK; break; }
+      if (ore && !c && v > VOID) for (const p of ore) if (U.hyp(x - p.x, z - p.z) < p.r + 0.6) { c = 6; break; }
+      n.h[idx(x, z)] = v; n.c[idx(x, z)] = c;
     }
     return n;
   }
   const open = new Int32Array(MAXN), gs = new Float32Array(MAXN), fr = new Int32Array(MAXN), stamp = new Int32Array(MAXN); let st = 0;
   function path(w, sx, sz, tx, tz) {
-    const h = grid(w).h, cl = (v, a, n) => U.clamp(Math.round(v) - a, 0, n - 1), s = cl(sz, Z0, NZ) * NX + cl(sx, X0, NX); let t = cl(tz, Z0, NZ) * NX + cl(tx, X0, NX);
+    const nv = grid(w), h = nv.h, xc = nv.c, cl = (v, a, n) => U.clamp(Math.round(v) - a, 0, n - 1), s = cl(sz, Z0, NZ) * NX + cl(sx, X0, NX); let t = cl(tz, Z0, NZ) * NX + cl(tx, X0, NX);
     if (h[t] <= VOID) { let b = -1, bd = 1e9; const ti = t % NX, tj = (t / NX) | 0; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const a = ti + i, c = tj + j; if (a < 0 || c < 0 || a >= NX || c >= NZ) continue; const q = c * NX + a; if (h[q] > VOID && i * i + j * j < bd) { bd = i * i + j * j; b = q; } } if (b < 0) return null; t = b; }
     if (s === t) return []; st++; let n = 0; const tx_ = t % NX, tz_ = (t / NX) | 0, H = (q) => U.hyp((q % NX) - tx_, ((q / NX) | 0) - tz_);
     open[n++] = s; gs[s] = 0; fr[s] = -1; stamp[s] = st; const closed = path.c || (path.c = new Int32Array(MAXN)); let guard = 0;
+    const near = (p) => { if (h[p] > VOID) return p; for (const o of [1, -1, NX, -NX, NX + 1, NX - 1, -NX + 1, -NX - 1]) if (h[p + o] > VOID) return p + o; return p; };
+    // 要用跳的缺口：場景裡寫好的兩端，兩個方向都能走
+    const lk = w.stage.links && (w.stage.lk || (w.stage.lk = w.stage.links.reduce((L, [a, b, c, d]) => { const p = near(cl(b, Z0, NZ) * NX + cl(a, X0, NX)), q = near(cl(d, Z0, NZ) * NX + cl(c, X0, NX)), D = U.hyp(a - c, b - d) + 1.5; return L.concat([[p, q, D], [q, p, D]]); }, [])));
     while (n && guard++ < NX * NZ) {
       let bi = 0, bv = 1e9; for (let i = 0; i < n; i++) { const v = gs[open[i]] + H(open[i]); if (v < bv) { bv = v; bi = i; } }
       const q = open[bi]; open[bi] = open[--n]; if (q === t) break; closed[q] = st; const qx = q % NX, qz = (q / NX) | 0, hq = h[q] > VOID ? h[q] : 0;
       for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
         if (!i && !j) continue; const a = qx + i, c = qz + j; if (a < 0 || c < 0 || a >= NX || c >= NZ) continue; const p = c * NX + a; if (closed[p] === st || h[p] <= VOID) continue;
         if (i && j && (h[qz * NX + a] <= VOID || h[c * NX + qx] <= VOID)) continue;
-        const dh = h[p] - hq; if (dh > 3.1) continue; const g = gs[q] + (i && j ? 1.41 : 1) + (dh > 1.7 ? 5 : dh > 0.45 ? 2.2 : 0);
+        const dh = h[p] - hq; if (dh > 3.1) continue; const g = gs[q] + (i && j ? 1.41 : 1) + (dh > 1.7 ? 5 : dh > 0.45 ? 2.2 : 0) + xc[p];
         if (stamp[p] !== st || g < gs[p]) { if (stamp[p] !== st) { open[n++] = p; stamp[p] = st; } gs[p] = g; fr[p] = q; }
       }
+      if (lk) for (const [a, c, d] of lk) if (a === q && closed[c] !== st && h[c] > VOID) { const g = gs[q] + d; if (stamp[c] !== st || g < gs[c]) { if (stamp[c] !== st) { open[n++] = c; stamp[c] = st; } gs[c] = g; fr[c] = q; } }
     }
-    if (stamp[t] !== st) return null; const out = []; for (let q = t; q !== s && q >= 0; q = fr[q]) out.push([(q % NX) + X0, ((q / NX) | 0) + Z0, h[q]]); return out.reverse();
+    if (stamp[t] !== st) return null; const out = []; for (let q = t; q !== s && q >= 0; q = fr[q]) { const b = fr[q]; out.push([(q % NX) + X0, ((q / NX) | 0) + Z0, h[q], b >= 0 && Math.abs((q % NX) - (b % NX)) + Math.abs(((q / NX) | 0) - ((b / NX) | 0)) > 2 ? 1 : 0]); } return out.reverse();
   }
   // 直線能不能走
   function straight(w, f, tx, tz) {
-    const h = grid(w).h, dx = tx - f.x, dz = tz - f.z, d = U.hyp(dx, dz), n = Math.ceil(d / 0.6); let y = f.y;
-    for (let i = 1; i <= n; i++) { const x = f.x + (dx * i) / n, z = f.z + (dz * i) / n, a = Math.round(x) - X0, b = Math.round(z) - Z0; if (a < 0 || b < 0 || a >= NX || b >= NZ) return false; const v = h[b * NX + a]; if (v <= VOID) return false; if (v - y > 0.5) return false; y = v; }
+    const nv = grid(w), h = nv.h, dx = tx - f.x, dz = tz - f.z, d = U.hyp(dx, dz), n = Math.ceil(d / 0.6); let y = f.y;
+    for (let i = 1; i <= n; i++) { const x = f.x + (dx * i) / n, z = f.z + (dz * i) / n, a = Math.round(x) - X0, b = Math.round(z) - Z0; if (a < 0 || b < 0 || a >= NX || b >= NZ) return false; const v = h[b * NX + a]; if (v <= VOID || nv.c[b * NX + a]) return false; if (v - y > 0.5) return false; y = v; }
     return true;
   }
   const LV = [
@@ -89,6 +96,8 @@
       if (f.gv && !f.gv.y && !(w.ter.ground(f.x + f.gv.x * 3, f.z + f.gv.z * 3, f.y + 0.5, 0) > -20)) return this.out(-f.gv.x, -f.gv.z, b);
       if (f.zip && f.zip.ride) return this.out();
       const below = w.ter.ground(f.x, f.z, f.y + 0.5, 0) > -20;
+      // 正在跳過缺口：對準落點，高度或距離不夠就再跳一次
+      if (this.hop) { const q = this.hop, D = U.hyp(q[0] - f.x, q[1] - f.z); if (w.t > this.hopT || (f.ground && (D < 1.4 || w.t > this.hopT - 60)) || S !== 'free') this.hop = null; else if (!f.ground) { if (f.jumps > 0 && f.vy < 0.02 && (f.y < q[2] + 0.5 || D > 3) && D > 1) b.jump = 1; this.hold = 2; const m = D < 0.4 ? [0, 0] : this.to(q[0], q[1]); return this.out(m[0], m[1], b); } }
       // 回場
       if (!f.ground && !below && f.padT <= 0 && S !== 'throw') {
         const g = w.nearestGround(f.x, f.z, f.y, 15); if (g) {
@@ -193,9 +202,11 @@
       if (straight(w, f, gx, gz)) this.path = null;
       else {
         if (!this.path || w.t - this.pt > 36) { this.path = path(w, f.x, f.z, gx, gz); this.pt = w.t; }
-        const P = this.path; if (P && P.length) { while (P.length > 1 && U.hyp(P[0][0] - f.x, P[0][1] - f.z) < 0.75) P.shift(); const k = P.length > 1 && straight(w, f, P[1][0], P[1][1]) ? P[1] : P[0]; tx = k[0]; tz = k[1]; }
+        const P = this.path; if (P && P.length) { while (P.length > 1 && U.hyp(P[0][0] - f.x, P[0][1] - f.z) < 0.75) P.shift(); if (P[0][3] && f.ground) { b.jump = 1; this.hop = P[0]; this.hopT = w.t + 110; this.path = null; this.wantUp = -99; return this.to(P[0][0], P[0][1]); } const k = P.length > 1 && !P[1][3] && straight(w, f, P[1][0], P[1][1]) ? P[1] : P[0]; tx = k[0]; tz = k[1]; }
       }
-      let m = this.to(tx, tz); const dx = m[0], dz = m[1], g1 = w.ter.ground(f.x + dx * 0.95, f.z + dz * 0.95, f.y + 3.2, 0, 0);
+      let m = this.to(tx, tz); const dx = m[0], dz = m[1];
+      if (f.ground && w.t % 4 === 0) { const s = w.ter.solidAt(f.x + dx * 0.9, f.y + 0.7, f.z + dz * 0.9, 0.2); if (s && s.hp > 0 && s.tag !== 'cwall' && s.y1 > f.y + 0.5) { b.atk = 1; return m; } if (w.rules.ores && U.hyp(f.vx, f.vz) < 0.02 && w.props.some((p) => p.kind === 'ore' && Math.abs(p.y - f.y) < 1 && U.hyp(p.x - f.x - dx * 0.8, p.z - f.z - dz * 0.8) < p.r + 0.4)) { b.atk = 1; return m; } } // 前面有打得破的東西擋路
+      const g1 = w.ter.ground(f.x + dx * 0.95, f.z + dz * 0.95, f.y + 3.2, 0, 0);
       if (f.ground && g1 > f.y + 0.46 && !(w.ter.gs && w.ter.gs.kind === 'ramp' && g1 < f.y + 0.7)) { b.jump = 1; this.wantUp = g1; }
       else if (!f.ground && this.wantUp > f.y + 0.1 && f.vy < 0.02 && f.jumps > 0 && f.sf > 8) b.jump = 1;
       else if (f.ground) { this.wantUp = -99; const s = this.safe(dx, dz); m = s; }
@@ -203,7 +214,7 @@
       return m;
     }
   }
-  SF.AI = AI;
+  SF.AI = AI; AI.path = path; // 測試也用得到尋路
   SF.attachAI = (w) => { for (const f of w.fighters) if (!f.human && !f.dummy) f.brain = new AI(w, f, f.ai ? f.ai.lv : 1); };
   SF.aiInputs = (w, human) => w.fighters.map((f) => (f.human && human ? human : f.brain ? f.brain.think() : null));
 })();

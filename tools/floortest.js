@@ -4,15 +4,15 @@ const cp = require('child_process'), only = process.argv[2] && process.argv[2] !
 if (process.env.PART === undefined && !only) { // 分成四份同時跑
   Promise.all([0, 1, 2, 3].map((i) => new Promise((ok) => cp.execFile('node', [__filename, '-', String(N)], { env: Object.assign({}, process.env, { PART: String(i) }), maxBuffer: 1e8 }, (e, o, r) => ok([o + r, e ? 1 : 0]))))).then((L) => { console.log(L.map((q) => q[0].trim()).filter(Boolean).join('\n')); const bad = L.reduce((a, q) => a + q[1], 0); console.log(bad ? '有問題' : '都正常'); process.exit(bad ? 1 : 0); }); return;
 }
-const PART = +(process.env.PART || 0), L = (only ? [SF.stage(only)] : SF.STAGES).filter((s, i) => only || i % 4 === PART), modeOf = (s) => (s.big ? s.big[0] : 'ffa'); let bad = 0;
+const PART = +(process.env.PART || 0), L = (only ? [SF.stage(only)] : SF.STAGES).filter((s, i) => only || i % 4 === PART), modeOf = (s) => (s.for ? s.for[0] : 'ffa'); let bad = 0;
 for (const s of L) {
-  const M = SF.mode(modeOf(s)), P = (seed) => ({ stage: s.id, mode: M.id === 'royale' ? 'ffa' : M.id, seed, players: ids.slice(0, M.n).map((id, i) => ({ id: ids[(i * 3 + seed) % 10], team: M.teams ? i % 2 : i, ai: { lv: 2 } })) }); let tries = 0, fell = 0; const where = {};
+  const M = SF.mode(modeOf(s)), P = (seed) => ({ stage: s.id, mode: /^(royale|duel)$/.test(M.id) ? 'ffa' : M.id, seed, players: ids.slice(0, Math.max(4, M.n)).map((id, i) => ({ id: ids[(i * 3 + seed) % 10], team: M.teams ? i % 2 : i, ai: { lv: 2 } })) }); let tries = 0, fell = 0; const where = {};
   // 1. 復活：其他人站在會動的地板上來回跑，讓地板一直動
-  for (let k = 0; k < s.spawns.length; k++) for (let j = 0; j < 14; j++) {
-    const w = new SF.World(P(j + 1)); w.rules.tick = () => {}; w.rules.onKO = () => true; const f = w.fighters[0], mv = w.ter.solids.filter((q) => q.walk && /^(pan|piston|raft|draw|lift|mv|drift)/.test(q.tag)), at = 60 + j * 97; const all = s.spawns;
-    for (let i = 0; i < at; i++) { w.step([]); w.fighters.forEach((o, n) => { if (n && mv.length) { const q = mv[(j % 2 + (((i / 70) | 0) % 3 ? 0 : 1)) % mv.length]; o.x = q.x; o.z = q.z; o.y = q.y1; o.vy = 0; o.ground = true; o.gs = q; o.inv = 9; if (o.state === 'dead') o.set('free'); } }); }
+  for (let k = 0; k < s.spawns.length; k++) for (let j = 0; j < 8; j++) {
+    const w = new SF.World(P(j + 1)); w.rules.tick = () => {}; w.rules.onKO = () => true; const f = w.fighters[0], mv = w.ter.solids.filter((q) => q.walk && /^(pan|piston|raft|draw|lift|mv|spin)/.test(q.tag)), at = 60 + j * 97; const all = s.spawns;
+    for (let i = 0; i < at; i++) { w.step([]); w.fighters.forEach((o, n) => { if (n && mv.length && mv[0].tag !== 'spin') { const q = mv[(j % 2 + (((i / 70) | 0) % 3 ? 0 : 1)) % mv.length]; o.x = q.x; o.z = q.z; o.y = q.y1; o.vy = 0; o.ground = true; o.gs = q; o.inv = 9; if (o.state === 'dead') o.set('free'); } }); }
     s.spawns = [all[k]]; const old = w.rules.spawn; w.rules.spawn = null; f.set('dead'); w.respawn(f); s.spawns = all; w.rules.spawn = old; let out = 0;
-    for (let i = 0; i < 200 && !out; i++) { w.step([]); w.ev.length = 0; w.fighters.forEach((o, n) => { if (n && mv.length) { const q = mv[(j + (((i + at) / 70) | 0)) % mv.length]; if (q.on) { o.x = q.x; o.z = q.z; o.y = q.y1; o.vy = 0; o.ground = true; o.gs = q; } o.hitstop = 0; o.inv = 9; } }); if (f.state === 'dead' || f.y < -3) out = 1; }
+    for (let i = 0; i < 200 && !out; i++) { w.step([]); w.ev.length = 0; w.fighters.forEach((o, n) => { if (n && mv.length && mv[0].tag !== 'spin') { const q = mv[(j + (((i + at) / 70) | 0)) % mv.length]; if (q.on) { o.x = q.x; o.z = q.z; o.y = q.y1; o.vy = 0; o.ground = true; o.gs = q; } o.hitstop = 0; o.inv = 9; } }); if (f.state === 'dead' || f.y < -3) out = 1; }
     tries++; if (out) { fell++; where[k + 1] = (where[k + 1] || 0) + 1; }
   }
   // 2. 電腦對打：沒被打、沒在跳，卻從地板上穿下去

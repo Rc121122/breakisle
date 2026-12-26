@@ -1,0 +1,21 @@
+// 專屬地圖測試：每張地圖在自己的模式裡用電腦對打，看走不走得到、有沒有人卡住、兩邊勝率、摔下去的比例、哪條路有人走
+// 用法：node tools/maptest.js [地圖,地圖|模式|-] [每張幾場] [難度]
+const cp = require('child_process'), [, , pick = '-', N0 = '8', lv = '2'] = process.argv, N = +N0, SF = require('./load')(), U = SF.U, ids = SF.ROSTER.map((r) => r.id);
+const all = SF.STAGES.filter((s) => pick === '-' ? s.for : pick.split(',').includes(s.id) || (s.for && pick.split(',').includes(s.for[0]))), PART = process.env.PART;
+if (PART === undefined) { const Q = all.map((s) => s.id), out = {}; let run = 0, bad = 0; const next = () => { if (!Q.length) { if (!run) { for (const s of all) console.log(out[s.id]); console.log(bad ? `有 ${bad} 張要看` : '都正常'); process.exit(bad ? 1 : 0); } return; } const id = Q.shift(); run++; cp.execFile('node', [__filename, id, N0, lv], { env: Object.assign({}, process.env, { PART: '1' }) }, (e, o, r) => { out[id] = (o + r).trim(); if (e) bad++; run--; next(); }); }; for (let i = 0; i < 4; i++) next(); return; }
+const s = all[0], M = SF.mode(s.for[0]), W = [0, 0, 0], notes = []; let T = 0, ko = 0, fall = 0, stuck = 0, dmg = 0, sc = [0, 0], first = [0, 0]; const heat = new Map(), where = {}, NAV = s.nav;
+// 走得到嗎：從第一個出生點到每個出生點、道具、旗座、礦石
+{ const w = new SF.World({ stage: s.id, mode: M.id, seed: 1, players: ids.slice(0, M.n).map((id, i) => ({ id, team: i % 2 })) }); const go = SF.AI.path; if (go) { const bad = []; for (const [n, L] of [['出生點', s.spawns], ['道具', s.itemSpots], ['旗座', s.bases && M.id === 'flag' ? s.bases : []], ['礦石', s.ores || []], ['禮物', s.drops || []]]) L.forEach((p, i) => { if (go(w, s.spawns[0][0], s.spawns[0][1], p[0], p[1]) === null || go(w, p[0], p[1], s.spawns[0][0], s.spawns[0][1]) === null) bad.push(n + (i + 1)); }); if (bad.length) notes.push('走不到 ' + bad.join(' ')); } }
+for (let g = 0; g < N; g++) {
+  const r = U.rng(g * 13 + 5), P = U.shuffle(ids, r).slice(0, M.n), swap = g % 2; const w = new SF.World({ stage: s.id, mode: M.id, seed: g * 71 + 9, players: P.map((id, i) => ({ id: P[swap ? i ^ 1 : i] || id, team: M.teams && M.id !== 'infect' ? i % 2 : i, ai: { lv: +lv } })) }); SF.attachAI(w); const last = w.fighters.map((f) => ({ x: f.x, z: f.z, t: 0 })); let n = 0;
+  while (!w.rules.over && n++ < 16000) {
+    w.step(SF.aiInputs(w)); for (const e of w.ev) if (e.k === 'flagcap' || e.k === 'score') first[e.t || 0]++; w.ev.length = 0;
+    if (n % 15 === 0) for (const f of w.fighters) if (f.active()) { const k = Math.round(f.x / 2) + ',' + Math.round(f.z / 2); heat.set(k, (heat.get(k) || 0) + 1); const L = last[f.i]; if (U.hyp(f.x - L.x, f.z - L.z) > 1.2 || f.state !== 'free' || (f.brain && f.brain.tg && U.hyp(f.brain.tg.x - f.x, f.brain.tg.z - f.z) < 4.6) || (w.rules.goal && w.rules.goal(f, f.brain, 9) && U.hyp(w.rules.goal(f, f.brain, 9)[0] - f.x, w.rules.goal(f, f.brain, 9)[1] - f.z) < 3) || (f.zip)) { L.x = f.x; L.z = f.z; L.t = 0; } else if ((L.t += 15) === 480) { stuck++; const q = `${f.x.toFixed(0)},${f.z.toFixed(0)}`; where[q] = (where[q] || 0) + 1; } }
+    for (const f of w.fighters) if (!isFinite(f.x + f.y + f.z)) throw new Error('NaN ' + s.id);
+  }
+  T += n; const R = w.rules, win = R.winner; if (typeof win === 'number') W[win < 0 ? 2 : win]++; else if (win) W[win.i % 2]++; if (R.pt) { sc[0] += R.pt[0]; sc[1] += R.pt[1]; } for (const f of w.fighters) { ko += f.stat.death; fall += f.stat.fall; dmg += f.stat.dmg; }
+}
+// 有人走過的面積佔可站面積多少
+let area = 0, used = 0; { const w = new SF.World({ stage: s.id, mode: M.id, seed: 1, players: [] }); for (let i = -NAV[0]; i <= NAV[0]; i += 2) for (let j = -NAV[1]; j <= NAV[1]; j += 2) if (w.ter.top(i, j) > -5) { area++; if (heat.get(Math.round(i / 2) + ',' + Math.round(j / 2)) > 1) used++; } }
+const min = T / 3600, falls = (100 * fall) / Math.max(1, ko); if (stuck > N / 4) notes.push('卡住 ' + stuck + ' 次 @' + Object.entries(where).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([a, b]) => a + '×' + b).join(' '));
+console.log(`${s.for[0].padEnd(7)}${s.id.padEnd(10)} ${N} 場 平均 ${(T / N / 60).toFixed(0)} 秒 勝負 ${W[0]}:${W[1]}${W[2] ? ':' + W[2] : ''}${sc[0] + sc[1] && M.id === 'flag' ? ` 得分 ${sc.join(':')}` : ''} 每分鐘擊倒 ${(ko / min).toFixed(1)} 其中摔落 ${falls.toFixed(0)}% 走過 ${((100 * used) / area).toFixed(0)}% ${notes.length ? '← ' + notes.join('；') : ''}`); process.exit(notes.length ? 1 : 0);

@@ -4,7 +4,7 @@
   const lo = SF.L;
   // n 人數、teams 是否分隊、time 秒數、g 選單分組、online 能不能連線玩
   // 感染模式的數值：fp 首位感染者的力量隨同伴人數下降，a 開頭是首位滿力時，s 開頭是每少一個人類時倖存者的加成與回血
-  SF.INF = { fp: [1, 0.55, 0.23, 0.08, 0], hp: 0.62, dmg: 0.77, ahp: 2.6, admg: 1.45, sd: 0.22, sf: 0.1, sh: 0.36, wait: 200 };
+  SF.INF = { fp: [1, 0.55, 0.23, 0.08, 0], hp: 0.74, dmg: 0.84, ahp: 2.6, admg: 1.45, sd: 0.15, sf: 0.1, sh: 0.3, wait: 200 };
   SF.MODES = [
     { id: 'ffa', g: 0, name: lo('Free-for-all', '四人亂鬥'), sub: lo('Most knockouts in 2:30', '2 分 30 秒比擊倒數'), desc: lo('Four players, no friends. Knock others out more often than they knock you out.', '四個人各打各的，擊倒最多的人獲勝。'), n: 4, teams: false, time: 150, online: 1, color: 0xff8a3d },
     { id: 'zone', g: 0, name: lo('Star Core', '星核爭奪'), sub: lo('3 on 3, hold the middle', '3 對 3 搶佔中央'), desc: lo('Hold the wide ring to fill your bar. With both teams inside, the bigger group still gains at half speed.', '佔住大圈累積進度，先到 100% 獲勝。兩隊都在圈內時，人多的一方仍能以一半速度前進。'), n: 6, teams: true, time: 180, online: 1, color: 0x4dd6ff },
@@ -42,7 +42,7 @@
     const lootTick = (take) => {
       for (const q of R.loot) {
         q.t++; if (--q.life <= 0) q.gone = 1; if (!q.on) { q.vy = Math.max(q.vy - (q.slow ? 0.0012 : 0.0094), q.slow ? -0.055 : -0.3); q.x += q.vx; q.z += q.vz; const g = w.ter.ground(q.x, q.z, q.y + 0.3, 0, 0); q.y += q.vy; if (q.vy < 0 && q.y <= g + 0.4) { q.y = g + 0.4; q.on = 1; w.emit('lootland', { q }); } if (q.y < -9) q.gone = 1; }
-        else { const g = w.ter.ground(q.x, q.z, q.y + 0.5, 0); if (g < q.y - 1) q.on = 0; else { q.y = g + 0.4; if (w.ter.gs) { q.x += w.ter.gs.vx; q.z += w.ter.gs.vz; } } }
+        else { const g = w.ter.ground(q.x, q.z, q.y + 0.5, 0); if (g < q.y - 1) q.on = 0; else { q.y = g + 0.4; if (w.ter.gs) SF.ride(q, w.ter.gs, 0); } }
         if (q.t > 24 && !q.gone) for (const f of w.fighters) if (f.active() && f.state !== 'launch' && f.state !== 'down' && f.state !== 'held' && U.hyp(f.x - q.x, f.z - q.z) < (q.kind === 'gift' ? 1.3 : 1.15) && Math.abs(f.y - q.y) < 1.7) { q.gone = 1; take(f, q); break; }
       }
       R.loot = R.loot.filter((q) => !q.gone);
@@ -54,7 +54,7 @@
     else if (o.mode === 'moon') { R.grav = 0.42; R.dmgOut = (a, v, h, air) => (air || (a && !a.ground && h.far) ? 1.6 : 0.85); brawl(); }
     else if (o.mode === 'gift') {
       R.dmgOut = (a) => (a.giftT > 0 ? 1.15 : 0.28); R.kbOut = (a) => (a.giftT > 0 ? 1.1 : 0.72); brawl(); const t0 = R.tick; R.next = 240;
-      R.tick = () => { t0(); if (R.over) return; if (--R.next <= 0) { R.next = 520 + w.rng() * 160; const s = spot(0, 0, 0, 9); if (s && R.loot.length < 2) { drop('gift', s.x, s.y + 13, s.z, { slow: 1, life: 1300 }); w.emit('warn', { text: lo('A gift is coming down', '禮物空投來了'), kind: 'gift' }); } } lootTick((f) => { f.giftT = 600; w.emit('gift', { f, x: f.x, y: f.y + 1, z: f.z }); }); };
+      R.tick = () => { t0(); if (R.over) return; if (--R.next <= 0) { R.next = 520 + w.rng() * 160; const D = w.stage.drops, q = D && w.rng.pick(D.filter((p) => p !== R.lastD)), s = D ? { x: q[0], y: w.ter.top(q[0], q[1]), z: q[1] } : spot(0, 0, 0, 9); R.lastD = q; if (s && R.loot.length < 2) { drop('gift', s.x, s.y + 13, s.z, { slow: 1, life: 1300 }); w.emit('warn', { text: lo('A gift is coming down', '禮物空投來了'), kind: 'gift' }); } } lootTick((f) => { f.giftT = 600; w.emit('gift', { f, x: f.x, y: f.y + 1, z: f.z }); }); };
       R.goal = (f) => { const q = f.giftT > 120 ? null : near(f, R.loot, 14); return q ? [q.x, q.z, 0.2] : null; };
     } else if (o.mode === 'spin') {
       brawl(); const t0 = R.tick; R.spin = 1800; const draw = () => { const P = U.shuffle(SF.ROSTER.map((x) => x.id), w.rng); return w.fighters.map((f) => { const k = P.findIndex((x) => x !== f.def.id); return P.splice(k, 1)[0]; }); };
@@ -73,7 +73,7 @@
         if (T % 30 === 0) for (const f of w.fighters) if (f.active() && U.hyp(f.x - q.x, f.z - q.z) > q.r) { f.poison = w.t; w.chip(f, 9 + T / 900, f.lastHitBy); }
         lootTick((f, q2) => { f.ore++; w.emit('ore', { f, x: q2.x, y: q2.y, z: q2.z }); lift(f); }); for (const f of w.fighters) { if (f.ground && w.t % 10 === 0 && f.active()) f.safe = { x: f.x, y: f.y, z: f.z }; }
       };
-      R.goal = (f, ai, d) => { const q = R.ring, D = U.hyp(f.x - q.x, f.z - q.z); if (D > q.r - 1.2) return [q.x, q.z, 1]; const g = near(f, R.loot, d < 3 ? 1.6 : 6); if (g) return [g.x, g.z, 0.2]; if (d > 4.5 && f.ore < 18) { const p = near(f, w.props.filter((x) => x.kind === 'ore' && U.hyp(x.x - q.x, x.z - q.z) < q.r), 12); if (p) return [p.x, p.z, f.def.gun ? 3 : 1.3, p]; } return null; };
+      R.goal = (f, ai, d) => { const q = R.ring, D = U.hyp(f.x - q.x, f.z - q.z); if (D > q.r - 1.2) ai.rin = 1; else if (D < Math.max(0.6, q.r - 3.2)) ai.rin = 0; if (ai.rin) return [q.x, q.z, 0.5]; const g = near(f, R.loot, d < 3 ? 1.6 : 6); if (g) return [g.x, g.z, 0.2]; if (d > 4.5 && f.ore < 18) { const p = near(f, w.props.filter((x) => x.kind === 'ore' && U.hyp(x.x - q.x, x.z - q.z) < q.r), 12); if (p) return [p.x, p.z, f.def.gun ? 3 : 1.3, p]; } return null; };
     } else if (o.mode === 'king') {
       R.king = null; w.fighters.forEach((f) => { f.team = 1; f.reign = 0; });
       const crown = (f) => {
@@ -128,7 +128,9 @@
         const mine = R.flags[f.team], his = R.flags[1 - f.team], b = R.bases[f.team], me = w.fighters.filter((x) => x.team === f.team).indexOf(f);
         if (f.carry) return [b.x, b.z, 0.1]; if (his.by && his.by !== f) { const c = his.by; return d < 3 ? null : [c.x, c.z, 2]; }
         if (mine.by && me < 2) return [mine.by.x, mine.by.z, 0.8]; if (!mine.home && !mine.by && U.hyp(f.x - mine.x, f.z - mine.z) < 7) return [mine.x, mine.z, 0.1];
-        if (me === 0 || (me === 2 && w.t % 2400 < 1500) || !his.home) return d < 1.8 && !his.home ? null : [his.x, his.z, 0.1]; return U.hyp(f.x - b.x, f.z - b.z) > 6 && d > 4 ? [b.x, b.z, 2.5] : null;
+        if (me === 0 || (me === 2 && w.t % 2400 < 1500) || !his.home) return d < 1.8 && !his.home ? null : [his.x, his.z, 0.1];
+        // 守旗的人：敵人靠近才迎上去，追太遠就回頭，平常在自家兩個出生點之間巡邏
+        const away = U.hyp(f.x - b.x, f.z - b.z); ai.eng = d < (ai.eng ? 9 : 6.5) && away < 11; if (ai.eng) return null; const S = R.post || (R.post = R.bases.map((q) => w.stage.spawns.slice().sort((p, z) => U.hyp(p[0] - q.x, p[1] - q.z) - U.hyp(z[0] - q.x, z[1] - q.z)))), p = S[f.team][((w.t / 420) | 0) % 2]; return [p[0], p[1], 0.8];
       };
     } else if (o.mode === 'zone') {
       const z = (R.zone = Object.assign({}, w.stage.zone)); R.pt = [0, 0]; R.own = -1; R.cap = 0;
@@ -162,6 +164,6 @@
   SF.towerFloor = (run) => {
     const f = FL[run.floor], r = U.rng(run.seed + run.floor * 977), ids = U.shuffle(SF.ROSTER.map((x) => x.id).filter((x) => x !== run.hero), r), ps = [{ id: run.hero, team: 0, human: true, mods: run.mods, hp: run.hp, ult: run.ult }];
     for (let i = 0; i < f.n; i++) { const m = Object.assign(SF.newMods(), f.mods || {}); if (f.boss) { m.size = 1.75; m.hp = 2.1; m.dmg = 0.95; m.spd = 0.92; m.kb = 1.1; } ps.push({ id: f.boss ? ['rumble', 'cobble', 'timber', 'dewcap'].filter((x) => x !== run.hero)[r.int(3)] : ids[i], team: 1, ai: { lv: f.ai }, mods: m, boss: f.boss, name: f.boss ? lo('The giant', '巨人') : undefined }); }
-    return { mode: 'tower', stage: SF.STAGES[(run.floor + run.seed) % SF.STAGES.length].id, players: ps, seed: (run.seed + run.floor * 31) | 0, time: 0 };
+    return { mode: 'tower', stage: ((L) => L[(run.floor + run.seed) % L.length].id)(SF.fits('tower')), players: ps, seed: (run.seed + run.floor * 31) | 0, time: 0 };
   };
 })();

@@ -109,5 +109,7 @@
       return null;
     }
   }
+  // 站在會移動、輸送帶或旋轉地板上的東西跟著走；k 是輸送帶的作用比例
+  SF.ride = (p, s, k) => { p.x += s.vx; p.z += s.vz; if (s.conv) { p.x += (s.conv.x / 60) * k; p.z += (s.conv.z / 60) * k; } if (s.om) { const c = SF.M.cos(s.om), q = SF.M.sin(s.om), x = p.x - s.x, z = p.z - s.z; p.x = s.x + x * c + z * q; p.z = s.z + z * c - x * q; } };
   SF.Solid = Solid; SF.Terrain = Terrain; SF.STEP = STEP;
 })();

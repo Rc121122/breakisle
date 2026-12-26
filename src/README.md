@@ -1,7 +1,8 @@
 # 碎島狂鬥 原始碼
 - `src/` 依編號載入：01-07 是不依賴畫面的遊戲邏輯，10-21 是畫面、音效、輸入與選單，99 是啟動。
 - 設計檔在 `design/`（角色、地圖、共同規則、平衡紀錄），流程見 `design/README.md`。改完數值跑 `node tools/design.js`，`--check` 只檢查。
-- 三張大場景在 `src/03x-big.js`（邏輯）與 `src/13x-bigview.js`（外觀）；`big` 標明適合的模式，`SF.fits(mode)` 決定隨機場景的範圍，`nav` 是尋路範圍，`ring` 是毒圈起始半徑，`ores` 是固定礦點。
+- 三張大場景在 `src/03x-big.js`（邏輯）與 `src/13x-bigview.js`（外觀）；`big` 標明大場景，`SF.fits(mode)` 決定隨機場景的範圍，`nav` 是尋路範圍，`ring` 是毒圈起始半徑，`ores` 是固定礦點。
+- 專屬地圖（2026-12-26 起）：每種模式只用自己的地圖，邏輯在 `src/03y-maps.js`，外觀在 `src/13y-mapview.js`，規劃在 `design/level/plan.md`。場景的 `for: ['模式']` 決定誰能用，沒寫就是亂鬥、隨機亂鬥、星核共用的小場景；`SF.fits(模式)` 列出能選的，`SF.fit(模式, 地圖)` 檢查合不合。障礙物寫 `look`，長相在 `LOOK` 對照表，高的會自動登記成可變透明。`dyn: 1` 的地板由 `dynMap` 畫。`links` 是電腦會跳過去的缺口，`wet` 是暗黑森林會洩漏行蹤的地方，`drops` 是禮物落點。測試：`tools/maptest.js [地圖|模式] 場數 難度`（走得到、卡住、勝負），`tools/tune.js 模式 圈數 場數`（調各模式的角色倍率 `SF.MULTI`）。
 - 版本編號寫在 `src/VERSION`，每次給玩家更新前要加一（例如 1.5.0 改成 1.5.1）。畫面左下角顯示它和這一份檔案的短編號，`version.json` 讓舊版知道有新版。能不能連線只看戰鬥程式的指紋，不看版本編號。更新與回到房間的流程在 `src/pwa/pwa.js` 的 `P.update` 和 `src/23-online.js` 的 `O.keep`／`O.resume`，測試：`tools/updatetest.js`、`tools/duotest.js 輸出 ffa 1 ver`（或 `hostver`）。
 - 倒地、翻滾、爬上邊緣的規則在 `src/05-world.js` 的 `LIE`、`ROLL`、`CLIMB`，測試：`tools/downtest.js`。大招暫停在同一個檔案的 `HALT`，測試：`tools/pausetest.js`。
 - 每個方向的跑速都一樣（方向長度上限 1，在 `src/05-world.js` 的 `latch`），測試：`tools/speedtest.js`。

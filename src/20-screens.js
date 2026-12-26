@@ -85,7 +85,8 @@
       [lo('Cover', '掩體'), lo('Walls and crates stop shots. Being knocked into one hurts twice. Most can be broken.', '牆和箱子能擋子彈，不過撞上去會再受一次傷。大多打得破。')],
       [lo('Grass and steam', '草叢與蒸氣'), lo('Hides you until you attack or get hit. Fire burns grass away.', '躲進去對手看不到你，出手或被打就會現形，火會燒掉草叢。')],
       [lo('Launch pads', '彈跳台'), lo('A quick way up, but everyone knows where you will land.', '快速上高台，但落點固定，容易被等。')],
-      [lo('Edges', '邊緣'), lo('You grab the edge by yourself before falling. Jump or push inward to climb.', '掉下去前會自動抓住邊緣，按跳或往內推就能爬回來。')]]],
+      [lo('Edges', '邊緣'), lo('You grab the edge by yourself before falling. Jump or push inward to climb.', '掉下去前會自動抓住邊緣，按跳或往內推就能爬回來。')],
+      [lo('Smashed down', '被往下打'), lo('Hit downward in midair? Press jump right away to stop the fall. You can press it even during the impact pause.', '在空中被往下重擊時，馬上按跳就能停住下墜，擊中停頓的瞬間先按也算。')]]],
     [lo('Items', '道具'), null],
   ];
   S.help = () => {

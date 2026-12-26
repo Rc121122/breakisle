@@ -11,12 +11,12 @@
   };
   SF.AILV = [[0.78, 1.14], [1, 1], [1.08, 0.93]]; // 電腦難度對應的傷害與承傷
   // 角色平衡：[傷害倍率, 承傷倍率]，由大量電腦對戰調出來
-  SF.POW = { cobble: [1.14, 0.86], flurry: [1.1, 0.74], dewcap: [0.97, 0.96], flick: [0.8, 1.23], inkwell: [1.16, 0.85], timber: [1.08, 0.93], skid: [0.82, 1.14], moonpip: [1.0, 0.99], hemly: [0.74, 1.32], rumble: [0.94, 1.05] };
+  SF.POW = { cobble: [1.11, 0.88], flurry: [1.1, 0.74], dewcap: [0.95, 0.99], flick: [0.8, 1.23], inkwell: [1.16, 0.85], timber: [1.08, 0.93], skid: [0.86, 1.09], moonpip: [1.05, 0.95], hemly: [0.74, 1.32], rumble: [0.94, 1.05] };
   // 多人模式專用微調：[傷害倍率, 承傷倍率]
-  SF.MULTI = { king: { cobble: [0.82, 1.22], flurry: [0.96, 1.02], dewcap: [1.03, 1.00], flick: [1.34, 0.76], inkwell: [0.91, 1.11], timber: [0.95, 1.05], skid: [1.29, 0.80], moonpip: [0.88, 1.14], hemly: [1.15, 0.87], rumble: [0.95, 1.05] },
-    moon: { cobble: [0.82, 1.22], flurry: [1.16, 0.85], dewcap: [1.05, 0.98], flick: [1.13, 0.9], inkwell: [1.03, 0.98], timber: [0.88, 1.12], skid: [1.25, 0.82], moonpip: [0.55, 1.74], hemly: [1.4, 0.7], rumble: [0.78, 1.28] },
-    zone: { cobble: [0.91, 1.1], dewcap: [0.88, 1.12], flick: [1.09, 0.93], timber: [1.13, 0.9], skid: [1.12, 0.9], rumble: [1.06, 0.94] }, ffa: { cobble: [0.86, 1.17], flurry: [0.95, 1.04], dewcap: [1.07, 0.97], flick: [1.18, 0.87], inkwell: [0.96, 1.05], timber: [1.03, 0.97], skid: [1.18, 0.88], moonpip: [0.85, 1.18], hemly: [1.06, 0.94], rumble: [1.0, 1.0] },
-    royale: { cobble: [0.89, 1.10], flurry: [1.01, 0.98], dewcap: [0.95, 1.08], flick: [1.30, 0.78], inkwell: [1.04, 0.95], timber: [1.06, 0.94], skid: [1.11, 0.91], moonpip: [1.07, 0.90], hemly: [1.07, 0.92], rumble: [1.08, 0.92] } };
+  SF.MULTI = { king: { cobble: [0.82, 1.22], flurry: [0.96, 1.02], dewcap: [1.05, 0.97], flick: [1.40, 0.73], inkwell: [0.91, 1.11], timber: [0.95, 1.05], skid: [1.23, 0.84], moonpip: [0.84, 1.19], hemly: [1.15, 0.87], rumble: [0.95, 1.05] },
+    moon: { cobble: [0.84, 1.19], flurry: [1.16, 0.85], dewcap: [1.07, 0.95], flick: [1.13, 0.9], inkwell: [1.03, 0.98], timber: [0.88, 1.12], skid: [1.19, 0.86], moonpip: [0.52, 1.81], hemly: [1.4, 0.7], rumble: [0.78, 1.28] },
+    zone: { cobble: [0.89, 1.12], dewcap: [0.82, 1.19], flick: [1.18, 0.86], inkwell: [0.93, 1.08], timber: [1.15, 0.88], skid: [1.14, 0.88], moonpip: [0.97, 1.04], hemly: [1.27, 0.82], rumble: [1.14, 0.88] }, ffa: { cobble: [0.88, 1.14], flurry: [0.95, 1.04], dewcap: [1.09, 0.94], flick: [1.18, 0.87], inkwell: [0.96, 1.05], timber: [1.03, 0.97], skid: [1.13, 0.92], moonpip: [0.85, 1.18], hemly: [1.06, 0.94], rumble: [1.0, 1.0] },
+    royale: { cobble: [0.91, 1.07], flurry: [1.01, 0.98], dewcap: [0.97, 1.05], flick: [1.30, 0.78], inkwell: [1.04, 0.95], timber: [1.06, 0.94], skid: [1.06, 0.95], moonpip: [1.02, 0.94], hemly: [1.07, 0.92], rumble: [1.08, 0.92] } };
   SF.newMods = () => ({ dmg: 1, hp: 1, spd: 1, cd: 1, kb: 1, vamp: 0, jumps: 0, dashes: 0, dashCd: 1, splat: 1, arm: 1, ult: 1, charm: 0, def: 1, size: 1 });
 
   const big0 = (h, K) => (h.lvl || 1) >= 3 || K * 60 > 8.2;
@@ -37,7 +37,7 @@
     clear() {
       Object.assign(this, {
         state: 'free', sf: 0, mv: null, mf: 0, chain: 0, chainT: 0, hitstop: 0, stunT: 0, inv: 0, slowT: 0, burnT: 0, burnBy: null, rootT: 0, sodaT: 0, wslow: 0,
-        empower: 0, armT: 0, prot: 0, hang: 0, jug: 0, jugT: 0, jumps: 1, airAtk: 0, airSk: 0, floatT: 0, padT: 0, pushx: 0, pushz: 0, acc: 0, ground: false, gs: null,
+        empower: 0, armT: 0, prot: 0, spk: 0, hang: 0, jug: 0, jugT: 0, jumps: 1, airAtk: 0, airSk: 0, floatT: 0, padT: 0, pushx: 0, pushz: 0, acc: 0, ground: false, gs: null,
         cloakT: 0, first: 0, dizzyT: 0, blindT: 0, link: null, gv: null, ffT: 0, ffBy: null, peace: 0, domeT: 0, swT: 0, by: null, up: 0, zip: null, held: null, grab: null, hidden: 0, exposeT: 0, ledgeN: 0, ledge: null, landLag: 0, haltT: 0, haltCd: 0, haltMe: 0, neu: 0, lie: 1, lg: 0, cl: null, mvHit: 0, trapHits: 0, runT: 0,
       });
       this.st = { gauge: 0 };
@@ -64,7 +64,7 @@
     get move() { return this.state === 'move' ? this.mvd : null; }
     armored() { const m = this.move; return this.boss > 1 || this.armT > 0 || this.domeT > 0 || !!(m && m.armor && this.mf >= m.armor[0] && this.mf <= m.armor[1]); }
     guarding() { const m = this.move; return !!(m && m.guard && this.mf >= m.guard[0] && this.mf <= m.guard[1]); }
-    set(s) { this.state = s; this.sf = 0; this.mvd = null; this.mv = null; }
+    set(s) { this.state = s; this.sf = 0; if (s !== 'launch') this.spk = 0; this.mvd = null; this.mv = null; }
     foe(o) { return o !== this && (o.team !== this.team || this.ffT > 0); }
     shielding() { const m = this.move; return !!(m && m.shield && this.mf >= m.shield[0] && this.mf <= m.shield[1]); }
   }
@@ -308,7 +308,9 @@
     }
     sHurt(f) { const k = f.gs && f.gs.slip ? 0.965 : 0.86; f.vx *= k; f.vz *= k; if (f.sf >= f.stunT) { f.set('free'); f.jugT = 12; } }
     sLaunch(f) {
-      f.vx *= 0.988; f.vz *= 0.988; 
+      f.vx *= 0.988; f.vz *= 0.988;
+      // 在空中被往下打：停頓一結束就能按跳躍救自己，停頓期間先按也算。這一跳只能逃，落地前不能反擊；在場外時技能會補回來，讓人回得去
+      if (f.spk && f.buf.jump && f.sf >= 2) { this.take(f, 'jump'); f.spk = f.prot = f.up = 0; f.vx *= 0.35; f.vz *= 0.35; f.jumps = 0; f.airSk = 0; f.airAtk = 1; f.jugT = 12; f.inv = Math.max(f.inv, 12); this.jump(f, 1); this.emit('djump', { x: f.x, y: f.y, z: f.z, tech: 1, f }); return; }
       const over = this.ter.ground(f.x, f.z, f.y + 0.5, 0) > -20;
       if (f.sf >= (over ? f.stunT : Math.min(f.stunT, f.airStun || 40))) { f.set('free'); f.jugT = 12; f.jumps = Math.max(f.jumps, 1); f.airSk = 0; f.airAtk = 0; }
     }
@@ -459,6 +461,7 @@
       if (s.bounce && f.state !== 'launch') { f.ground = false; f.vy = s.bounce * T; f.jumps = 1 + f.mods.jumps; f.airAtk = f.airSk = 0; if (f.state === 'move' && m.dive) f.set('free'); this.emit('bounce', { x: f.x, y: f.y, z: f.z, s }); return; }
       f.vy = 0; f.jumps = 1 + f.mods.jumps + (f.sodaT > 0 ? 1 : 0); f.airAtk = f.airSk = 0; f.floatT = f.def.float || 0; f.ledgeN = 0; f.padT = 0;
       if (f.state === 'launch') {
+        f.spk = 0;
         const sp = U.hyp(f.vx, f.vz) * 60;
         this.emit('land', { f, x: f.x, y: f.y, z: f.z, v: 16, tumble: 1 }); if (v > 11) this.quake(f.x, f.z, 0.6, 1);
         if (v > 13 && !f.bounced) { f.bounced = 1; f.ground = false; f.vy = v * 0.36 * T; f.vx *= 0.7; f.vz *= 0.7; return; }
@@ -613,7 +616,7 @@
       const an = ((air && h.ang < 25 && h.ang >= 0 && lvl < 3 ? 48 : h.ang) * Math.PI) / 180;
       const big = lvl >= 3 || K * 60 > 8.2 || force;
       if (big || air) {
-        v.set('launch'); v.big = big; v.up = h.up && big ? 1 : 0; v.prot = big && !h.multi && !h.haz && !h.up ? 1 : 0; /* 往上挑飛的可以再追一下 */ v.chained = null; v.bounced = big ? 0 : 1; const hk = air && !big ? 0.8 : 1;
+        const spk = air && h.ang < 0 && !v.dummy ? 1 : 0; v.set('launch'); v.spk = spk; v.big = big; v.up = h.up && big ? 1 : 0; v.prot = big && !h.multi && !h.haz && !h.up ? 1 : 0; /* 往上挑飛的可以再追一下 */ v.chained = null; v.bounced = big ? 0 : 1; const hk = air && !big ? 0.8 : 1;
         v.vx = nx * SF.M.cos(an) * K * hk; v.vz = nz * SF.M.cos(an) * K * hk; v.vy = SF.M.sin(an) * K * (h.ang < 0 && v.ground ? -0.7 : 1); if (!big) v.vy = Math.max(v.vy, 4.6 * T);
         v.ground = false; v.gs = null; v.stunT = Math.round(big ? 90 : Math.max(18, (h.stun || 20) + 2)); v.airStun = Math.round(20 + K * 60 * 1.15); // 大擊退會一路飛到落地為止
         v.dir = SF.M.atan2(-nx, -nz);

@@ -4,7 +4,7 @@
   const lo = SF.L;
   // n 人數、teams 是否分隊、time 秒數、g 選單分組、online 能不能連線玩
   // 感染模式的數值：fp 首位感染者的力量隨同伴人數下降，a 開頭是首位滿力時，s 開頭是每少一個人類時倖存者的加成與回血
-  SF.INF = { fp: [1, 0.55, 0.23, 0.08, 0], hp: 0.74, dmg: 0.84, ahp: 2.6, admg: 1.45, sd: 0.15, sf: 0.1, sh: 0.3, wait: 200 };
+  SF.INF = { fp: [1, 0.55, 0.23, 0.08, 0], hp: 0.74, dmg: 0.84, ahp: 2.8, admg: 1.45, sd: 0.11, sf: 0.1, sh: 0.3, wait: 200 };
   SF.MODES = [
     { id: 'ffa', g: 0, name: lo('Free-for-all', '四人亂鬥'), sub: lo('Most knockouts in 2:30', '2 分 30 秒比擊倒數'), desc: lo('Four players, no friends. Knock others out more often than they knock you out.', '四個人各打各的，擊倒最多的人獲勝。'), n: 4, teams: false, time: 150, online: 1, color: 0xff8a3d },
     { id: 'zone', g: 0, name: lo('Star Core', '星核爭奪'), sub: lo('3 on 3, hold the middle', '3 對 3 搶佔中央'), desc: lo('Hold the wide ring to fill your bar. With both teams inside, the bigger group still gains at half speed.', '佔住大圈累積進度，先到 100% 獲勝。兩隊都在圈內時，人多的一方仍能以一半速度前進。'), n: 6, teams: true, time: 180, online: 1, color: 0x4dd6ff },

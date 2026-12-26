@@ -7,6 +7,7 @@
 - 倒地、翻滾、爬上邊緣的規則在 `src/05-world.js` 的 `LIE`、`ROLL`、`CLIMB`，測試：`tools/downtest.js`。大招暫停在同一個檔案的 `HALT`，測試：`tools/pausetest.js`。
 - 每個方向的跑速都一樣（方向長度上限 1，在 `src/05-world.js` 的 `latch`），測試：`tools/speedtest.js`。
 - 會動、會碎的地板與復活：`tools/floortest.js`（每張場景每個出生點都試，另抓穿過地板的情況）。
+- 電腦玩家：`tools/jitter.js`（量原地來回抖動、頂著牆走和發呆的時間，並指出是 `src/07-ai.js` 的哪一行決定的）。改電腦行為或加會動的地形之後要跑，跳針應該低於每分鐘 0.1 秒。
 - 擋住視線的高物件：在 `src/13-stageview.js` 用 `this.occ({x, z, r, y0, y1, cut}, 畫法)` 登記，有人走到後面時 `cut` 以上會變透明。看效果：`tools/spotshot.js 場景 輸出.png "x,z x,z"`。
 - 數值都在 `src/04-roster.js`；多人模式的微調與電腦難度倍率在 `src/05-world.js` 開頭。
 - `python3 tools/build.py` 產生單一檔案 `dist/index.html`。

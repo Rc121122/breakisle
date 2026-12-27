@@ -50,7 +50,7 @@
   X.recolor = function () { this.w.fighters.forEach((f, i) => { if (this.f[i].tc !== V.teamColor(this.w, f)) this.redo(i); }); };
 
   X.kit = function (e, n, q, S) {
-    const fx = this.fx, w = this.w, me = e.f && e.f === this.hero, A = SF.A || { play() {} }, say = (en, zh, c, s) => this.text({ x: e.x, y: e.y + 2.0, z: e.z, tag: SF.T(en, zh), c: c === undefined ? 3 : c, s: s || 1 });
+    const fx = this.fx, w = this.w, me = e.f && e.f === this.hero, A = SF.A || { play() {}, voice() {}, stir() {}, maybe() { return false; } }, say = (en, zh, c, s) => this.text({ x: e.x, y: e.y + 2.0, z: e.z, tag: SF.T(en, zh), c: c === undefined ? 3 : c, s: s || 1 });
     switch (e.k) {
       case 'cloak': fx.smoke(e.x, e.y - 0.6, e.z, 10 * q, 0x6a4cff, 0.5, 3); fx.ring(e.x, e.y - 0.8, e.z, 1.6, 0xa48fff, 0.4); S('whoosh', 0.7, 1.3); break;
       case 'uncloak': fx.p.add({ x: e.x, y: e.y, z: e.z, k: 4, c: 0xa48fff, s: 0.3, s1: 1.3, l: 0.25, th: 0.6 }); S('ting', 0.4); break;
@@ -78,12 +78,12 @@
       case 'ore': fx.p.add({ x: e.x, y: e.y + 0.3, z: e.z, vy: 2, k: 2, c: 0xd9a3ff, s: 0.22, s1: 0.02, l: 0.4 }); if (me) A.play('ting', 0.45, 1.2 + (e.f.ore % 6) * 0.08); break;
       case 'level': fx.beam(e.x, e.y, e.z, 0.9, 0xc77dff, 0.6); say('LEVEL ' + e.l, '等級 ' + e.l, 3, 1); if (me) A.play('fuse', 0.8); break;
       case 'gift': fx.beam(e.x, e.y - 1, e.z, 1.1, 0xffe066, 0.8); fx.spray(24 * q, { x: e.x, y: e.y, z: e.z, k: 5, c: 0xff5fa2, s: 0.13, s1: 0.05, l: 1, g: 8, vr: 9, fl: 1 }, 5, 7, 6.28); this.text({ x: e.x, y: e.y + 1.2, z: e.z, tag: SF.T('FULL POWER!', '火力全開！'), c: 3, s: 1.1 }); S('fuse', me ? 1 : 0.5); break;
-      case 'crown': this.recolor(); fx.beam(e.x, e.y, e.z, 1.6, 0xffcf33, 1); fx.ring(e.x, e.y, e.z, 4.5, 0xffcf33, 0.7); fx.spray(30 * q, { x: e.x, y: e.y + 1.5, z: e.z, k: 2, c: 0xffe066, s: 0.24, s1: 0.03, l: 1.1, dr: 2 }, 8, 7, 6.28); A.play('gong', 0.7); if (me) { this.J.lines = 0.6; this.flash(0xfff0b0, 0.4); } break;
-      case 'infect': this.recolor(); fx.smoke(e.x, e.y + 0.4, e.z, 18 * q, 0x7bd14b, 0.7, 4); fx.ring(e.x, e.y, e.z, 3, 0x7bd14b, 0.6); A.play(me ? 'bad' : 'squish', 0.9); break;
+      case 'crown': this.recolor(); fx.beam(e.x, e.y, e.z, 1.6, 0xffcf33, 1); fx.ring(e.x, e.y, e.z, 4.5, 0xffcf33, 0.7); fx.spray(30 * q, { x: e.x, y: e.y + 1.5, z: e.z, k: 2, c: 0xffe066, s: 0.24, s1: 0.03, l: 1.1, dr: 2 }, 8, 7, 6.28); A.play(me ? 'fuse' : 'gong', 0.8); A.voice(e.f, 'l', me ? 1 : 0.7, 0); A.stir(0.4); if (me) { this.J.lines = 0.6; this.flash(0xfff0b0, 0.4); } break;
+      case 'infect': this.recolor(); fx.smoke(e.x, e.y + 0.4, e.z, 18 * q, 0x7bd14b, 0.7, 4); fx.ring(e.x, e.y, e.z, 3, 0x7bd14b, 0.6); A.play('squish', 0.9); if (me || A.maybe(0.35)) A.play('evil', me ? 0.9 : 0.5); A.stir(me ? 0.6 : 0.25); break;
       case 'stand': break;
-      case 'morph': this.redo(e.f.i); fx.beam(e.x, e.y, e.z, 1.1, e.f.def.color, 0.6); fx.burst(e.x, e.y + 0.9, e.z, 2, e.f.def.color, 0.2); fx.smoke(e.x, e.y + 0.3, e.z, 12 * q, 0xffffff, 0.6, 4); S('perfect', me ? 0.9 : 0.4); break;
+      case 'morph': this.redo(e.f.i); fx.beam(e.x, e.y, e.z, 1.1, e.f.def.color, 0.6); fx.burst(e.x, e.y + 0.9, e.z, 2, e.f.def.color, 0.2); fx.smoke(e.x, e.y + 0.3, e.z, 12 * q, 0xffffff, 0.6, 4); S('flexa', me ? 1 : 0.4); S('pop', 0.8, 0.8); break;
       case 'wheel': A.play('tick', 0.8); break;
-      case 'flagtake': fx.ring(e.x, e.y, e.z, 2.2, 0xffe066, 0.5); S('pick', 0.9); say('GOT THE FLAG', '拿到旗子', 3, 1); A.play(this.hero && e.f.team === this.hero.team ? 'good' : 'bad', 0.6); break;
+      case 'flagtake': fx.ring(e.x, e.y, e.z, 2.2, 0xffe066, 0.5); S('pick', 0.9); if (me && A.maybe(0.3)) A.play('neigh', 0.7); say('GOT THE FLAG', '拿到旗子', 3, 1); A.play(this.hero && e.f.team === this.hero.team ? 'good' : 'bad', 0.6); break;
       case 'flagdrop': S('thud', 0.6); fx.ring(e.x, e.y, e.z, 1.4, 0xffffff, 0.4); break;
       case 'flagpass': say('PASS!', '傳旗！', 3, 0.9); S('whoosh', 0.8); break;
       case 'flagback': A.play(this.hero && e.t === this.hero.team ? 'good' : 'bad', 0.5); break;

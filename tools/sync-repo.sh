@@ -1,6 +1,6 @@
 set -e
 S=/mnt/project-files/breakisle; R=/home/claude/breakisle; cd $R
-cp -r $S/dist-pwa/. .
+rm -rf audio; cp -r $S/dist-pwa/. .  # 聲音成品在 audio/，原始碼要用時放回 assets/audio/
 rm -rf src tools design assets; cp -r $S/src $S/tools $S/design .; mkdir assets; cp $S/assets/sf-*.ttf assets/
 mkdir -p .github/workflows; cp tools/github/design.yml .github/workflows/design.yml; cp tools/github/pull_request_template.md .github/; rm -rf tools/github
 cp $S/README.md src/README.md

@@ -12,7 +12,7 @@ An original 3D arena fighting game. It installs to a phone's home screen and pla
 - [`design/`](design/) holds the design docs: one file per fighter in `design/character/`, one per map in `design/level/`, plus the shared rules. Start with [`design/README.md`](design/README.md), which explains how designers, coders and AI agents work together and how each design term maps to the code.
 - `src/` is the game's source, `tools/` the tests and the build script. The site files in this folder are built from them, so change `src/`, not `index.html`.
 - `node tools/design.js` refreshes the number tables and map pictures in the docs. GitHub checks on every push that docs and code agree.
-- To build: `npm i three@0.160 @fontsource/noto-sans-tc`, `pip install fonttools brotli`, then `python3 tools/build.py`. The finished site lands in `dist-pwa/`; copy it over this folder.
+- To build: `npm i three@0.160 @fontsource/noto-sans-tc`, `pip install fonttools brotli`, copy `audio/` to `assets/audio/` and `icons/`, `tailcat/` to `assets/`, then `python3 tools/build.py`. The finished site lands in `dist-pwa/`; copy it over this folder.
 
 ## Put it online
 
@@ -29,7 +29,7 @@ Up to four people, no account. One player opens **Play online**, makes a room an
 
 The files in `tailcat/` are built from Tailscale's source by `.github/workflows/tailcat.yml`.
 
-Open source licences are in `LICENSES.txt` and `tailcat/LICENSES.txt`.
+Open source licences and sound credits are in `LICENSES.txt`, `audio/CREDITS.txt` and `tailcat/LICENSES.txt`.
 
 ---
 

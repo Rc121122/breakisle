@@ -46,9 +46,14 @@ open(f'{P}/index.html', 'w', encoding='utf8').write(q); shutil.copyfile(three, f
 files = ['index.html', 'three.min.js', 'manifest.webmanifest'] + sorted('icons/' + os.path.basename(p) for p in glob.glob(f'{P}/icons/*.png')); h = hashlib.sha256(rd('pwa/sw.js').encode())
 for f in files: h.update(open(f'{P}/{f}', 'rb').read())
 shutil.rmtree(f'{P}/tailcat', ignore_errors=True)
+# 聲音：檔名帶雜湊，放在 audio/；安裝時不擋，玩到才抓，抓過就留著
+AU = sorted(os.path.basename(p) for p in glob.glob(f'{R}/assets/audio/*.mp3'))
+for q_ in (P, f'{R}/dist'):
+    shutil.rmtree(f'{q_}/audio', ignore_errors=True); shutil.copytree(f'{R}/assets/audio', f'{q_}/audio')
 if tcok: shutil.copytree(TC, f'{P}/tailcat')
-open(f'{P}/sw.js', 'w', encoding='utf8').write(rd('pwa/sw.js').replace('/*TCV*/', tcv).replace('/*VER*/', h.hexdigest()[:10]).replace('/*FILES*/[]', json.dumps(['./' if f == 'index.html' else './' + f for f in files])))
+open(f'{P}/sw.js', 'w', encoding='utf8').write(rd('pwa/sw.js').replace('/*TCV*/', tcv).replace('/*VER*/', h.hexdigest()[:10]).replace('/*AUDIO*/[]', json.dumps(AU)).replace('/*FILES*/[]', json.dumps(['./' if f == 'index.html' else './' + f for f in files])))
 with zipfile.ZipFile(f'{R}/Breakisle-install.zip', 'w', zipfile.ZIP_DEFLATED) as z:
     for f in files + ['sw.js', 'version.json', 'LICENSES.txt', '.nojekyll']: z.write(f'{P}/{f}', f)
+    for f in sorted(os.listdir(f'{P}/audio')): z.write(f'{P}/audio/{f}', f'audio/{f}')
     for f in sorted(os.listdir(TC)) if tcok else []: z.write(f'{TC}/{f}', f'tailcat/{f}')
 print('version', rel, build, 'pwa', h.hexdigest()[:10], sum(os.path.getsize(f'{P}/{f}') for f in files) // 1024, 'KB')

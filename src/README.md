@@ -8,6 +8,9 @@
 - 每個方向的跑速都一樣（方向長度上限 1，在 `src/05-world.js` 的 `latch`），測試：`tools/speedtest.js`。
 - 會動、會碎的地板與復活：`tools/floortest.js`（每張場景每個出生點都試，另抓穿過地板的情況）。
 - 電腦玩家：`tools/jitter.js`（量原地來回抖動、頂著牆走和發呆的時間，並指出是 `src/07-ai.js` 的哪一行決定的）。改電腦行為或加會動的地形之後要跑，跳針應該低於每分鐘 0.1 秒。
+- 記憶體（2026-12-27，v1.9.1）：手機記憶體不夠會把畫面資源收走。`node --expose-gc tools/memtest.js`（需要 `xvfb-run -a`）連打好幾場，每場結算的總量不能一直往上；`tools/soundmem.js` 量換歌時的聲音；`tools/losttest.js` 把資源收走再還回來，前後畫面要一樣。
+- 新的東西丟掉時要記得：燈光的陰影貼圖（`light.dispose()`）、自己開的貼圖和緩衝。貼圖一律用 `V.tex(寬, 高, 畫法)`，資源收走後才能重畫。畫面一律經過 `g.post`，螢幕那層沒有多重取樣。
+- 省電模式會鎖在每秒 30 格：`g.rate` 量出更新率，`g.perf` 不會因此降畫質。
 - 擋住視線的高物件：在 `src/13-stageview.js` 用 `this.occ({x, z, r, y0, y1, cut}, 畫法)` 登記，有人走到後面時 `cut` 以上會變透明。看效果：`tools/spotshot.js 場景 輸出.png "x,z x,z"`。
 - 數值都在 `src/04-roster.js`；多人模式的微調與電腦難度倍率在 `src/05-world.js` 開頭。
 - `python3 tools/build.py` 產生單一檔案 `dist/index.html`。
@@ -31,6 +34,13 @@
 - `src/pwa/` 是安裝版才有的部分：`pwa.js`（安裝提示、更新、安卓返回鍵）、`sw.js`（離線快取）、`manifest.webmanifest`、`head.html`、`body.html`。
 - `python3 tools/build.py` 會一併產生 `dist-pwa/` 與 `Breakisle-install.zip`。整個資料夾原封不動放到任何 https 網址即可安裝，子路徑也行。內容一變，快取版本會自動換新。
 - 圖示：`tools/icon.js assets/icons a1 9 rumble -0.35 3.0 1.28 0`（遮罩版用 4.7 1.0）。測試：`tools/swtest.js`（離線與更新）、`PWA=web|app tools/boottest.js`。
+
+## 聲音（1.9.0 起）
+- `src/16-audio.js` 播放；`src/15y-cuts.js` 是切點表，由專案檔案的 `breakisle-audio/pack.py` 產生，不要手改；成品在 `assets/audio/`，檔名帶內容雜湊。來源與授權在 `assets/audio/CREDITS.txt`，新增聲音前先確認授權能公開散布、能商用，並補進去。Oculus Audio Pack 01 是 CC BY 4.0，設定畫面底下和 `LICENSES.txt` 的署名不能拿掉。
+- 每首配樂有平時與激烈兩軌，一起放，激烈的那軌跟著戰況進出（`A.temp` 算熱度）。重擊、必殺、擊倒會把配樂壓低一下（`A.duck`）。模式或場景配哪首歌寫在 `MAP`。
+- 好笑的聲音只在畫面端用 `A.maybe(機率)` 決定，不進戰鬥程式，所以不影響連線。
+- 離線：打擊音效跟遊戲一起裝好；配樂聽過就留著，裝到主畫面或贏過一場的人會在選單時慢慢全部存好（全部約 12 MB）。
+- 測試：`tools/audiocheck.js 模式,模式 秒數 [時間表.json]`（缺檔、同時幾聲、好笑的聲音多久一次），時間表可交給 `breakisle-audio/kit/mixcheck.py` 混成聲音量音量。
 
 ## Online play (連線對戰)
 - `src/08-net.js` lockstep core (only inputs travel, both sides compute the same fight), `09-link.js` tailcat + direct WebRTC, `22-qr.js`, `23-online.js` screens and flow.

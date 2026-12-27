@@ -26,7 +26,7 @@
   // 不靠離線快取的換法：先確定抓得到新檔案，才清掉舊的
   const hard = async () => {
     for (const f of ['./', './three.min.js', './manifest.webmanifest']) { const r = await fetch(f, { cache: 'reload' }); if (!r.ok) throw new Error(f); await r.arrayBuffer(); }
-    await SF.Online.keep(); if (globalThis.caches) for (const k of await caches.keys()) if (k.startsWith(PRE) && !k.includes('tailcat')) await caches.delete(k);
+    await SF.Online.keep(); if (globalThis.caches) for (const k of await caches.keys()) if (k.startsWith(PRE) && !/tailcat|audio/.test(k)) await caches.delete(k);
     if (reg) await reg.unregister(); location.reload();
   };
   // 回傳 latest（已是最新）、off（抓不到）或 load（正在更新，馬上會重新整理）。force：就算是最新版也重新下載

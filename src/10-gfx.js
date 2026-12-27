@@ -101,7 +101,9 @@
 
   /* ---------- 程序貼圖 ---------- */
   V.canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
-  V.tex = (w, h, draw, o) => { const c = V.canvas(w, h), x = c.getContext('2d'); draw(x, w, h); const t = new T3.CanvasTexture(c); t.wrapS = t.wrapT = o && o.clamp ? T3.ClampToEdgeWrapping : T3.RepeatWrapping; t.anisotropy = 4; t.colorSpace = T3.NoColorSpace; return t; };
+  // 畫好的貼圖上傳到顯示卡之後就把畫布縮掉，手機才不用留兩份；畫面資源被收回時用同一個畫法再畫一次
+  const drawn = new Set(); V.redraw = () => { for (const t of drawn) t.ink(); };
+  V.tex = (w, h, draw, o) => { const c = V.canvas(w, h), t = new T3.CanvasTexture(c); t.ink = () => { c.width = w; c.height = h; draw(c.getContext('2d'), w, h); t.needsUpdate = true; }; t.ink(); t.onUpdate = () => { c.width = c.height = 1; }; drawn.add(t); t.addEventListener('dispose', () => drawn.delete(t)); t.wrapS = t.wrapT = o && o.clamp ? T3.ClampToEdgeWrapping : T3.RepeatWrapping; t.anisotropy = 4; t.colorSpace = T3.NoColorSpace; return t; };
 
   /* ---------- 後製：放射模糊、色散、閃光、反相衝擊、暗角、輕量泛光 ---------- */
   const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
@@ -130,14 +132,18 @@
         }`, this.u);
       this.ub = { tD: { value: null }, px: { value: new T3.Vector2() } };
       this.bright = M(`varying vec2 vUv; uniform sampler2D tD; uniform vec2 px; void main(){ vec3 c = vec3(0.0); for (int x = -1; x <= 1; x += 2) for (int y = -1; y <= 1; y += 2) c += texture2D(tD, vUv + vec2(float(x), float(y)) * px).rgb; c *= 0.25; float m = max(c.r, max(c.g, c.b)); gl_FragColor = vec4(c * smoothstep(0.93, 1.0, m) * smoothstep(0.16, 0.5, m - min(c.r, min(c.g, c.b))), 1.0); }`, this.ub);
+      this.uc = { tD: { value: null } }; this.copy = M('varying vec2 vUv; uniform sampler2D tD; void main(){ gl_FragColor = vec4(texture2D(tD, vUv).rgb, 1.0); }', this.uc);
       this.ug = { tD: { value: null }, d: { value: new T3.Vector2() } };
       this.blur = M(`varying vec2 vUv; uniform sampler2D tD; uniform vec2 d; void main(){ vec3 c = texture2D(tD, vUv).rgb * 0.227; c += (texture2D(tD, vUv + d * 1.385).rgb + texture2D(tD, vUv - d * 1.385).rgb) * 0.316; c += (texture2D(tD, vUv + d * 3.231).rgb + texture2D(tD, vUv - d * 3.231).rgb) * 0.0703; gl_FragColor = vec4(c, 1.0); }`, this.ug);
     }
-    size(w, h, ms) {
+    size(w, h, ms, force) {
+      if (!force && this.w === w && this.h === h && this.ms === ms) return; this.ms = ms; // 大小沒變就不要重配，手機的工具列一動就會叫一次
       for (const k of ['a', 'b', 'c']) if (this[k]) this[k].dispose(); const o = { minFilter: T3.LinearFilter, magFilter: T3.LinearFilter, generateMipmaps: false };
       this.a = new T3.WebGLRenderTarget(w, h, Object.assign({ samples: ms }, o)); const q = 4; this.b = new T3.WebGLRenderTarget(Math.max(2, (w / q) | 0), Math.max(2, (h / q) | 0), Object.assign({ depthBuffer: false }, o)); this.c = this.b.clone(); this.w = w; this.h = h; this.u.asp.value = w / h;
     }
     pass(m, t) { this.mesh.material = m; this.r.setRenderTarget(t); this.r.render(this.sc, this.cam); }
+    // 只要畫面、不要特效：先畫到多重取樣的緩衝，再原樣貼上螢幕。這樣螢幕本身就不用再開一份多重取樣
+    plain(scene, cam) { const r = this.r; r.setRenderTarget(this.a); r.clear(); r.render(scene, cam); const sh = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = false; this.uc.tD.value = this.a.texture; this.pass(this.copy, null); r.shadowMap.autoUpdate = sh; }
     render(scene, cam) {
       const r = this.r; r.setRenderTarget(this.a); r.clear(); r.render(scene, cam);
       const sh = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = false;

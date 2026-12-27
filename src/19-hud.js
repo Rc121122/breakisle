@@ -5,7 +5,7 @@
   const hpc = (f, h) => (f === h ? '#4fdc5e' : h && f.team === h.team ? '#38b6ff' : '#ff3b3b');
   const H = (SF.HUD = { ann: [], feed: [], lag: {}, cb: { n: 0, t: 0, d: 0 }, hurt: 0, face: {}, cut: null });
   const css = (c) => (typeof c === 'number' ? U.hex(c) : c);
-  H.reset = () => { H.ann = []; H.feed = []; H.lag = {}; H.cb = { n: 0, t: 0, d: 0 }; H.hurt = 0; H.cut = null; H.pt = 0; H.wheel = null; H.smk = 0; };
+  H.reset = () => { H.ann = []; H.feed = []; H.lag = {}; H.cb = { n: 0, t: 0, d: 0 }; H.hurt = 0; H.cut = null; H.pt = 0; H.wheel = null; H.smk = 0; H.mp = null; };
   H.say = (t, o) => { H.ann.push(Object.assign({ t, a: 0, l: 1.5, c: C.yellow, s: 40 }, o)); if (H.ann.length > 3) H.ann.shift(); };
   const shp = (a, b, r) => { x.moveTo(a - r, b - r * 0.85); x.quadraticCurveTo(a, b - r * 0.6, a, b - r * 1.05); x.quadraticCurveTo(a, b - r * 0.6, a + r, b - r * 0.85); x.quadraticCurveTo(a + r, b + r * 0.55, a, b + r * 1.05); x.quadraticCurveTo(a - r, b + r * 0.55, a - r, b - r * 0.85); };
   // 必殺就緒的黃點：慢慢脈動，外面有一圈往外散的光

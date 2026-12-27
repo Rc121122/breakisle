@@ -54,6 +54,6 @@
     gear: P(() => { x.beginPath(); for (let i = 0; i < 16; i++) { const a = (i * Math.PI) / 8, r = i % 2 ? 0.66 : 0.95; x.lineTo(Math.cos(a - 0.12) * r, Math.sin(a - 0.12) * r); x.lineTo(Math.cos(a + 0.12) * r, Math.sin(a + 0.12) * r); } x.closePath(); x.fill(); x.save(); x.globalCompositeOperation = 'destination-out'; x.beginPath(); x.arc(0, 0, 0.3, 0, 7); x.fill(); x.restore(); }),
   };
   // 圖示先畫在離屏畫布，挖洞才不會挖穿底下的按鈕
-  const icc = {}; G.icon = (k, a, b, r, c) => { c = c || C.ink; const id = k + c; let v = icc[id]; if (!v) { v = icc[id] = SF.V.canvas(128, 128); const o = x; x = v.getContext('2d'); x.translate(64, 64); G.ic[k](58, c); x = o; } const q = (r * 64) / 58; x.drawImage(v, a - q, b - q, q * 2, q * 2); };
+  const icc = {}; G.wipe = () => { for (const k in icc) delete icc[k]; }; G.icon = (k, a, b, r, c) => { c = c || C.ink; const id = k + c; let v = icc[id]; if (!v) { v = icc[id] = SF.V.canvas(128, 128); const o = x; x = v.getContext('2d'); x.translate(64, 64); G.ic[k](58, c); x = o; } const q = (r * 64) / 58; x.drawImage(v, a - q, b - q, q * 2, q * 2); };
   G.img = (c, a, b, w, h, r) => { if (!c) return; x.save(); if (r) { G.rr(a, b, w, h, r); x.clip(); } const k = Math.max(w / c.width, h / c.height), sw = w / k, sh = h / k; x.drawImage(c, (c.width - sw) / 2, (c.height - sh) / 2, sw, sh, a, b, w, h); x.restore(); };
 })();

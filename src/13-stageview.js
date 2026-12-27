@@ -247,7 +247,7 @@
       for (const p of w.pads) { p.view.position.y = 0.14 + Math.sin(t * 4) * 0.02 + (p.cd > 12 ? 0.5 * Math.sin(((24 - p.cd) / 12) * PI) : 0); }
       for (const v of this.bush) { const near = viewer && U.hyp(viewer.x - v.b.x, viewer.z - v.b.z) < v.b.r + 0.2; v.k = U.damp(v.k, near ? 1 : 0, 10, dt); v.s = U.damp(v.s, v.b.on ? 1 : 0, v.b.on ? 5 : 16, dt); v.q.visible = v.s > 0.03; v.q.scale.set(v.s, v.s * (1 + Math.sin(t * 2 + v.b.x) * 0.02), v.s); v.q.rotation.z = Math.sin(t * 1.6 + v.b.z) * 0.02; v.m.opacity = v.base * (1 - v.k * 0.55); }
     }
-    dispose() { this.g.traverse((o) => o.geometry && o.geometry.dispose()); for (const g of this.own) g.dispose(); for (const s of this.sg || []) { s.material.map.dispose(); s.material.dispose(); s.geometry.dispose(); } for (const o of this.occs) for (const q of o.ex || []) if (q.userData.gh) q.userData.gh.dispose(); this.dm.dispose(); this.om.dispose(); if (this.tm) this.tm.dispose(); if (this.tom) this.tom.dispose(); for (const o of this.occs) if (o.gm) o.gm.dispose(); }
+    dispose() { for (const k of ['ck1', 'ck2', 'ck3']) if (this[k]) { this[k].map.dispose(); this[k].dispose(); } this.g.traverse((o) => o.geometry && o.geometry.dispose()); for (const g of this.own) g.dispose(); for (const s of this.sg || []) { s.material.map.dispose(); s.material.dispose(); s.geometry.dispose(); } for (const o of this.occs) for (const q of o.ex || []) if (q.userData.gh) q.userData.gh.dispose(); this.dm.dispose(); this.om.dispose(); if (this.tm) this.tm.dispose(); if (this.tom) this.tom.dispose(); for (const o of this.occs) if (o.gm) o.gm.dispose(); }
   }
   V.StageView = StageView; V.sv = { under, SURF, SIDE, speck, fill, top, side, surfMat };
 })();

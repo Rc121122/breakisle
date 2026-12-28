@@ -149,8 +149,8 @@
     tick(f) {
       if (f.state === 'out') return;
       if (f.state === 'dead') return this.tickDead(f);
-      if (f.haltCd > 0) f.haltCd--; if (f.haltT > 0) { f.haltT--; return; }
-      if (f.hitstop > 0) { f.hitstop--; return; }
+      if (f.haltCd > 0) f.haltCd--; if (f.haltT > 0) { f.haltT--; this.carry(f); return; }
+      if (f.hitstop > 0) { f.hitstop--; this.carry(f); return; }
       const m = f.mods;
       if (f.inv > 0) f.inv--;
       if (f.cdS > 0) f.cdS -= 1;
@@ -419,6 +419,8 @@
     }
 
     /* ---------- 物理 ---------- */
+    // 擊中停頓時人不動，但腳下的平台還在動：跟著平台走，不然升上來的鍛台會穿過身體，人就掉到下面
+    carry(f) { const s = f.gs; if (!f.ground || !s || !s.on || !(s.vx || s.vy || s.vz || s.om) || f.state === 'dead') return; SF.ride(f, s, 0); if (s.inside(f.x, f.z, 0.1)) f.y = s.topAt(f.x, f.z); }
     physics(f) {
       const ter = this.ter, m = f.mvd;
       if (f.zip) {

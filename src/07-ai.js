@@ -65,12 +65,12 @@
     flick: (d) => d < 4.8,
     inkwell: (d) => d > 3 && d < 9,
     timber: (d, t, f, L, w, ai) => { if (d > 2.2 && d < 6 && f.hp < f.hpMax * 0.5) { ai.lift = 0; return true; } if (d < 1.9) { ai.lift = w.rng() < 0.45 ? 1 : 0; return true; } return false; },
-    skid: (d) => d < 5 && d > 1,
+    skid: (d, t, f, L, w) => SF.bombs(w, f).length < f.def.bombs && (d < 3 || (d < 6 && w.rng() < 0.3)),
     moonpip: (d) => d > 1.5 && d < 7,
     hemly: (d) => d < 5.5,
     rumble: (d, t) => d < 3 || (d < 5 && t.def.gun),
   };
-  const UL = { cobble: (d, t, f, L) => d < 4, flurry: (d) => d < 5, dewcap: (d, t, f, L, w) => (f.hp < f.hpMax * 0.62 && d < 5) || f.hp < f.hpMax * 0.4 || w.fighters.some((o) => o.team === f.team && o.active() && o.hp < o.hpMax * 0.35 && U.hyp(o.x - f.x, o.z - f.z) < 5), flick: (d) => d < 6.5, inkwell: (d) => d < 5.5, timber: (d) => d < 3.6, skid: (d) => d > 2 && d < 11, moonpip: (d) => d < 6.5, hemly: (d, t, f, L) => crowd(f, L, 6) >= Math.min(2, L.length) && d < 6, rumble: (d) => d < 2.8 };
+  const UL = { cobble: (d, t, f, L) => d < 3, flurry: (d) => d < 5, dewcap: (d, t, f, L, w) => (f.hp < f.hpMax * 0.62 && d < 5) || f.hp < f.hpMax * 0.4 || w.fighters.some((o) => o.team === f.team && o.active() && o.hp < o.hpMax * 0.35 && U.hyp(o.x - f.x, o.z - f.z) < 5), flick: (d) => d < 6.5, inkwell: (d) => d < 5.5, timber: (d) => d < 3.6, skid: (d) => d > 2 && d < 11, moonpip: (d) => d < 6.5, hemly: (d, t, f, L) => crowd(f, L, 7.6) >= Math.min(2, L.length) && d < 6.5, rumble: (d) => d < 2.8 };
   class AI {
     constructor(w, f, lv) { this.w = w; this.f = f; this.p = LV[lv === undefined ? 1 : lv]; this.next = 0; this.mx = this.mz = 0; this.press = {}; this.path = null; this.pt = 0; this.tg = null; this.seenMv = null; this.lastS = ''; this.str = 1; this.wait = 0; this.stuck = 0; this.goal = null; this.sd = 1; this.sdT = -99; this.strT = 0; this.rollT = 0; this.rv = 0; this.still = 0; this.ldx = this.ldz = 0; this.zoneB = true; this.zin = 0; this.eng = 0; this.back = 0; this.bkT = 0; this.gap = 0; this.edge = 0; this.held = 0; this.pin = 0; }
     out(mx, mz, b) { const o = { mx: mx || 0, mz: mz || 0, jumpH: this.hold > 0 }; if (this.hold > 0) this.hold--; Object.assign(o, b); return o; }
@@ -110,7 +110,7 @@
       if (S === 'down') { // 躺著等：有人靠近就起身反擊，沒人就起來
         if (fresh) this.gu = r() < p.gu; const n = w.nearestFoe(f, 6), D = n ? U.hyp(n.x - f.x, n.z - f.z) : 99, R = f.def.m.gu.hits[0].R;
         if (f.sf < 14 + p.react * 0.5) return this.out();
-        if (fresh) this.rl = r() < 0.65; if (this.gu && D < R - 0.1 && !n.isInv() && r() < 0.3) b.atk = 1;
+        if (fresh) this.rl = r() < 0.65; if (this.gu && D < R - 0.1 && (!n.isInv() || n.state === 'down') && r() < (n.state === 'down' ? 0.5 : 0.3)) b.atk = 1; /* 對方也躺著：先站起來的贏 */
         else if (f.sf > (this.gu && D < 5 ? 60 : 24) + p.react || D > 5.5) { // 有人在旁邊就往旁邊或後面滾開，沒人就直接站起
           if (this.rl && n && D < 5) { const m = this.to(n.x, n.z), s = this.str, q = this.safe(-m[0] * 0.7 - m[1] * s * 0.7, -m[1] * 0.7 + m[0] * s * 0.7); if (U.hyp(q[0], q[1]) > 0.5) return this.out(q[0], q[1], b); } b.jump = 1;
         }
@@ -156,6 +156,14 @@
         const busy = S === 'move' && f.mf < f.mvd.cancel; if (busy || !f.ground) continue; const hf = (m.hits[0] ? m.hits[0].f0 : 12) - o.mf; if (r() < p.dodge && f.dashes > 0) { const a = o.dir + (r() < 0.5 ? 1.5 : -1.5), s = this.safe(SF.M.sin(a), SF.M.cos(a)); this.delay = { t: Math.max(1, Math.max(p.react - 4 - r.int(4), hf - 5 + r.int(4))), b: { dash: 1 }, m: s }; }
       }
       for (const q of w.projs) if (q.owner && q.owner.team !== f.team && q.hit && f.ground && !this.delay && q.sp > 6 && f.dashes > 0) { const dx = f.x - q.x, dz = f.z - q.z, D = U.hyp(dx, dz); if (D < 4 && D > 1.4 && dx * q.dirx + dz * q.dirz > D * 0.93 && this.seenP !== q.id) { this.seenP = q.id; if (r() < p.dodge * 0.8) { const s = this.safe(q.dirz * this.str, -q.dirx * this.str); this.delay = { t: 2, b: { dash: 1 }, m: s }; } } }
+      // 身上黏著炸彈就想辦法閃掉
+      if (S === 'free' && f.ground && f.dashes > 0 && w.t % 10 === f.i && w.props.some((q) => q.kind === 'sbomb' && q.to === f) && r() < p.dodge * 0.9) { const s = this.safe(this.str * 0.7, 0.7); b.dash = 1; return this.out(s[0], s[1], b); }
+      // 企隊長：有人在炸彈旁邊就引爆。放滿了直接按，沒放滿就跳起來按
+      if (f.def.bombs && (S === 'free' || S === 'move') && !(f.peace > 0)) {
+        const B = SF.bombs(w, f), n = B.length ? foes.filter((o) => !o.isInv() && B.some((q) => U.hyp(q.x - o.x, q.z - o.z) < 2.1 && Math.abs(q.y - o.y) < 2)).length : 0;
+        if (this.bm && (f.ground ? w.t > this.bm + 12 : true)) { if (!f.ground && B.length) { b.skl = 1; this.bm = 0; return this.out(0, 0, b); } if (f.ground) this.bm = 0; }
+        if (n && S === 'free' && f.ground && !this.bm && r() < (B.length > 1 || n > 1 ? 0.05 : 0.009) * (0.4 + p.aim)) { if (B.length >= f.def.bombs) { if (f.cdS <= 0) { b.skl = 1; return this.out(0, 0, b); } } else { b.jump = 1; this.bm = w.t; return this.out(0, 0, b); } }
+      }
       if (S === 'move') {
         if (f.mvHit && f.mf >= f.mvd.cancel - 3 && r() < p.chain) { b.atk = 1; }
         else if (!f.mvHit && f.mf >= f.mvd.cancel - 2 && d < f.def.range + 0.6 && r() < p.chain * 0.7) b.atk = 1;
@@ -178,7 +186,7 @@
       if (this.goItem && w.items.length && !f.item && !f.carry) { let bi = null, bd = f.hp / f.hpMax < 0.5 ? 9 : 6.5; for (const it of w.items) { const D = U.hyp(it.x - f.x, it.z - f.z); if (D < bd && D < d + 2) { bd = D; bi = it; } } if (bi) want = [bi.x, bi.z, 0.2]; }
       const goal = R.goal ? R.goal(f, this, d) : null; if (goal) { want = goal; if (goal[3] && U.hyp(goal[0] - f.x, goal[1] - f.z) < f.def.range + 0.5 && f.ground) { if (r() < 0.25) b.atk = 1; return this.out(...this.to(goal[0], goal[1]), b); } this.eng = d < (this.eng ? 3.4 : 2.4) ? 1 : 0; if (!this.eng || f.carry) { if (U.hyp(goal[0] - f.x, goal[1] - f.z) >= goal[2]) { const m = this.walk(goal[0], goal[1], b); return this.out(m[0], m[1], b); } } else want = null; }
       if (R.zone && this.zoneB && !want) { // 進圈要走到裡面才算到，快出圈才回頭；對手在圈外就守在自己的位置，靠近了才迎上去
-        const z = R.zone, D = U.hyp(z.x - f.x, z.z - f.z), e = f.def.gun ? 6.2 : f.def.range + 1.4; this.zin = D < z.r * (this.zin ? 0.9 : 0.6) ? 1 : 0;
+        const z = R.zone, D = U.hyp(z.x - f.x, z.z - f.z), e = f.def.gun ? f.def.range + 0.2 : f.def.range + 1.4; this.zin = D < z.r * (this.zin ? 0.9 : 0.6) ? 1 : 0;
         const tin = t && U.hyp(t.x - z.x, t.z - z.z) < z.r * 0.95; this.zf = t && (this.zin ? d < e + (this.zf ? 1.6 : 0) || tin : d < (f.def.gun ? 2.2 : f.def.range) + (this.zf ? 0.9 : 0.3)) ? 1 : 0;
         if (!this.zf) want = [z.x + SF.M.sin(f.i * 2.1) * z.r * 0.42, z.z + SF.M.cos(f.i * 2.1) * z.r * 0.42, this.posted ? 1.1 : 0.5], this.posted = U.hyp(want[0] - f.x, want[1] - f.z) < want[2] ? 1 : 0; else this.posted = 0;
       }
@@ -200,7 +208,7 @@
             this.lift = 0; if (SK[id](d, t, f, foes, w, this) && (los || id === 'dewcap' || id === 'inkwell')) { b.skl = 1; this.useS = r() < p.skill; return this.out(...(this.lift ? [0, 0] : this.to(t.x, t.z)), b); }
           }
           if (t.shielding() && r() < p.aim && d < 6) { const k = d < 3.4 ? -1 : 0, m = this.to(t.x, t.z), q = this.safe(m[0] * k - m[1] * this.str * 0.6, m[1] * k + m[0] * this.str * 0.6); return this.out(q[0] * 0.8, q[1] * 0.8, b); } // 對方舉盾就先退開
-          if (los && d < (far ? 6.6 : rg + 0.25) && Math.abs(dy) < 1) { const m = this.to(t.x, t.z), hit = r() < 0.2 + p.chain * 0.4;
+          if (los && d < (far ? rg + 0.4 : rg + 0.25) && Math.abs(dy) < 1) { const m = this.to(t.x, t.z), hit = r() < 0.2 + p.chain * 0.4;
             // 遠程被貼近：一次退開一小段，退完站定再射，不要一步射一步退
             if (far && d < 2.9 && !this.back && w.t > this.bkT) { this.back = 16 + r.int(16); this.bkT = w.t + 90 + r.int(60); }
             if (far && this.back > 0) { this.back--; const s = this.safe(-m[0], -m[1]); if (this.dev < 1.5) return this.out(s[0], s[1], b); this.back = 0; }
@@ -211,7 +219,7 @@
         if (!f.ground && d < 1.9 && dy < 0.8 && f.vy < 0.03 && below && r() < 0.15) b.atk = 1;
         if (!f.ground && f.y > t.y + 0.4 && !f.airSk && f.cdS <= 0 && !f.airAtk && below && r() < 0.03 * p.skill && ({ cobble: d < 2.6, flick: d < 6 && d > 2, inkwell: d < 6, skid: d < 2, moonpip: d > 3 && d < 6, hemly: d < 6 && d > 2, rumble: d < 4 && this.rushOk(t, 5), dewcap: hurtPal(w, f, 3) || d < 2.3 }[f.def.id])) { b.skl = 1; return this.out(...this.to(t.x, t.z), b); }
         if (far && d < 5 && d > 3 && los) { const m = this.safe(-((t.z - f.z) / d) * this.str, ((t.x - f.x) / d) * this.str); return this.out(m[0] * 0.8, m[1] * 0.8, b); }
-        want = [t.x, t.z, far ? 4.2 : rg * 0.7];
+        want = [t.x, t.z, far ? rg * 0.72 : rg * 0.7];
       }
       if (!want) { if (!this.goal || U.hyp(this.goal[0] - f.x, this.goal[1] - f.z) < 1.2 || r() < 0.004) { const s = r.pick(w.stage.spawns); this.goal = s; } want = [this.goal[0], this.goal[1], 0.8]; }
       // 上下層重疊時別呆站：在下面就跳上去打，在上面就往外走

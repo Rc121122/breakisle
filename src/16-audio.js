@@ -1,7 +1,7 @@
 // 音效與配樂。聲音檔在 assets/audio（來源與授權見 assets/audio/CREDITS.txt），由專案檔案的 breakisle-audio/ 產生，切點表在 15y-cuts.js
 (function () {
   const { U } = SF, A = (SF.A = { ok: false, sfx: 0.8, mus: 0.55, last: {}, n: 0, cur: '', turn: {}, heat: 0, hit: 0, log: null }), rnd = Math.random;
-  const DIR = './audio/', MAP = { menu: 'entertainer', meadow: 'turca', forge: 'sym25', lake: 'canon', market: 'elise', scales: 'troll', duel: 'beet5', king: 'queen', infect: 'mountain', flag: 'tell', royale: 'dies', dark: 'toccata', gift: 'cancan', moon: 'danube' };
+  const DIR = './audio/', MAP = { menu: 'entertainer', meadow: 'turca', forge: 'sym25', lake: 'canon', market: 'elise', scales: 'troll', duel: 'beet5', duo: 'turca', king: 'queen', infect: 'mountain', flag: 'tell', royale: 'dies', dark: 'toccata', gift: 'cancan', moon: 'danube' };
   const PAD = 0.12, MARK = 0.05; // 配樂頭尾各多錄 0.12 秒，循環時跳過；音效檔開頭 0.05 秒有一個尖點，用來量出解碼延遲
   A.file = (k) => DIR + SF.CUT.files[k]; A.songOf = (k) => { if (!k) return ''; if (MAP[k]) return MAP[k]; const s = SF.STAGES.find((q) => q.id === k); return s && s.for ? MAP[s.for[0]] : MAP.menu; }; A.names = () => Object.keys(SF.CUT.clips); A.songs = MAP;
 

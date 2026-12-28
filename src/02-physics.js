@@ -5,12 +5,13 @@
   let uid = 1;
   class Solid {
     constructor(o) {
-      Object.assign(this, {
-        id: uid++, kind: 'box', x: 0, z: 0, hw: 1, hd: 1, r: 1, ri: 0, rot: 0,
-        y0: -1.2, y1: 0, ya: 0, yb: 0, on: true, walk: true, wall: true, ledge: false,
-        oneWay: false, slip: 0, conv: null, bounce: 0, hot: 0, hp: 0, hpMax: 0,
-        vx: 0, vy: 0, vz: 0, surf: 'stone', tag: '',
-      }, o);
+      // 每個欄位都先逐一寫好，再蓋上地圖給的值：這樣引擎會把它當成固定格式的物件，查欄位快很多
+      this.id = uid++; this.kind = 'box'; this.x = 0; this.z = 0; this.hw = 1; this.hd = 1; this.r = 1; this.ri = 0; this.rot = 0;
+      this.y0 = -1.2; this.y1 = 0; this.ya = 0; this.yb = 0; this.on = true; this.walk = true; this.wall = true; this.ledge = false;
+      this.oneWay = false; this.slip = 0; this.conv = null; this.bounce = 0; this.hot = 0; this.hp = 0; this.hpMax = 0;
+      this.vx = 0; this.vy = 0; this.vz = 0; this.surf = 'stone'; this.tag = ''; this.c = 1; this.s = 0; this.bx = 0; this.bz = 0; this.by0 = 0; this.by1 = 0;
+      this.look = this.base = this.drop = this.deadAt = this.crack = this.back = this.reflect = this.ph = this.k = this.vh = this.om = this.dyn = this.i = this.j = this.cz = this.own = this.die = undefined;
+      for (const k in o) this[k] = o[k];
       this.setRot(this.rot);
       if (this.hp) this.hpMax = this.hp;
       if (this.kind === 'ramp') this.y1 = Math.max(this.ya, this.yb);

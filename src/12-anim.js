@@ -16,7 +16,7 @@
     // f：角色；dt：畫面秒數；fr：招式幀（含插值）；sp：水平速度
     update(f, dt, fr, sp) {
       const s = f.state, m = this.m; let n = 'idle', rate = 1, t = -1;
-      if (s === 'move' && f.mvd) { n = f.lg && f.mv === 'gu' ? 'lg' : f.mv; if (!m.clip(n)) n = 'use'; t = fr; }
+      if (s === 'move' && f.mvd) { n = f.lg && f.mv === 'gu' ? 'lg' : f.mv; t = fr; if (n === 'ar') { n = f.mf < 12 ? 'a1' : 'a2'; t = 6 + (f.mf % 12); } else if (n === 'bm') n = f.ground ? 'sk' : 'as'; if (!m.clip(n)) n = 'use'; }
       else if (s === 'dash') n = 'dash'; else if (s === 'hurt') n = f.dizzyT > 0 ? 'dizzy' : 'hurt' + this.hk;
       else if (s === 'launch' || s === 'dead') { n = 'fly'; rate = ((s === 'dead' ? 16 : Math.min(12, 3 + sp * 0.8)) * 48) / 377; }
       else if (s === 'down') n = 'down'; else if (s === 'getup') n = 'getup'; else if (s === 'roll') n = 'roll'; else if (s === 'ledge') n = 'ledge'; else if (s === 'climb') n = 'climb'; else if (s === 'trap') n = 'trap'; else if (s === 'swirl') n = 'swirl';

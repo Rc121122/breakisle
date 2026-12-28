@@ -6,6 +6,7 @@
 - [`level/`](level/)：每張地圖一份，附俯視圖；[`level/plan.md`](level/plan.md) 是每種模式的地圖規劃
 - [`rules.md`](rules.md)：所有角色、地圖、模式都要遵守的規則
 - [`balance.md`](balance.md)：最近一次的勝率與測法
+- [`teams.md`](teams.md)：2 對 2 的隊伍勝率分析，用條件機率看搭配和增益的效果
 
 ## 一份設計檔有兩種內容
 
@@ -76,7 +77,7 @@ node tools/combo.js 60               # 連段長度是否維持 3 到 5 下
 | [flick.md](character/flick.md) | 閃閃 Flick | 定格 | 一刺就到，還能讓人看不見、動不了 |
 | [inkwell.md](character/inkwell.md) | 墨丸 Inkwell | 隱匿 | 看不見、手快，還能讓敵人自相殘殺 |
 | [timber.md](character/timber.md) | 狸匠 Timber | 建築 | 能擋人、能墊高，還能快速穿梭 |
-| [skid.md](character/skid.md) | 企隊長 Captain Skid | 爆破 | 能燒地面，還能炸平一整條路 |
+| [skid.md](character/skid.md) | 企隊長 Captain Skid | 爆破 | 三顆炸彈一次引爆，還能炸平一整條路 |
 | [moonpip.md](character/moonpip.md) | 玥玥 Moonpip | 重力 | 把敵人聚成一堆，讓全隊一起打 |
 | [hemly.md](character/hemly.md) | 絲姨 Hemly | 陷阱 | 射程最遠，打一個能痛一群 |
 | [rumble.md](character/rumble.md) | 犀霸 Rumble | 突破 | 頂著攻擊前進，專抓帶頭的那個 |
@@ -114,6 +115,9 @@ node tools/combo.js 60               # 連段長度是否維持 3 到 5 下
 | [mare.md](level/mare.md) | 寧靜月坑 Quiet Crater | 三座高台 | 失重模式 |
 | [debris.md](level/debris.md) | 衛星殘骸 Satellite Drift | 到處是缺口 | 失重模式 |
 | [terrace.md](level/terrace.md) | 星階雲台 Starstep Terrace | 兩側有升降台 | 失重模式 |
+| [twin.md](level/twin.md) | 雙橋水鎮 Twin Bridges | 兩座橋，一座小島 | 2 對 2 |
+| [tea.md](level/tea.md) | 楓庭茶館 Maple Teahouse | 兩條巷，一座茶台 | 2 對 2 |
+| [well.md](level/well.md) | 蓮池階井 Lotus Stepwell | 外高內低 | 2 對 2 |
 <!-- /auto:list -->
 
 新增角色或地圖時，複製 [`character/_template.md`](character/_template.md) 或 [`level/_template.md`](level/_template.md)。

@@ -1,4 +1,4 @@
-// 模式規則：十一種對戰、登天塔、訓練。全部只用 w.rng，連線時每台裝置算出來才會一樣
+// 模式規則：十二種對戰、登天塔、訓練。全部只用 w.rng，連線時每台裝置算出來才會一樣
 (function () {
   const { U } = SF;
   const lo = SF.L;
@@ -9,6 +9,7 @@
     { id: 'ffa', g: 0, name: lo('Free-for-all', '四人亂鬥'), sub: lo('Most knockouts in 2:30', '2 分 30 秒比擊倒數'), desc: lo('Four players, no friends. Knock others out more often than they knock you out.', '四個人各打各的，擊倒最多的人獲勝。'), n: 4, teams: false, time: 150, online: 1, color: 0xff8a3d },
     { id: 'zone', g: 0, name: lo('Star Core', '星核爭奪'), sub: lo('3 on 3, hold the middle', '3 對 3 搶佔中央'), desc: lo('Hold the wide ring to fill your bar. With both teams inside, the bigger group still gains at half speed.', '佔住大圈累積進度，先到 100% 獲勝。兩隊都在圈內時，人多的一方仍能以一半速度前進。'), n: 6, teams: true, time: 180, online: 1, color: 0x4dd6ff },
     { id: 'duel', g: 0, name: lo('Duel', '一對一決鬥'), sub: lo('Best of three rounds', '三戰兩勝'), desc: lo('No team mates, no excuses.', '沒有隊友也沒有藉口。'), n: 2, teams: false, time: 80, online: 1, color: 0xe63946 },
+    { id: 'duo', g: 0, name: lo('Two on Two', '2 對 2'), sub: lo('First team to six knockouts', '先擊倒對手六次'), desc: lo('You and a partner against another pair. Pick fighters who help each other, and stay close enough to do it.', '兩人一隊，先擊倒對方六次的隊伍獲勝。選能互相幫忙的角色，也要站得夠近才幫得到。'), n: 4, teams: true, time: 150, online: 1, color: 0x2fb8a0 },
     { id: 'royale', g: 1, name: lo('Last One Standing', '大逃殺'), sub: lo('Poison ring, ore, one life', '毒圈、礦石、只有一條命'), desc: lo('Ore raises attack and health. The rocks never grow back, so grab them early or take them from others.', '挖礦石提升攻擊和體力。礦石位置固定、挖完就沒了，搶不到就打倒別人，他身上的礦石會全部掉出來。'), n: 6, teams: false, time: 0, online: 1, color: 0x9b5de5 },
     { id: 'king', g: 1, name: lo('King Hunt', '國王模式'), sub: lo('Beat the king to be the king', '打倒國王就換你當'), desc: lo('The king is far stronger. Whoever beats him takes the crown at full health. Longest reign wins.', '國王能力大幅提升，打倒他的人成為新國王並補滿體力。當國王最久的人獲勝。'), n: 5, teams: false, time: 150, online: 1, color: 0xffc933 },
     { id: 'infect', g: 1, name: lo('Outbreak', '感染模式'), sub: lo('Survive for two minutes', '撐過兩分鐘'), desc: lo('The first infected is a giant who shrugs off mobs, but shrinks as others turn. Fewer survivors means stronger survivors.', '首位感染者又大又強，被圍毆會狂暴，同伴變多後慢慢變弱。人類越少，剩下的人就越強。'), n: 6, teams: true, time: 120, online: 1, color: 0x7bd14b },
@@ -51,6 +52,12 @@
 
     if (o.mode === 'ffa') brawl();
     else if (o.mode === 'dark') { R.dark = 1; brawl(); }
+    else if (o.mode === 'duo') { // 二對二：全隊一起算，摔下去也算對方的；時間到平手就下一個擊倒定勝負
+      R.pt = [0, 0]; R.to = 6; R.wait = 200; const dmg = (t) => w.fighters.reduce((a, f) => a + (f.team === t ? f.stat.dmg : 0), 0);
+      R.spawn = (f, re) => (re ? 0 : w.stage.spawns[(f.team ? 1 : 0) + 2 * w.fighters.filter((x) => x.i < f.i && x.team === f.team).length]);
+      R.onKO = (v, by) => { if (by) by.score++; if (!R.over) { const t = 1 - v.team; R.pt[t]++; if (R.pt[t] >= R.to || R.sudden) end(t, R.sudden ? 'sudden' : 'ko'); else if (R.pt[t] === R.to - 1) w.emit('last', { t }); } return true; };
+      R.tick = () => clock(() => { if (R.pt[0] === R.pt[1] && !R.sudden) { R.sudden = 1; R.time = 1200; w.emit('sudden', {}); } else end(R.pt[0] === R.pt[1] ? (dmg(0) >= dmg(1) ? 0 : 1) : R.pt[0] > R.pt[1] ? 0 : 1, 'time'); });
+    }
     else if (o.mode === 'moon') { R.grav = 0.42; R.dmgOut = (a, v, h, air) => (air || (a && !a.ground && h.far) ? 1.6 : 0.85); brawl(); }
     else if (o.mode === 'gift') {
       R.dmgOut = (a) => (a.giftT > 0 ? 1.15 : 0.28); R.kbOut = (a) => (a.giftT > 0 ? 1.1 : 0.72); brawl(); const t0 = R.tick; R.next = 240;

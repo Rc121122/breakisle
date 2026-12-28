@@ -292,6 +292,44 @@
     links: [[-3, -4, -3, -7], [3, -4, 3, -7], [0, -4, 0, -7], [-9, -3, -6, -2], [9, -3, 6, -2]],
   });
 
+  /* ==================== 2 對 2：左右對稱，兩條路加一個中央，每條路都看得到、也走得到另一條，隊友隨時能會合或包夾 ==================== */
+  add({
+    id: 'twin', for: ['duo'], name: lo('Twin Bridges', '雙橋水鎮'), sub: lo('Two bridges, one islet', '兩座橋，一座小島'), color: 0x3fa8b8, nav: [14, 9],
+    desc: lo('Cross together and hold one bridge, or split and pinch. The islet joins both, but there is nothing to hold on to.', '兩人走同一座橋穩穩推，或分開包夾。中間的小島能換邊，但四面都是水。'),
+    spawns: [[-10.8, -2.4], [10.8, 2.4], [-10.8, 2.4], [10.8, -2.4]], itemSpots: [[0, 0], [0, 4.6], [0, -4.6], [-11.2, 0], [11.2, 0]], bushes: [[-11.4, -5.4, 1.2], [11.4, 5.4, 1.2]],
+    solids() {
+      const L = [cyl(0, 0, 2.2, 0.5, { surf: 'grass', ledge: true, y0: -1.8 })];
+      for (const k of K) L.push(box(k * 9.2, 0, 3.5, 7.0, 0, { surf: 'cobble', ledge: true }), box(0, k * 4.6, 5.8, 1.5, 0, { surf: 'plank', ledge: true, y0: -0.6 }), wall(k * 8.8, 0, 0.4, 1.7, 0, 1.6, 'stonewall'), crate(k * 7.0, k * 6.2, 0), rock(k * 6.8, k * -2.2, 0.7, 0, 0.8, 'pot'), post(k * 12.0, k * -6.2, 0.5, 0, 1.6, 'topiary'));
+      return L;
+    },
+    pads: () => [pad(-6.7, 0, -0.5, 0, 0.5, 12.5), pad(6.7, 0, 0.5, 0, 0.5, 12.5)],
+    links: [[-1.6, -1.0, -1.6, -3.6], [1.6, 1.0, 1.6, 3.6], [1.6, -1.0, 1.6, -3.6], [-1.6, 1.0, -1.6, 3.6]],
+  });
+  add({
+    id: 'tea', for: ['duo'], name: lo('Maple Teahouse', '楓庭茶館'), sub: lo('Two lanes, one stage', '兩條巷，一座茶台'), color: 0xd9803a, nav: [14, 10],
+    desc: lo('Hedges cut the court into two lanes. The tea stage in the middle sees both, so whoever holds it can help either side.', '樹籬把庭院分成兩條巷子。中央茶台看得到兩邊，站在上面的人隨時能支援隊友。'),
+    spawns: [[-10.8, -2.4], [10.8, 2.4], [-10.8, 2.4], [10.8, -2.4]], itemSpots: [[0, 0], [0, 6.8], [0, -6.8], [-6.9, 0], [6.9, 0]], bushes: [[-11.8, 7.2, 1.2], [11.8, -7.2, 1.2]],
+    solids() {
+      const L = [box(0, 0, 13.0, 8.8, 0, { surf: 'leaf', ledge: true }), box(0, 0, 2.9, 2.3, 0.9, { surf: 'tatami', y0: -0.4 }), rail(0, -8.6, 7.6, 0.2, 0, 'fence')];
+      for (const k of K) {
+        L.push(ramp(k * 4.0, 0, 1.3, 1.25, (-k * PI) / 2, 0, 0.9, { surf: 'plank' }), box(k * 11.0, 0, 1.8, 4.6, 0.9, { surf: 'plank', y0: -0.4 }), ramp(k * 8.1, k * 3.0, 1.2, 1.2, (k * PI) / 2, 0, 0.9, { surf: 'plank' }));
+        for (const j of K) L.push(post(k * 2.5, j * 1.9, 0.28, 0.9, 2.5, 'beam'), wall(k * 5.4, j * 3.4, 1.5, 0.42, 0, 1.5, 'hedge'));
+        L.push(brk('planter', k * 1.9, k * 5.6, 1.1, 0.4, 0, 1.1, 150), crate(k * 8.6, k * -6.6, 0), rail(k * 8.2, 8.6, 3.4, 0.2, 0, 'fence'), rail(k * 12.8, 0, 0.2, 5.0, 0, 'fence'));
+      }
+      return L;
+    },
+  });
+  add({
+    id: 'well', for: ['duo'], name: lo('Lotus Stepwell', '蓮池階井'), sub: lo('High rim, low pool', '外高內低'), color: 0xb87ac8, nav: [13, 10],
+    desc: lo('Two steps down to the pool, two steps back up. One partner holds the rim, the other fights below.', '往下兩階是蓮池，往上兩階是外圈。一個人守高處，一個人在下面打。'),
+    spawns: [[-9.9, -1.6], [9.9, -1.6], [-9.8, 6.4], [9.8, 6.4]], itemSpots: [[0, 2.7], [0, -2.7], [0, -7.6], [0, 6.9]],
+    solids() {
+      const L = [box(0, 0, 6.0, 4.2, 0, { surf: 'marble', y0: -2.4 }), box(0, -5.1, 8.4, 1.3, 1.0, { surf: 'sandstone', y0: -2.4 }), box(0, 6.2, 11.4, 2.4, 1.0, { surf: 'sandstone', ledge: true, y0: -2.4 }), box(0, -7.7, 11.4, 1.3, 2.0, { surf: 'sandstone', ledge: true, y0: -2.4 }), rock(0, 0, 1.2, 0, 0.8, 'fountain'), rail(0, -8.8, 6.0, 0.2, 2.0, 'balustrade')];
+      for (const k of K) L.push(box(k * 6.8, 0, 1.6, 3.8, 1.0, { surf: 'sandstone', y0: -2.4 }), box(k * 9.9, -2.6, 1.5, 6.4, 2.0, { surf: 'sandstone', ledge: true, y0: -2.4 }), ramp(k * 4.0, 0, 1.4, 1.3, (k * PI) / 2, 0, 1.0, { surf: 'marble' }), ramp(k * 7.3, -5.1, 1.1, 1.2, (k * PI) / 2, 1.0, 2.0, { surf: 'marble' }), ramp(k * 9.9, 4.9, 1.1, 1.2, PI, 1.0, 2.0, { surf: 'marble' }), post(k * 10.6, -8.0, 0.55, 2.0, 1.6, 'urn'), brk('column', k * 3.4, 6.4, 0.5, 0.5, 1.0, 1.7, 160), crate(k * 10.4, 7.6, 1.0));
+      return L;
+    },
+  });
+
   // 每個模式能用的地圖：有專屬地圖就只用專屬的，沒有的模式共用沒寫 for 的小場景
   SF.fits = (mode) => { const own = S.filter((s) => s.for && s.for.includes(mode)); return own.length ? own : S.filter((s) => !s.for); };
   SF.fit = (mode, id) => SF.fits(mode).some((s) => s.id === id);

@@ -6,6 +6,9 @@
 - 版本編號寫在 `src/VERSION`，每次給玩家更新前要加一（例如 1.5.0 改成 1.5.1）。畫面左下角顯示它和這一份檔案的短編號，`version.json` 讓舊版知道有新版。能不能連線只看戰鬥程式的指紋，不看版本編號。更新與回到房間的流程在 `src/pwa/pwa.js` 的 `P.update` 和 `src/23-online.js` 的 `O.keep`／`O.resume`，測試：`tools/updatetest.js`、`tools/duotest.js 輸出 ffa 1 ver`（或 `hostver`）。
 - 倒地、翻滾、爬上邊緣的規則在 `src/05-world.js` 的 `LIE`、`ROLL`、`CLIMB`，測試：`tools/downtest.js`。大招暫停在同一個檔案的 `HALT`，測試：`tools/pausetest.js`。
 - 每個方向的跑速都一樣（方向長度上限 1，在 `src/05-world.js` 的 `latch`），測試：`tools/speedtest.js`。
+- 1.10（2026-12-28）：技能冷卻全部 5 秒內；企隊長的黏性炸彈是道具 `sbomb`（`SF.stick` 放、`SF.boom` 炸，`def.bombs`、`def.cdB`，誰按下去是放還是炸由 `def.pick` 決定）；絲姨連射是 `f.rapidT` 加上招式 `ar`，連射的命中帶 `tap`（硬直短、不能追打已經被打飛的人）；黑潮扣血發出 `drain` 事件，畫面在 `15x-kit.js` 與 `19-hud.js`。測試：`tools/newskills.js`。
+- 2 對 2（`duo`）：規則在 `06-rules.js`，三張地圖 `twin`、`tea`、`well`。隊伍勝率分析用 `tools/teamstat.js 組合場數 每種增益場數 輸出.json`，結果整理在 `design/teams.md`。
+- 地形物件（`Solid`）的欄位要在建構時一次寫齊：引擎才會用快的方式查，戰鬥計算快約兩倍半。新增欄位時記得補進建構子。
 - 會動、會碎的地板與復活：`tools/floortest.js`（每張場景每個出生點都試，另抓穿過地板的情況）。
 - 電腦玩家：`tools/jitter.js`（量原地來回抖動、頂著牆走和發呆的時間，並指出是 `src/07-ai.js` 的哪一行決定的）。改電腦行為或加會動的地形之後要跑，跳針應該低於每分鐘 0.1 秒。
 - 記憶體（2026-12-27，v1.9.1）：手機記憶體不夠會把畫面資源收走。`node --expose-gc tools/memtest.js`（需要 `xvfb-run -a`）連打好幾場，每場結算的總量不能一直往上；`tools/soundmem.js` 量換歌時的聲音；`tools/losttest.js` 把資源收走再還回來，前後畫面要一樣。
@@ -24,7 +27,7 @@
 - 擊退：`ang` 決定方向（負的往下灌），血量越低飛越遠。
 - 道具六種，每場用 `SF.pickItems(seed)` 抽兩種。
 - 場上物件 `w.props`（油桶、陷阱、滑索、礦石）、區域 `w.zones`（回血、派對、結界、上升氣流、煙、黑潮、火）。
-- 模式寫在 `src/06-rules.js` 的 `SF.MODES` 與 `SF.Rules`，共 13 種；旗子基地在 `03-stages.js` 的 `bases`。
+- 模式寫在 `src/06-rules.js` 的 `SF.MODES` 與 `SF.Rules`，共 14 種；旗子基地在 `03-stages.js` 的 `bases`。
 - 畫面專用零件（道具模型、模式圖示、技能特效）在 `src/15x-kit.js`。
 - 角色外觀：`src/10x-cast.js` 是十個角色的成品（低面數網格、512 貼圖、預先算好的動作），由專案檔案裡 `breakisle-characters/` 的製作工具產生，不要手改；做新角色照那裡的 `SKILL.md`。`src/11-models.js` 讀檔，`src/12-anim.js` 只查表播放，不做即時物理。改完跑 `tools/castcheck.js`（面數、骨架、動作是否齊全、腳有沒有陷地、打中那一刻有沒有伸手）與 `tools/perf.js`（四人對戰的三角形、繪製次數、每格時間）。截圖：`tools/look.js`、`tools/film.js`、`tools/versus.js`。
 - 文字：`SF.T(英, 中)` 給畫面、`SF.L(英, 中)` 給資料；預設英文，設定可換繁體中文。

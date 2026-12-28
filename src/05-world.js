@@ -11,12 +11,16 @@
   };
   SF.AILV = [[0.78, 1.14], [1, 1], [1.08, 0.93]]; // 電腦難度對應的傷害與承傷
   // 角色平衡：[傷害倍率, 承傷倍率]，由大量電腦對戰調出來
-  SF.POW = { cobble: [1.11, 0.88], flurry: [1.1, 0.74], dewcap: [0.95, 0.99], flick: [0.8, 1.23], inkwell: [1.16, 0.85], timber: [1.08, 0.93], skid: [0.86, 1.09], moonpip: [1.05, 0.95], hemly: [0.74, 1.32], rumble: [0.94, 1.05] };
+  SF.POW = { cobble: [1.265, 0.77], flurry: [1.1, 0.59], dewcap: [0.877, 1.069], flick: [0.726, 1.352], inkwell: [1.05, 0.936], timber: [1.102, 0.911], skid: [0.975, 0.959], moonpip: [0.99, 1.007], hemly: [0.706, 1.382], rumble: [0.926, 1.065] };
   // 多人模式專用微調：[傷害倍率, 承傷倍率]
-  SF.MULTI = { king: { cobble: [0.82, 1.22], flurry: [0.96, 1.02], dewcap: [1.05, 0.97], flick: [1.40, 0.73], inkwell: [0.91, 1.11], timber: [0.95, 1.05], skid: [1.23, 0.84], moonpip: [0.84, 1.19], hemly: [1.15, 0.87], rumble: [0.95, 1.05] },
-    moon: { cobble: [0.84, 1.19], flurry: [1.16, 0.85], dewcap: [1.07, 0.95], flick: [1.13, 0.9], inkwell: [1.03, 0.98], timber: [0.88, 1.12], skid: [1.19, 0.86], moonpip: [0.52, 1.81], hemly: [1.4, 0.7], rumble: [0.78, 1.28] },
-    zone: { cobble: [0.89, 1.12], dewcap: [0.82, 1.19], flick: [1.18, 0.86], inkwell: [0.93, 1.08], timber: [1.15, 0.88], skid: [1.14, 0.88], moonpip: [0.97, 1.04], hemly: [1.27, 0.82], rumble: [1.14, 0.88] }, ffa: { cobble: [0.88, 1.14], flurry: [0.95, 1.04], dewcap: [1.09, 0.94], flick: [1.18, 0.87], inkwell: [0.96, 1.05], timber: [1.03, 0.97], skid: [1.13, 0.92], moonpip: [0.85, 1.18], hemly: [1.06, 0.94], rumble: [1.0, 1.0] },
-    royale: { cobble: [0.91, 1.07], flurry: [1.01, 0.98], dewcap: [0.97, 1.05], flick: [1.30, 0.78], inkwell: [1.04, 0.95], timber: [1.06, 0.94], skid: [1.06, 0.95], moonpip: [1.02, 0.94], hemly: [1.07, 0.92], rumble: [1.08, 0.92] } };
+  SF.MULTI = { king: { cobble: [0.835, 1.196], flurry: [0.78, 1.24], dewcap: [1.006, 1.011], flick: [1.475, 0.692], inkwell: [0.909, 1.111], timber: [0.908, 1.097], skid: [1.172, 0.881], moonpip: [0.901, 1.107], hemly: [1.3, 0.77], rumble: [1.023, 0.973] },
+    moon: { cobble: [0.844, 1.182], flurry: [0.86, 1.13], dewcap: [0.993, 1.021], flick: [1.45, 0.69], inkwell: [0.77, 1.29], timber: [0.903, 1.089], skid: [1.07, 0.95], moonpip: [0.72, 1.3], hemly: [1.471, 0.665], rumble: [0.908, 1.092] },
+    zone: { cobble: [0.93, 1.069], dewcap: [0.784, 1.244], flick: [1.433, 0.702], inkwell: [0.704, 1.41], timber: [1.206, 0.838], skid: [1.665, 0.596], moonpip: [0.799, 1.26], hemly: [1.428, 0.726], rumble: [1.225, 0.81], flurry: [0.768, 1.312] }, ffa: { cobble: [0.896, 1.118], flurry: [0.907, 1.088], dewcap: [1.123, 0.912], flick: [1.268, 0.808], inkwell: [0.957, 1.053], timber: [1.035, 0.966], skid: [1.021, 1.015], moonpip: [0.9, 1.111], hemly: [0.964, 1.032], rumble: [1.048, 0.953] },
+    royale: { cobble: [0.802, 1.205], flurry: [0.952, 1.033], dewcap: [0.924, 1.099], flick: [1.36, 0.741], inkwell: [1, 0.986], timber: [1.049, 0.945], skid: [1.145, 0.875], moonpip: [1.049, 0.913], hemly: [1.151, 0.855], rumble: [1.133, 0.874] },
+    duo: { cobble: [0.861, 1.164], flurry: [0.948, 1.038], dewcap: [0.901, 1.125], flick: [1.365, 0.749], inkwell: [1.011, 0.998], timber: [1.046, 0.954], skid: [0.982, 1.052], moonpip: [0.898, 1.118], hemly: [1.087, 0.915], rumble: [1.045, 0.955] },
+    dark: { cobble: [0.829, 1.205], flurry: [0.911, 1.084], dewcap: [1.158, 0.884], flick: [1.393, 0.732], inkwell: [0.972, 1.036], timber: [0.986, 1.013], skid: [1.015, 1.021], moonpip: [0.905, 1.102], hemly: [0.958, 1.038], rumble: [1.009, 0.987] },
+    gift: { cobble: [0.98, 1.019], flurry: [0.922, 1.071], dewcap: [1.062, 0.962], flick: [1.225, 0.835], inkwell: [0.815, 1.227], timber: [0.969, 1.03], skid: [1.161, 0.889], moonpip: [0.967, 1.033], hemly: [1.048, 0.95], rumble: [1.058, 0.944] },
+    flag: { cobble: [1.091, 0.914], flurry: [1, 0.996], dewcap: [1.05, 0.952], flick: [1.089, 0.916], inkwell: [0.832, 1.202], timber: [1.161, 0.862], skid: [1.309, 0.76], moonpip: [1.038, 0.963], hemly: [1.197, 0.835], rumble: [1.067, 0.936] } };
   SF.newMods = () => ({ dmg: 1, hp: 1, spd: 1, cd: 1, kb: 1, vamp: 0, jumps: 0, dashes: 0, dashCd: 1, splat: 1, arm: 1, ult: 1, charm: 0, def: 1, size: 1 });
 
   const big0 = (h, K) => (h.lvl || 1) >= 3 || K * 60 > 8.2;
@@ -38,7 +42,7 @@
       Object.assign(this, {
         state: 'free', sf: 0, mv: null, mf: 0, chain: 0, chainT: 0, hitstop: 0, stunT: 0, inv: 0, slowT: 0, burnT: 0, burnBy: null, rootT: 0, sodaT: 0, wslow: 0,
         empower: 0, armT: 0, prot: 0, spk: 0, hang: 0, jug: 0, jugT: 0, jumps: 1, airAtk: 0, airSk: 0, floatT: 0, padT: 0, pushx: 0, pushz: 0, acc: 0, ground: false, gs: null,
-        cloakT: 0, first: 0, dizzyT: 0, blindT: 0, link: null, gv: null, ffT: 0, ffBy: null, peace: 0, domeT: 0, swT: 0, by: null, up: 0, zip: null, held: null, grab: null, hidden: 0, exposeT: 0, ledgeN: 0, ledge: null, landLag: 0, haltT: 0, haltCd: 0, haltMe: 0, neu: 0, lie: 1, lg: 0, cl: null, mvHit: 0, trapHits: 0, runT: 0,
+        cloakT: 0, first: 0, dizzyT: 0, blindT: 0, link: null, gv: null, ffT: 0, ffBy: null, peace: 0, domeT: 0, swT: 0, by: null, up: 0, zip: null, held: null, grab: null, hidden: 0, exposeT: 0, ledgeN: 0, ledge: null, landLag: 0, haltT: 0, haltCd: 0, haltMe: 0, neu: 0, lie: 1, lg: 0, cl: null, mvHit: 0, trapHits: 0, runT: 0, rapidT: 0, rapidN: 0, drainT: 0,
       });
       this.st = { gauge: 0 };
       for (const k of KEYS) this.buf[k] = 0;
@@ -69,13 +73,15 @@
     shielding() { const m = this.move; return !!(m && m.shield && this.mf >= m.shield[0] && this.mf <= m.shield[1]); }
   }
 
-  // 打躺著的人的命中率：普攻、普攻最後一下（起身反擊也算）、技能與必殺；safe 是剛倒地打不到的格數
-  const LIE = (SF.LIE = { basic: 0.2, last: 0.5, skill: 1, safe: 14 });
+  // 打躺著的人的命中率：普攻、普攻最後一下（爬上邊緣的反擊也算）、技能與必殺；safe 是剛倒地打不到的格數。倒地後站起反擊一定打得到還躺著的人（applyHit 的 first）
+  const LIE = (SF.LIE = { basic: 0.35, last: 0.5, skill: 1, safe: 14 });
   // 翻滾站起：幾格翻完、起步是跑步速度的幾倍；CLIMB 是爬上邊緣要幾格
   const ROLL = (SF.ROLL = { n: 22, k: 1.7 }), CLIMB = (SF.CLIMB = 13);
 
   // 大招的局部暫停：半徑（公尺）、停多久、同一個人多久內不會再被停一次（每秒 60 格）
   const HALT = (SF.HALT = { r: 6, n: 18, cd: 240 });
+  // 閃避起步的速度（公尺/秒），整段大約滑 2 公尺
+  const DASH = (SF.DASH = 12);
 
   class World {
     constructor(o) {
@@ -153,7 +159,7 @@
       if (f.lastHitT > 0 && --f.lastHitT === 0) f.lastHitBy = null;
       if (f.dashes < f.dashMax && ++f.dashT >= 150 * m.dashCd) { f.dashT = 0; f.dashes++; }
       if (f.slowT > 0) f.slowT--; if (f.rootT > 0) f.rootT--; if (f.sodaT > 0) f.sodaT--; if (f.chainT > 0) f.chainT--; else if (f.state === 'free') f.chain = 0;
-      if (f.exposeT > 0) f.exposeT--;
+      if (f.exposeT > 0) f.exposeT--; if (f.rapidT > 0) f.rapidT--; if (f.drainT > 0) f.drainT--;
       if (f.ult < 100) f.ult = Math.min(100, f.ult + 0.045 * m.ult);
       if (f.burnT > 0) { f.burnT--; if (f.burnT % 15 === 0) this.chip(f, 7, f.burnBy); if (f.state === 'dead') return; }
       if (f.dizCd > 0) f.dizCd--; if (f.dizzyT > 0) f.dizzyT--; if (f.blindT > 0) f.blindT--; if (f.link && --f.link.t <= 0) f.link = null; if (f.first > 0 && f.first <= 50) f.first--; if (f.giftT > 0) f.giftT--; if (f.ffT > 0) f.ffT--; if (f.peace > 0) f.peace--; if (f.domeT > 0) f.domeT--;
@@ -192,6 +198,7 @@
       if (f.dummy === 1) return false;
       const b = f.buf; if (f.peace > 0) { b.atk = b.skl = b.ult = 0; if (b.item && f.item && SF.item(f.item.id).kind === 0) b.item = 0; } // 派對圈裡誰都不能動手
       if (b.jump && f.ground && this.lineUse(f)) return true;
+      const pk = b.skl && f.def.pick ? f.def.pick(this, f) : null; if (pk && pk.free && (f.ground || f.rootT <= 0)) return this.skill(f, pk);
       // 空中攻擊只有一下，打完就落下；只有掉出場外時才能用跳躍與技能回來
       if (!f.ground && f.airAtk && this.ter.ground(f.x, f.z, f.y + 0.5, 0) > -20) return false;
       if (b.ult && f.ult >= 100 && f.ground) { this.take(f, 'ult'); f.ult = 0; this.start(f, 'ul'); this.superFreeze(f); return true; }
@@ -199,9 +206,7 @@
       if (b.dash && f.dashes > 0 && f.rootT <= 0 && f.ground && !f.carry) { this.take(f, 'dash'); return this.dash(f), true; }
       if (b.skl) {
         if (f.cdS <= 0 && (f.ground || !f.airSk)) {
-          this.take(f, 'skl'); const air = !f.ground;
-          f.cdS = (air ? f.def.cdA : f.def.cdS) * f.mods.cd; f.cdMax = f.cdS; if (air) f.airSk = 1;
-          this.start(f, air ? 'as' : 'sk'); return true;
+          return this.skill(f, pk || (f.ground ? { key: 'sk', cd: f.def.cdS } : { key: 'as', cd: f.def.cdA }));
         }
       }
       if (b.jump && f.rootT <= 0 && !(lvl === 2 && !f.ground)) {
@@ -213,12 +218,14 @@
       if (b.item && f.item && f.rootT <= 0) { this.take(f, 'item'); this.useItem(f); return true; }
       if (b.atk) {
         if (!f.ground) { if (!f.airAtk) { this.take(f, 'atk'); f.airAtk = 1; this.start(f, 'aa'); return true; } return false; }
-        f.press = b.atk; this.take(f, 'atk');
+        f.press = b.atk; this.take(f, 'atk'); if (f.rapidT > 0) { f.press = 0; this.start(f, 'ar'); f.chain = 0; return true; }
         const c = f.chainT > 0 ? f.chain % f.def.n : 0;
         this.start(f, 'a' + (c + 1)); f.chain = c + 1; f.chainT = f.mvd.dur + 16; return true;
       }
       return false;
     }
+    // 放技能並開始冷卻；空中技能每次離地只有一次
+    skill(f, q) { this.take(f, 'skl'); f.cdS = q.cd * (q.key === 'as' && q.free ? 1 : f.mods.cd); f.cdMax = f.cdS; if (!f.ground) f.airSk = 1; this.start(f, q.key); return true; }
     jump(f, k) { f.set('free'); f.vy = f.def.jump * k * T; f.ground = false; f.gs = null; f.padT = 0; const i = f.inp, sp = this.speed(f) * T; if (U.hyp(i.mx, i.mz) > 0.2) { f.vx = U.lerp(f.vx, i.mx * sp, 0.7); f.vz = U.lerp(f.vz, i.mz * sp, 0.7); } this.emit('jump', { f, x: f.x, y: f.y, z: f.z }); }
     dash(f) {
       const i = f.inp; f.dashes--;
@@ -226,7 +233,7 @@
       this.emit('dash', { f, x: f.x, y: f.y, z: f.z, dir: f.dir });
     }
     sDash(f) {
-      const k = f.sf < 3 ? 1 : 1 - (f.sf - 3) / 16, v = 13.6 * k * T * (f.slowT > 0 ? 0.7 : 1);
+      const k = f.sf < 3 ? 1 : 1 - (f.sf - 3) / 16, v = DASH * k * T * (f.slowT > 0 ? 0.7 : 1);
       f.vx = SF.M.sin(f.dashDir) * v; f.vz = SF.M.cos(f.dashDir) * v;
       if (f.sf >= 9 && f.buf.jump) { f.set('free'); return this.actions(f, 1); }
       if (f.sf >= 14) { f.set('free'); f.vx *= 0.6; f.vz *= 0.6; }
@@ -247,7 +254,7 @@
     start(f, key, def) {
       const m = def || f.def.m[key], prev = f.mvd, pf = f.mf;
       f.beat = 0; if (prev && prev.beat && pf >= prev.beat[0] && pf <= prev.beat[1] && f.press >= 7) f.beat = 1; f.press = 0;
-      f.set('move'); f.lg = 0; f.lie = this.lie = key === 'gu' || (m.fin && m.combo) ? LIE.last : /^a[\da]$/.test(key) ? LIE.basic : LIE.skill; f.mvd = m; f.mv = key; f.mf = 0; f.hs = new Set(); f.hs2 = new Set(); f.mvHit = 0; f.landed = 0; f.shocked = 0; if (m.hits.length || m.combo || key === 'ul' || m.fin || m.grab) { f.exposeT = this.rules.dark ? 150 : 50; if (f.cloakT) this.emit('uncloak', { f, x: f.x, y: f.y + 0.9, z: f.z }); f.cloakT = 0; if (f.first) f.first = 50; } else if (this.rules.dark) f.exposeT = Math.max(f.exposeT, 110);
+      f.set('move'); f.lg = 0; f.lie = this.lie = key === 'gu' || (m.fin && m.combo) ? LIE.last : /^a[\dar]$/.test(key) ? LIE.basic : LIE.skill; f.mvd = m; f.mv = key; f.mf = 0; f.hs = new Set(); f.hs2 = new Set(); f.mvHit = 0; f.landed = 0; f.shocked = 0; if (m.hits.length || m.combo || key === 'ul' || m.fin || m.grab) { f.exposeT = this.rules.dark ? 150 : 50; if (f.cloakT) this.emit('uncloak', { f, x: f.x, y: f.y + 0.9, z: f.z }); f.cloakT = 0; if (f.first) f.first = 50; } else if (this.rules.dark) f.exposeT = Math.max(f.exposeT, 110);
       if (f.beat) this.emit('beat', { f, x: f.x, y: f.y, z: f.z });
       const rg = key === 'sk' || key === 'as' ? Math.max(f.def.sklRange, 3) + 1 : key === 'ul' ? f.def.ultRange + 1 : f.def.range + 2;
       this.aim(f, rg);
@@ -352,7 +359,7 @@
       const u = f.sf / CLIMB, up = U.smooth(U.sat(u / 0.66)), q = U.lerp(f.r + 0.05, -0.55, U.smooth(U.sat((u - 0.4) / 0.6)));
       f.x = l.x + l.nx * q; f.z = l.z + l.nz * q; f.y = U.lerp(l.y - 1.25 * f.size, l.y + 0.02, up); f.vx = f.vy = f.vz = 0; f.dir = SF.M.atan2(-l.nx, -l.nz);
       if (f.sf < CLIMB) return;
-      f.set('free'); f.cl = null; f.ground = true; f.gs = l.s; f.inv = Math.max(f.inv, 6); if (c.atk && !f.peace) { this.start(f, 'gu'); f.lg = 1; }
+      f.set('free'); f.cl = null; f.ground = true; f.gs = l.s; f.inv = Math.max(f.inv, 6); if (c.atk && !f.peace) { this.start(f, 'gu'); f.lg = 1; f.lie = LIE.last; }
     }
     sTrap(f) {
       f.vx *= 0.9; f.vz *= 0.9; const g = this.ter.ground(f.x, f.z, f.y, 0.1), base = g > -20 ? g : f.y - 1; f.vy = (base + 1.1 - f.y) * 0.05;
@@ -557,10 +564,13 @@
       return true;
     }
     applyHit(v, h, src, att, credit) {
-      if ((v.isInv() && !h.ignoreInv) || v.peace > 0 || (att && att.peace > 0 && !h.zone)) return null;
+      // 倒地後先站起來反擊的人贏：還躺著的、或比較晚才起身反擊的，一定被打中
+      const first = h.gu && att && src === att && !att.lg && att.mv === 'gu' && (v.state === 'down' || (v.mv === 'gu' && v.state === 'move' && !v.lg && v.mf < att.mf)) && !(v.inv > 0 || v.haltT > 0);
+      if ((v.isInv() && !h.ignoreInv && !first) || v.peace > 0 || (att && att.peace > 0 && !h.zone)) return null;
       if (credit && credit !== v && credit.team === v.team) credit = v.ffBy || credit.ffBy || null; // 被煙霧騙去打隊友，功勞算放煙的人
+      if (h.tap && v.state === 'launch' && v.prot) return null; // 連射打不中已經被打飛的人，不然會一直停在半空中
       if (v.state === 'dash' && this.dodge(v)) return null;
-      if (v.state === 'down' && !h.haz) { const c = h.lie || this.lie || 1; if (c < 1 && this.rng() >= c) { this.emit('miss', { f: v, att, x: v.x, y: v.y, z: v.z }); return null; } }
+      if (v.state === 'down' && !h.haz && !first) { const c = h.lie || this.lie || 1; if (c < 1 && this.rng() >= c) { this.emit('miss', { f: v, att, x: v.x, y: v.y, z: v.z }); return null; } }
       let dmg = h.dmg, kb = h.kb + h.kbg * (1 - v.hp / v.hpMax), lvl = h.lvl || 1;
       let nx = v.x - src.x, nz = v.z - src.z, nd = U.hyp(nx, nz);
       if (att && src === att && !h.blast) { const k = 0.65; nx = (nd ? nx / nd : 0) * (1 - k) + SF.M.sin(att.dir) * k; nz = (nd ? nz / nd : 0) * (1 - k) + SF.M.cos(att.dir) * k; nd = U.hyp(nx, nz); }
@@ -578,7 +588,7 @@
       if (src.y !== undefined ? v.y > src.y + 0.9 : v.y > 1.2) kb *= 1.18; // 站在高處更容易被打飛
       if (v.state === 'trap') { dmg *= 1.25; kb = kb * 1.25 + 3; lvl = Math.max(2, lvl); tag = 'burst'; this.emit('pop', { x: v.x, y: v.y + 0.8, z: v.z, r: 1 }); }
       const busy = v.state === 'hurt' || v.state === 'launch' || v.state === 'trap' || v.jugT > 0;
-      v.jug = busy ? v.jug + (h.multi ? 0.12 : 1) : 1; v.jugT = 14;
+      v.jug = busy ? v.jug + (h.multi ? 0.12 : h.tap ? 0.3 : 1) : 1; v.jugT = 14;
       if (v.jug > 2) dmg *= Math.max(0.4, 1 - (v.jug - 2) * 0.085);
       dmg *= v.mods.def; if (v.domeT > 0) dmg *= 0.4;
       v.exposeT = this.rules.dark ? 100 : 60; v.cloakT = 0; if (att) att.exposeT = Math.max(att.exposeT, 50);
@@ -586,7 +596,7 @@
       // 舉盾：四面八方都擋下大部分傷害，彈一半回去
       if (v.shielding() && src && !h.haz) { const a = SF.M.atan2(src.x - v.x, src.z - v.z), as = SF.M.sin(a), ac = SF.M.cos(a); { this.emit('guard', { f: v, x: v.x + as * 0.9, y: v.y + 0.9, z: v.z + ac * 0.9, big: 1 }); v.st.block = (v.st.block || 0) + 1; v.hitstop = 5; v.vx -= as * 0.03; v.vz -= ac * 0.03; this.chip(v, dmg * 0.12, credit); if (att && !h.mirror) { if (src === att && !h.far) this.applyHit(att, { dmg: dmg * 0.5 / Math.max(0.5, v.mods.dmg), kb: 6, kbg: 2, ang: 24, lvl: 2, el: 'blunt', mirror: 1, ignoreInv: 0 }, v, v, v); else if (h.far) this.chip(att, dmg * 0.25, v); } return null; } }
       if (v.guarding()) { v.st.soak = (v.st.soak || 0) + dmg; dmg *= 0.3; this.emit('guard', { f: v, x: v.x, y: v.y + 0.9, z: v.z }); }
-      const stop = Math.min(18, STOP[lvl] + Math.floor(dmg / 70)), arm = v.armored();
+      const stop = h.tap ? 1 : Math.min(18, STOP[lvl] + Math.floor(dmg / 70)), arm = v.armored();
       const pt = { x: v.x - nx * v.r * 0.8, y: v.y + 0.9 * v.size, z: v.z - nz * v.r * 0.8 };
       if (att && !h.zone) {
         if (busy && att.comboT > 0) att.comboN++; else att.comboN = 1; att.comboT = 80; att.stat.combo = Math.max(att.stat.combo, att.comboN);
@@ -662,7 +672,7 @@
       this.emit('super', { f, n, who: n ? this.fighters : [] });
     }
     /* ---------- 技能共用 ---------- */
-    morph(f, id) { this.loose(f); for (const o of this.fighters) if (o.by === f) o.by = null; f.def = SF.fighter(id); const st = f.state; f.refresh(); f.cdS = 60; f.cdMax = 60; f.name = f.pre ? SF.L(`${f.pre} ${f.def.name.en || f.def.name}`, `${f.pre} ${f.def.name.zh || f.def.name}`) : f.def.name; f.chain = 0; f.st = { gauge: 0 }; if (st !== 'dead' && st !== 'spawn' && st !== 'out') { f.set('free'); f.inv = Math.max(f.inv, 40); } this.emit('morph', { f, id, x: f.x, y: f.y, z: f.z }); }
+    morph(f, id) { this.loose(f); for (const o of this.fighters) if (o.by === f) o.by = null; f.def = SF.fighter(id); f.rapidT = 0; const st = f.state; f.refresh(); f.cdS = 60; f.cdMax = 60; f.name = f.pre ? SF.L(`${f.pre} ${f.def.name.en || f.def.name}`, `${f.pre} ${f.def.name.zh || f.def.name}`) : f.def.name; f.chain = 0; f.st = { gauge: 0 }; if (st !== 'dead' && st !== 'spawn' && st !== 'out') { f.set('free'); f.inv = Math.max(f.inv, 40); } this.emit('morph', { f, id, x: f.x, y: f.y, z: f.z }); }
     warp(f, x, y, z, quiet) { if (!quiet) this.emit('blink', { f, x0: f.x, y0: f.y, z0: f.z, x1: x, y1: y, z1: z }); f.x = f.px = x; f.y = f.py = y; f.z = f.pz = z; f.vx = f.vy = f.vz = 0; f.ground = false; f.gs = null; f.zip = null; f.ter = 0; this.ter.push(f, f.r, f.h); f.px = f.x; f.pz = f.z; }
     loose(v) { if (v.grab) { v.grab.held = null; v.grab.set('free'); v.grab = null; } v.held = null; v.zip = null; v.ledge = null; v.padT = 0; }
     credit(v, by) { v.lastHitBy = by; v.lastHitT = 330; }
@@ -678,7 +688,8 @@
     tickProps() {
       for (const p of this.props) {
         p.age++; const f = p.owner;
-        if (p.fall) { const g = this.ter.ground(p.x, p.z, p.y + 0.5, 0, 0); p.vy = Math.max(p.vy - G, -0.3); p.y += p.vy; if (p.y <= g) { p.y = g; p.vy = 0; p.on = 1; const s = this.ter.gs; if (s) SF.ride(p, s, 0.5); } if (p.y < -9) p.gone = 1; }
+        if (p.kind === 'sbomb') this.sticky(p);
+        if (p.fall && !p.to) { const g = this.ter.ground(p.x, p.z, p.y + 0.5, 0, 0); p.vy = Math.max(p.vy - G, -0.3); p.y += p.vy; if (p.y <= g) { p.y = g; p.vy = 0; p.on = 1; const s = this.ter.gs; if (s) SF.ride(p, s, 0.5); } if (p.y < -9) p.gone = 1; }
         if (--p.life <= 0) p.gone = 1;
         if (p.kind === 'barrel') {
           if (p.fuse && --p.fuse <= 0) { p.gone = 1; this.blast(f, p.x, p.y + 0.7, p.z, 2.9, { dmg: 150, kb: 12.5, kbg: 9, ang: 44, lvl: 3, el: 'fire', quake: 1 }, { kind: 'barrel', big: 1 }); this.zone({ kind: 'fire', x: p.x, z: p.z, y: p.y, r: 2.5, life: 260, dmg: 13, owner: f }); }
@@ -691,6 +702,18 @@
       this.props = this.props.filter((p) => !p.gone);
       for (const s of this.ter.solids) if (s.tag === 'cwall' && s.on && this.t >= s.die) { s.on = false; s.deadAt = this.t; this.emit('wallend', { s }); }
       if (this.t % 240 === 0) this.ter.solids = this.ter.solids.filter((s) => s.tag !== 'cwall' || s.on || this.t - (s.deadAt || this.t) < 200);
+    }
+
+    // 黏性炸彈：主人倒下就失效，十五秒到了自己爆；黏在人身上會跟著走，閃避或翻滾甩得掉
+    stickTo(p, o) { p.to = o; p.a = SF.M.atan2(p.x - o.x, p.z - o.z) - o.dir; p.on = 0; p.vy = 0; this.emit('stick', { p, f: o, x: o.x, y: o.y + 0.9, z: o.z }); }
+    sticky(p) {
+      const f = p.owner; if (f.def.id !== 'skid' || !f.active()) { p.gone = 1; return; } if (p.life <= 2) { SF.boom(this, f); return; } if (p.lock > 0) p.lock--;
+      if (p.to) {
+        const o = p.to; if (!o.active() || o.state === 'dash' || o.state === 'roll' || o.peace > 0) { if (o.active()) this.emit('unstick', { p, f: o, x: p.x, y: p.y, z: p.z }); p.to = null; p.lock = 45; p.vy = 0.05; return; }
+        p.x = o.x + SF.M.sin(o.dir + p.a) * o.r * 0.9; p.z = o.z + SF.M.cos(o.dir + p.a) * o.r * 0.9; p.y = o.y + 0.55 * o.size; return;
+      }
+      if (p.on && p.lock <= 0 && p.age > p.arm) for (const o of this.fighters) if (o.team !== f.team && o.active() && !o.isInv() && !(o.peace > 0) && o.state !== 'dash' && U.hyp(o.x - p.x, o.z - p.z) < p.r + o.r * 0.7 && Math.abs(o.y - p.y) < 0.9) { this.stickTo(p, o); break; }
+      if (!p.to && p.on) this.dangers.push({ x: p.x, z: p.z, r: 1.6, t: 60, owner: f, soft: 1 });
     }
 
     /* ---------- 飛行道具 ---------- */
@@ -783,7 +806,7 @@ let slow = 1; for (const q of this.fighters) if (q.wslow > 0 && q.team === f.tea
           else if (z.kind === 'updraft') { if (z.age > 6 && f.state !== 'throw' && f.state !== 'ledge' && f.state !== 'down' && !(f.mvd && f.mvd.dive)) { if (f.ground) { if (!ally || f.vy < 0.01) { f.vy = 9 * T; f.ground = false; f.gs = null; if (f.state === 'free') f.jumps = Math.max(f.jumps, 1); if (!ally && z.age % 10 === 0) this.credit(f, z.owner); } } else if (f.y < z.y + 5) f.vy = Math.min(f.vy + G * 1.9, 0.15); if (ally) { f.airSk = 0; f.airAtk = f.state === 'move' ? f.airAtk : 0; } } }
           else if (ally || f.isInv() || f.peace > 0) continue;
           else if (z.kind === 'smoke') { f.ffT = 4; f.ffBy = z.owner; f.smokeT = this.t; f.slowT = Math.max(f.slowT, 4); }
-          else if (z.kind === 'tide' || z.kind === 'fire') { if (z.age % 20 === 0 && f.y < z.y + 1.2) { this.chip(f, z.dmg * z.owner.mods.dmg, z.owner); this.credit(f, z.owner); if (z.kind === 'fire') { f.burnT = 30; f.burnBy = z.owner; } else f.slowT = Math.max(f.slowT, 24); } }
+          else if (z.kind === 'tide' || z.kind === 'fire') { if (z.age % 20 === 0 && f.y < z.y + 1.2) { this.chip(f, z.dmg * z.owner.mods.dmg, z.owner); this.credit(f, z.owner); if (z.kind === 'fire') { f.burnT = 30; f.burnBy = z.owner; } else if ((f.drainT = 26), this.emit('drain', { f, by: z.owner, d: z.dmg * z.owner.mods.dmg, x: f.x, y: f.y, z: f.z }), true) f.slowT = Math.max(f.slowT, 24); } }
         }
         if (z.owner && (z.kind === 'fire' || z.kind === 'tide' || (z.kind === 'heal' && z.dmg))) this.dangers.push({ x: z.x, z: z.z, r: z.r, t: 30, owner: z.owner, soft: z.kind === 'heal' ? 1 : 0 });
       }

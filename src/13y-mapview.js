@@ -38,6 +38,9 @@
     dojo: env(0xffe8c4, 1.95, [-9, 16, 8], 0xe6ecff, 0x9a8a6a, 1.35, 0x3a5fa0, 0xf2b8a0, 0xf8d9c4, cl(0xd9a6a0, 0xf6d5c6, 0xffffff), { smash: 0xb28358 }),
     span: env(0xfff2d8, 2.0, [8, 17, 9], 0xd8f0ff, 0x8a9aa8, 1.4, 0x2f8fd8, 0xa6e0f6, 0xd0f0fa, cl(0x6fbfe6, 0xcdeffa, 0xffffff)),
     pit: env(0xffdca8, 2.15, [9, 16, 8], 0xffe8cc, 0xa8785a, 1.35, 0x4f9acb, 0xffd9a0, 0xffdfb0, cl(0xd99a5a, 0xf4cc8c, 0xfff0cc)),
+    twin: env(0xfff0d0, 2.0, [-9, 17, 9], 0xd6f4ff, 0x7f9aa0, 1.4, 0x2f8fc0, 0xb8ecec, 0xd4f4ee, cl(0x2f9ab8, 0x74ccd8, 0xecfffb, { s: 0.07, sp: 1, y: -7 }), { bush: [0x4fae7a, 0x3a8f68, 0x86d08a] }),
+    tea: env(0xffe0b0, 2.05, [9, 16, 8], 0xffeedd, 0xa88a6a, 1.38, 0x5a86c8, 0xffd8b0, 0xffe0c0, cl(0xd99a6a, 0xf6d0a0, 0xfff4e0), { bush: [0xe0702c, 0xc8502c, 0xf2a83a], smash: 0xb5753f }),
+    well: env(0xffe6d0, 1.95, [-8, 17, 8], 0xe8dcff, 0xa08090, 1.4, 0x5a4aa0, 0xf0b0c8, 0xf4ccd8, cl(0xc08ac0, 0xf0c0d8, 0xfff0f4), { smash: 0xe9e4f0 }),
     throne: env(0xffeccb, 1.85, [-9, 17, 8], 0xe8e0ff, 0xa88a9a, 1.35, 0x4a5fc0, 0xe0c0f0, 0xeedcf6, cl(0xb59adf, 0xe6d3f6, 0xffffff), { smash: 0xe9e4f0 }),
     garden: env(0xfff2cf, 1.95, [-9, 17, 9], 0xdcf4ff, 0x86a070, 1.4, 0x3f9ade, 0xb4e6ec, 0xd6f2ec, cl(0x74c4c8, 0xcdeee6, 0xffffff), { bush: [0x3f9a52, 0x2f7f4a, 0x62bf5e], smash: 0xb5753f }),
     carousel: env(0xffe0c8, 1.9, [8, 16, 9], 0xffd8f0, 0xa07aa8, 1.4, 0x5a4ab8, 0xffb0c8, 0xffd2d2, cl(0xd98ac0, 0xffc6d8, 0xfff0f0)),
@@ -182,6 +185,42 @@
       // 場外的石柱、棕櫚與遠處的巨門
       const palm = (d, x, y, z, s) => { d.push(x, y, z, x * 20, s); d.cyl(0, 0.1, 1.4, 0, 0.12, 0.2, 2.9, 0xa87a4c, { rot: [0, 0, -5], c2: 0x7a5638, seg: 7 }); for (let i = 0; i < 7; i++) { d.push(0.22, 2.85, 0, i * 51, 1, 24); d.box(0, 0, 0, 0.75, 0.36, 0.05, 1.5, i % 2 ? 0x6fae4a : 0x5a9a44, { r: 0.02, seg: 1 }); d.pop(); } d.pop(); };
       isles(this, [[-15, -3, -8, 2.8], [15, -4, -8, 2.8], [-16, -6, 6, 2.2], [16, -6, 6, 2.2]], 0xefd193, 0xc79858, 0x7a5570, (d, x, y, z, s) => { palm(d, x, y, z, s * 0.42); palm(d, x + 1, y, z + 0.8, s * 0.3); }); this.isle(g, 0, -4, -19, 6, 0xefd193, 0xc79858, 0x7a5570, 9); for (const k of K) { bx(g, k * 3.4, 0.4, -19, 2.0, 8.4, 2.0, 0xdcb27a, { c2: 0xa87a4c }); bx(g, k * 3.4, 2, -17.95, 0.5, 2.2, 0.1, 0xd1452c); } bx(g, 0, 4.9, -19, 9.6, 1.2, 2.3, 0xe6c08c, { c2: 0xb3854f }); sp(g, 0, 6.2, -19, 1.1, 1.1, 0.4, 0xffcf5a, { glow: 0.3, seg: 14 }); clouds(this, CL, 0xfff0d4);
+    },
+    twin(g) {
+      for (const k of K) { under(g, k * 9.2, -2.2, 0, 3.3, 5, 0x9a8f86, 0x5a6a78, 3 + k, 6.6); decal(g, k * 10.8, 0, 0, 1.5, 0x7a7068, k < 0 ? 0x8fd0e0 : 0xf0b080); }
+      for (const s of this.w.ter.solids) if (s.surf === 'cobble') trim(g, s, 0xe4dccc, 0.2);
+      under(g, 0, -1.6, 0, 1.9, 4, 0x8a7a68, 0x5a6a78, 5); g.tor(0, 0, 0.48, 0, 2.12, 0.07, 0xe4dccc, { rot: [90, 0, 0] }); for (let i = 0; i < 6; i++) g.cyl(0, Math.cos(i * 1.047) * 1.35, 0.515, Math.sin(i * 1.047) * 1.35, 0.3, 0.32, 0.03, 0xcfc6b8, { seg: 9 });
+      // 兩座木橋：橋墩、紅色低欄（只到腳踝，不擋人也不擋視線）與燈籠
+      for (const j of K) { for (const x of [-4.4, -1.5, 1.5, 4.4]) for (const q of K) { pole(g, x, -6, j * 4.6 + q * 1.3, 5.8, 0.16, 0x7a4a38, 0x4f3440); bx(g, x, 0.14, j * 4.6 + q * 1.42, 0.2, 0.28, 0.16, 0xc84a3a); } for (const q of K) bx(g, 0, 0.06, j * 4.6 + q * 1.44, 11.6, 0.1, 0.1, 0xc84a3a, { r: 0 }); }
+      for (const k of K) { LAN(g, k * 6.0, 0, -6.6, 0xffd98a, 1.9); LAN(g, k * 12.4, 0, 6.6, 0xffd98a, 1.9); }
+      // 荷葉、小船與對岸的水鎮
+      for (const [x, z, r] of [[-3.6, 1.4, 0.7], [3.4, -1.6, 0.8], [-2.6, -1.9, 0.5], [3.0, 2.1, 0.55], [0.6, 8.4, 0.8], [-3.2, 9.2, 0.6], [4.6, -8.6, 0.7]]) { g.cyl(0, x, -5.4, z, r, r, 0.08, 0x5fb46a, { seg: 14, c2: 0x3a8a5f }); if (r > 0.65) g.cone(0, x, -5.15, z, 0.26, 0.4, 0xff9ac0, { seg: 7 }); }
+      for (const [x, z, t] of [[-3.4, 11.4, 20], [4.8, 12.6, -14]]) { g.push(x, -5.3, z, t, 1); g.sph(0, 0, 0, 0, 1.7, 0.42, 0.62, 0x9a6444, { c2: 0x5d3b30, seg: 12 }); bx(g, 0, 0.6, 0, 1.3, 0.9, 0.9, 0xe8d8b8); bx(g, 0, 1.12, 0, 1.7, 0.14, 1.2, 0x4f6a80); g.pop(); }
+      g.push(0, -5.4, -15.5, 0, 1); for (let i = 0; i < 7; i++) { const x = -15 + i * 5, h = 5.2 + (i % 3) * 1.3, c = [0xf4ead8, 0xe8d0b0, 0xf0dcc8][i % 3]; bx(g, x, h / 2, 0, 4.2, h, 3, c, { c2: 0xb8a490 }); for (const a of K) { bx(g, x + a * 1.0, h * 0.62, 1.52, 0.9, 1.1, 0.06, 0xffe2a0, { glow: 0.6, r: 0 }); bx(g, x + a * 1.0, h * 0.28, 1.52, 0.9, 1.0, 0.06, 0x6b4434, { r: 0 }); } for (const q of K) { g.push(x, h + 0.4, q * 0.9, 0, 1, q * 30); bx(g, 0, 0, 0, 4.9, 0.2, 2.1, 0x55748a, { c2: 0x3a5268 }); g.pop(); } } g.pop();
+      isles(this, [[-19, -6, -4, 2.4], [19, -6, -5, 2.6], [-18, -6, 8, 2.2], [18, -6, 8, 2.2]], 0x7ccb72, 0x9a8f86, 0x5a6a78, (d, x, y, z, s) => this.tree(d, x, y, z, s * 0.46, 0x5fb668, 0x3a8a5f));
+    },
+    tea(g) {
+      under(g, 0, -1.8, 0, 12.4, 8, 0x8f5a34, 0x5a4058, 3, 8.2); trim(g, this.w.ter.solids[0], 0xe8d0a8, 0.2);
+      // 茶台：矮桌、坐墊、四角屋簷（中間留空，不擋視線）
+      for (const s of this.w.ter.solids) if (s.surf === 'tatami') { for (const k of K) { bx(g, k * 2.9, 0.86, 0, 0.12, 0.14, 4.7, 0x6b2f2a, { r: 0 }); bx(g, 0, 0.86, k * 2.3, 5.9, 0.14, 0.12, 0x6b2f2a, { r: 0 }); } }
+      for (const k of K) { bx(g, k * 2.5, 3.32, 0, 0.18, 0.18, 4.4, 0x6b2f2a); for (const j of K) { g.push(k * 2.5, 3.5, j * 1.9, 0, 1); g.cone(0, 0, 0.1, 0, 0.9, 0.4, 0x4f7a6a, { seg: 4, rot: [0, 45, 0], c2: 0x35574f }); g.pop(); } } bx(g, 0, 3.32, -1.9, 5.0, 0.18, 0.18, 0x6b2f2a);
+      decal(g, 0, 0.9, 0, 1.0, 0x8a3a34, 0xf4e8b8); for (let i = 0; i < 4; i++) { const a = i * 1.571 + 0.785; g.cyl(0, Math.cos(a) * 1.6, 0.93, Math.sin(a) * 1.3, 0.34, 0.36, 0.06, i % 2 ? 0xc84a3a : 0x3f8f8a, { seg: 12 }); }
+      // 石板路：兩條巷子
+      for (const j of K) for (let i = 0; i < 9; i++) g.cyl(0, -8 + i * 2, 0.012, j * 6.1 + (i % 2 ? 0.25 : -0.25), 0.62, 0.66, 0.03, 0xcbbfae, { seg: 8 }); for (const k of K) { bx(g, k * 12.75, 0.96, 0, 0.12, 0.1, 9.2, 0x6b472c, { r: 0 }); for (const j of K) LAN(g, k * 12.4, 0.9, j * 4.2, 0xffd98a, 1.6); LAN(g, k * 12.2, 0, k * 7.9, 0xffb070, 1.7); }
+      // 北側：茶館本體與大楓樹
+      g.push(0, -0.6, -14.2, 0, 1); bx(g, 0, 2.2, 0, 15, 5, 3, 0xf4e6cc, { c2: 0xc7a884 }); for (let i = 0; i < 9; i++) bx(g, -7 + i * 1.75, 2.2, 1.52, 0.16, 5, 0.1, 0x6b2f2a, { r: 0 }); for (let i = 0; i < 8; i++) bx(g, -6.12 + i * 1.75, i === 3 || i === 4 ? 1.5 : 2.6, 1.53, 1.4, i === 3 || i === 4 ? 3.4 : 1.7, 0.05, i === 3 || i === 4 ? 0x4a2a34 : 0xffe2a0, { r: 0, glow: i === 3 || i === 4 ? 0 : 0.6 }); for (const k of K) { g.push(0, 5.2, k * 1.0, 0, 1, k * 32); bx(g, 0, 0.3, 0, 17, 0.3, 3, 0x4f7a6a, { c2: 0x35574f }); g.pop(); } bx(g, 0, 6.3, 0, 16.2, 0.4, 0.5, 0x35574f); for (let i = 0; i < 4; i++) bx(g, -1.6 + i * 1.05, 3.6, 1.62, 0.96, 0.8, 0.04, 0xc84a3a, { r: 0 }); g.pop();
+      isles(this, [[-17, -3, -9, 3.2], [17, -4, -9, 3.2], [-18, -6, 6, 2.4], [18, -6, 7, 2.4], [0, -9, 15, 2.6]], 0xd9883c, 0x8f5a34, 0x5a4058, (d, x, y, z, s) => { this.tree(d, x, y, z, s * 0.52, 0xe8622c, 0xb03a2a); this.tree(d, x + s * 0.5, y, z + 0.7, s * 0.34, 0xf6b040, 0xc8702c); }); clouds(this, CL, 0xfff0dc);
+    },
+    well(g) {
+      under(g, 0, -2.2, -0.4, 10.8, 7, 0xc79858, 0x7a5570, 3, 8.4); for (const s of this.w.ter.solids) if (s.surf === 'sandstone') trim(g, s, s.y1 > 1.5 ? 0xb0503f : 0xc27a42, 0.16);
+      // 池底：蓮花與淺水（只是花紋，走起來跟地面一樣）
+      for (const [x, z, r] of [[-1.9, 2.6, 1.0], [2.0, 2.4, 0.9], [-2.1, -2.3, 0.9], [2.1, -2.6, 1.0]]) { g.cyl(0, x, 0.012, z, r, r, 0.02, 0x7fd0d8, { seg: 22 }); g.cyl(0, x + 0.25, 0.03, z - 0.2, 0.36, 0.36, 0.02, 0x5fb46a, { seg: 12 }); for (let i = 0; i < 6; i++) sp(g, x - 0.2 + Math.cos(i * 1.047) * 0.17, 0.05, z + 0.2 + Math.sin(i * 1.047) * 0.17, 0.12, 0.05, 0.08, 0xff9ac8, { seg: 6 }); }
+      // 階壁上的三角壁龕
+      for (const [z, y, n, w0] of [[-3.82, 0.5, 9, 1.0], [-6.42, 1.5, 11, 1.0]]) for (let i = 0; i < n; i++) { g.push((i - (n - 1) / 2) * 1.15, y, z + 0.03, 0, 1); g.tri(0, 0, 0, 0, [[-0.34, -0.36, 0, 0.34, -0.36, 0, 0, 0.32, 0]], i % 2 ? 0x8a4a5a : 0xe0b04c); g.pop(); void w0; }
+      for (const k of K) { LAN(g, k * 8.6, 2.0, -8.5, 0xffc0d8, 1.6); LAN(g, k * 11.0, 1.0, 8.2, 0xffc0d8, 1.6); decal(g, k * 9.8, 1.0, 6.4, 0.9, k < 0 ? 0x3f8fb0 : 0xc8603a, 0xf4dcc0); }
+      // 北側：拱廊與圓頂
+      g.push(0, 0, -13.6, 0, 1); bx(g, 0, 3.0, 0, 20, 6, 2.4, 0xe6bd86, { c2: 0xa8746a }); for (let i = 0; i < 9; i++) { const x = -8.8 + i * 2.2; bx(g, x, 2.6, 1.22, 1.3, 3.4, 0.06, 0x5a3a5a, { r: 0 }); g.cyl(0, x, 4.3, 1.22, 0.65, 0.65, 0.06, 0x5a3a5a, { rot: [90, 0, 0], seg: 14 }); bx(g, x + 1.1, 3.0, 1.26, 0.24, 6, 0.12, 0xf4d8a8, { r: 0 }); } bx(g, 0, 6.1, 0, 20.6, 0.4, 2.9, 0xb0503f); for (const [x, s] of [[-7, 0.8], [0, 1.3], [7, 0.8]]) { g.lathe(0, x, 6.2, 0, [[1.7 * s, 0], [1.9 * s, 0.8 * s], [1.5 * s, 1.8 * s], [0.5 * s, 2.6 * s], [0.08, 3.3 * s]], 0xf0dcf0, { c2: 0xb08ac0, seg: 16 }); sp(g, x, 6.3 + 3.4 * s, 0, 0.16, 0.2, 0.16, 0xffcf33); } g.pop();
+      isles(this, [[-18, -4, -7, 2.8], [18, -5, -7, 2.8], [-18, -7, 7, 2.4], [18, -7, 7, 2.4], [0, -9, 16, 2.4]], 0xb8c87a, 0xc79858, 0x7a5570, (d, x, y, z, s) => { this.tree(d, x, y, z, s * 0.44, 0xe88ab8, 0xa8508a); }); clouds(this, CL, 0xffe8f0);
     },
     throne(g) {
       under(g, 0, -1.8, 0, 12.4, 8, 0xb0a0cc, 0x6a5a94, 3, 9.8); const S = this.w.ter.solids; trim(g, S[0], 0xe0b04c, 0.2); trim(g, S[1], 0xe0b04c, 0.2); g.tor(0, 0, 2.19, -1.6, 2.6, 0.1, 0xfff0b0, { rot: [90, 0, 0], glow: 0.4 });

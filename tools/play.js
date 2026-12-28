@@ -1,7 +1,7 @@
 // 模擬一場對戰並擷取畫面。node play.js stage=meadow ids=ajin,hu,... mode=ffa skip=300 n=12 every=10 on=hit3 w=1280 h=720 out=/tmp/p
 const E = require('./env'); const SF = require('./load')(15); SF.FONT = 'sans-serif'; const V = SF.V, T = THREE; const a = Object.fromEntries(process.argv.slice(2).map((x) => x.split('=')));
 const W = +(a.w || 1280), H = +(a.h || 720), r = E.renderer(W, H); r.outputColorSpace = T.LinearSRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.info.autoReset = false;
-const ids = (a.ids || 'ajin,dengma,hu,qianzhe').split(','), mode = a.mode || 'ffa', w = new SF.World({ stage: a.stage || 'meadow', mode, seed: +(a.seed || 3), players: ids.map((id, i) => ({ id, team: mode === 'zone' ? i % 2 : i, human: i === 0, ai: { lv: 2 } })) });
+const ids = (a.ids || 'ajin,dengma,hu,qianzhe').split(','), mode = a.mode || 'ffa', w = new SF.World({ stage: a.stage || 'meadow', mode, seed: +(a.seed || 3), players: ids.map((id, i) => ({ id, team: SF.mode(mode).teams ? i % 2 : i, human: i === 0, ai: { lv: 2 } })) });
 SF.attachAI(w); const h = w.fighters[0]; h.brain = new SF.AI(w, h, 2); const v = new V.View(r, w, { quality: +(a.q || 2) }); v.resize(W, H); if (a.q !== '0') { v.post = new V.Post(r); v.post.size(W, H, 4); } if (a.ult) h.ult = 100;
 let acc = 0, fr = 0, shots = 0, armed = !a.on, left = +(a.n || 6), every = +(a.every || 1), cnt = 0; const out = a.out || '/tmp/p', imgs = [];
 const step = () => { const inp = w.fighters.map((f) => (f.brain ? f.brain.think() : null)); if (a.force && h.state === 'free' && h.ground && w.t % 90 === 0) { inp[0] = Object.assign(inp[0] || { mx: 0, mz: 0 }, { [a.force]: 1 }); h.cdS = 0; h.ult = 100; } w.step(inp); };

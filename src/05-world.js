@@ -76,7 +76,7 @@
   // 打躺著的人的命中率：普攻、普攻最後一下（爬上邊緣的反擊也算）、技能與必殺；safe 是剛倒地打不到的格數。倒地後站起反擊一定打得到還躺著的人（applyHit 的 first）
   const LIE = (SF.LIE = { basic: 0.35, last: 0.5, skill: 1, safe: 14 });
   // 翻滾站起：幾格翻完、起步是跑步速度的幾倍；CLIMB 是爬上邊緣要幾格
-  const ROLL = (SF.ROLL = { n: 22, k: 1.7 }), CLIMB = (SF.CLIMB = 13);
+  const ROLL = (SF.ROLL = { n: 22, k: 1.7 }), CLIMB = (SF.CLIMB = 13), AIR = 0.32, STP = 0.45; // AIR：在空中腳下差這麼多以內的檯面算踩得到；STP：走路跨得上去的高度
 
   // 大招的局部暫停：半徑（公尺）、停多久、同一個人多久內不會再被停一次（每秒 60 格）
   const HALT = (SF.HALT = { r: 6, n: 18, cd: 240 });
@@ -348,16 +348,25 @@
       const i = f.inp, away = i.mx * l.nx + i.mz * l.nz;
       if (f.sf < 8) return;
       if (f.buf.jump || f.buf.atk || f.buf.dash || away < -0.35 || f.sf > 170) {
-        const atk = f.buf.atk; for (const k of ['jump', 'dash', 'atk']) this.take(f, k); f.set('climb'); f.cl = { l, atk: atk > 0 }; f.ledge = null; f.ledgeN++;
+        const atk = f.buf.atk; for (const k of ['jump', 'dash', 'atk']) this.take(f, k); f.set('climb'); f.cl = Object.assign({ l, atk: atk > 0 }, this.perch(l, f)); f.ledge = null; f.ledgeN++;
         this.emit('climb', { f, x: l.x, y: l.y, z: l.z });
       } else if (away > 0.8 && f.sf > 16) { f.set('free'); f.ledge = null; f.ledgeN += 2; }
+    }
+    // 爬上去要站在哪裡：緊貼邊緣若有箱子、欄杆或另一層檯面，就站到上面、往旁邊讓一點，或從欄杆上面翻過去，不能爬進它裡面
+    perch(l, f) {
+      const ter = this.ter, y = l.y + 0.02, at = (q, k) => [l.x - l.nx * q - l.nz * k, l.z - l.nz * q + l.nx * k], ok = (q, k) => { const [x, z] = at(q, k); return !ter.within(x, y, z, f.h) && ter.ground(x, z, y, 0) > l.y - 0.7; };
+      if (ok(0.55, 0)) return { q: 0.55, k: 0, up: 0, hop: 0 };
+      { const [x, z] = at(0.55, 0), b = ter.within(x, y, z, f.h); if (b && b.walk && !b.hot && b.topAt(x, z) - l.y < 1.6 && !ter.within(x, b.topAt(x, z) + 0.02, z, f.h, 0)) return { q: 0.55, k: 0, up: b.topAt(x, z) - l.y, hop: 0 }; }
+      for (const k of [0.4, -0.4, 0.8, -0.8, 1.2, -1.2]) if (ok(0.55, k)) return { q: 0.55, k, up: 0, hop: 0 };
+      for (const q of [0.85, 1.2, 1.6, 2.1]) if (ok(q, 0)) return { q, k: 0, up: 0, hop: 0.9 };
+      return { q: 0.55, k: 0, up: 0, hop: 0 };
     }
     // 爬上邊緣：先把身體撐上來，再跨進去；中途按攻擊也會接反擊
     sClimb(f) {
       const c = f.cl, l = c.l; if (!l.s.on) { f.set('free'); f.cl = null; return; }
       l.x += l.s.vx; l.z += l.s.vz; l.y = l.s.topAt(l.x, l.z); if (f.buf.atk) c.atk = this.take(f, 'atk');
-      const u = f.sf / CLIMB, up = U.smooth(U.sat(u / 0.66)), q = U.lerp(f.r + 0.05, -0.55, U.smooth(U.sat((u - 0.4) / 0.6)));
-      f.x = l.x + l.nx * q; f.z = l.z + l.nz * q; f.y = U.lerp(l.y - 1.25 * f.size, l.y + 0.02, up); f.vx = f.vy = f.vz = 0; f.dir = SF.M.atan2(-l.nx, -l.nz);
+      const u = f.sf / CLIMB, up = U.smooth(U.sat(u / 0.66)), q = U.lerp(f.r + 0.05, -c.q, U.smooth(U.sat((u - 0.4) / 0.6)));
+      const k = c.k * up; f.x = l.x + l.nx * q - l.nz * k; f.z = l.z + l.nz * q + l.nx * k; f.y = U.lerp(l.y - 1.25 * f.size, l.y + c.up + 0.02, up) + (c.hop ? c.hop * U.smooth(U.sat(u / 0.4)) * (1 - U.sat((u - 0.8) / 0.2)) : 0); f.vx = f.vy = f.vz = 0; f.dir = SF.M.atan2(-l.nx, -l.nz);
       if (f.sf < CLIMB) return;
       f.set('free'); f.cl = null; f.ground = true; f.gs = l.s; f.inv = Math.max(f.inv, 6); if (c.atk && !f.peace) { this.start(f, 'gu'); f.lg = 1; f.lie = LIE.last; }
     }
@@ -367,6 +376,8 @@
       if (f.sf >= f.stunT) { this.emit('pop', { x: f.x, y: f.y + 0.8, z: f.z, r: 1 }); f.set('free'); f.jumps = 1; f.inv = 10; }
     }
     sHeld(f) { if (!f.held || f.held.grab !== f || f.held.state !== 'throw') { f.held = null; f.set('launch'); f.stunT = 14; } }
+    // 被抓著的人如果會被塞進牆裡，就貼回抓他的人身上
+    near(o, f) { if (this.ter.within(o.x, o.y, o.z, o.h, AIR)) { o.x = f.x; o.z = f.z; if (this.ter.within(o.x, o.y, o.z, o.h, AIR)) o.y = f.y; } }
     seize(f, o, kind) {
       f.set('throw'); f.throwK = kind; f.grab = o; o.set('held'); o.held = f; o.vx = o.vy = o.vz = 0; f.exposeT = o.exposeT = 60;
       f.hitstop = o.hitstop = 8; this.emit('grab', { f, o, x: o.x, y: o.y + 0.8, z: o.z });
@@ -380,14 +391,14 @@
         f.vx *= 0.9; f.vz *= 0.9;
         const k = Math.min(1, s / 15), a = k * Math.PI; f.dirT = 0;
         const fx = SF.M.sin(f.dir), fz = SF.M.cos(f.dir);
-        o.x = f.x + fx * SF.M.cos(a) * 1.0; o.z = f.z + fz * SF.M.cos(a) * 1.0; o.y = f.y + 0.4 + SF.M.sin(a) * 1.5;
+        o.x = f.x + fx * SF.M.cos(a) * 1.0; o.z = f.z + fz * SF.M.cos(a) * 1.0; o.y = f.y + 0.4 + SF.M.sin(a) * 1.5; this.near(o, f);
         if (s >= 16) { const d = U.hyp(i.mx, i.mz) > 0.4 && f.human ? SF.M.atan2(i.mx, i.mz) : f.dir + Math.PI; rel({ dmg: 122, kb: 12.5, kbg: 10, ang: 34, lvl: 3, el: 'blunt' }, d); f.set('free'); f.landLag = 14; f.vy = 4 * T; }
       } else {
         const fx = SF.M.sin(f.dir), fz = SF.M.cos(f.dir);
         if (s === 12) { f.vy = 17.5 * T; f.ground = false; this.emit('jump', { f, x: f.x, y: f.y, z: f.z, big: 1 }); }
         f.vx = i.mx * 3.2 * T; f.vz = i.mz * 3.2 * T;
         if (s >= 40) f.vy = -30 * T;
-        o.x = f.x + fx * 0.35; o.z = f.z + fz * 0.35; o.y = f.y + (s < 12 ? 0.5 : 0.9); o.dir = f.dir;
+        o.x = f.x + fx * 0.35; o.z = f.z + fz * 0.35; o.y = f.y + (s < 12 ? 0.5 : 0.9); o.dir = f.dir; this.near(o, f);
         if (s > 41 && f.ground) {
           rel({ dmg: 315, kb: 12, kbg: 9, ang: 62, lvl: 4, el: 'thorn' }, f.dir);
           this.blast(f, f.x, f.y + 0.3, f.z, 3.3, { dmg: 105, kb: 11, kbg: 7, ang: 52, lvl: 3, el: 'thorn', quake: 2 }, { kind: 'quake', big: 1 }, new Set([o])); f.set('free'); f.landLag = 16;
@@ -420,7 +431,13 @@
 
     /* ---------- 物理 ---------- */
     // 擊中停頓時人不動，但腳下的平台還在動：跟著平台走，不然升上來的鍛台會穿過身體，人就掉到下面
-    carry(f) { const s = f.gs; if (!f.ground || !s || !s.on || !(s.vx || s.vy || s.vz || s.om) || f.state === 'dead') return; SF.ride(f, s, 0); if (s.inside(f.x, f.z, 0.1)) f.y = s.topAt(f.x, f.z); }
+    carry(f) { if (!f.ground && f.state !== 'ledge' && f.state !== 'climb') { const q = this.ter.within(f.x, f.y, f.z, f.h, AIR); if (q && q.vy > 0) f.y = q.topAt(f.x, f.z); return; } const s = f.gs; if (!f.ground || !s || !s.on || !(s.vx || s.vy || s.vz || s.om) || f.state === 'dead') return; SF.ride(f, s, 0); if (s.inside(f.x, f.z, 0.1)) f.y = s.topAt(f.x, f.z); }
+    // 被抓著轉、被交換位置或平台移動時，可能一放開人就在牆裡：矮的站上去，不然找最近的空位
+    unstick(f, st) {
+      const ter = this.ter, s = ter.within(f.x, f.y, f.z, f.h, st); if (!s) return; const t = s.topAt(f.x, f.z), up = s.walk && !s.hot && !ter.within(f.x, t + 0.02, f.z, f.h, 0); if (up && t - f.y < 1.2) { f.y = t; return; }
+      for (let d = 0.25; d < 3.6; d += 0.25) { let b = null, bs = 1e9; for (let i = 0; i < 16; i++) { const a = (i * Math.PI) / 8, x = f.x + SF.M.cos(a) * d, z = f.z + SF.M.sin(a) * d; if (ter.within(x, f.y, z, f.h, st) || ter.ground(x, z, f.y, 0, STP) < -20) continue; const q = U.hyp(x, z); if (q < bs) { bs = q; b = [x, z]; } } if (b) { f.x = b[0]; f.z = b[1]; return; } }
+      if (up) f.y = t;
+    }
     physics(f) {
       const ter = this.ter, m = f.mvd;
       if (f.zip) {
@@ -432,8 +449,14 @@
         if (--g.t <= 0 || f.state === 'ledge') f.gv = null;
       }
       if (f.ground && f.gs) { if (!f.gs.on) f.ground = false; else { SF.ride(f, f.gs, 1); if (f.gs.om) f.dir = U.wrap(f.dir + f.gs.om); } }
-      f.x += f.vx + f.pushx * T; f.z += f.vz + f.pushz * T;
-      const h = ter.push(f, f.r, f.h);
+      // 一格走很遠時分成幾小段，每一段都推出牆外；推完身體中心還在牆裡，就退回上一個好的位置。
+      // 腳步能跨上去的高度，在空中要跟下面「落地」用的一樣（AIR），不然差一點點的檯面會既不擋人也不接人，人就穿下去了
+      const st = f.ground ? undefined : AIR; if (!f.zip && ter.within(f.x, f.y, f.z, f.h, st)) this.unstick(f, st);
+      const tx = f.vx + f.pushx * T, tz = f.vz + f.pushz * T, cut = Math.max(1, Math.ceil(Math.max(Math.abs(tx), Math.abs(tz)) / 0.28)); let h = null;
+      for (let i = 0; i < cut; i++) {
+        const x0 = f.x, z0 = f.z; f.x += tx / cut; f.z += tz / cut; h = ter.push(f, f.r, f.h, st) || h;
+        if (!f.zip && ter.within(f.x, f.y, f.z, f.h, st)) { f.x = x0; f.z = z0; f.vx *= 0.3; f.vz *= 0.3; break; }
+      }
       if (h && f.state === 'launch') this.wall(f, h);
       if (f.ground) {
         const g = ter.ground(f.x, f.z, f.y, 0.1);
@@ -446,8 +469,10 @@
         if (this.rules.grav && !(m && m.dive) && f.state !== 'throw') g *= this.rules.grav;
         if (f.state === 'throw' && f.throwK === 'slam' && f.sf > 26 && f.sf < 40) g *= 0.2;
         f.vy = Math.max(f.vy - g, -0.62); const oy = f.y; f.y += f.vy;
+        if (f.vy > 0 && !f.zip) { const c = ter.ceil(f.x, f.z, oy + f.h, f.y + f.h); if (c < Infinity) { f.y = c - f.h; f.vy = 0; } }
+        else if (f.vy < 0) { const c = ter.cap(f, oy, f.y); if (c) { f.y = c.y; f.vy = -0.02; f.vx = c.nx * 0.1; f.vz = c.nz * 0.1; } }
         if (f.vy <= 0) {
-          const gy = ter.ground(f.x, f.z, oy, 0.1, 0.32);
+          const gy = ter.ground(f.x, f.z, oy, 0.1, AIR);
           if (f.y <= gy) { f.y = gy; this.land(f, ter.gs); }
           else if (f.y < (this.stage.hang || 2) && f.state !== 'throw' && f.state !== 'trap' && f.state !== 'dash' && f.ledgeN < 4 && !(f.zip && f.zip.ride) && (f.state !== 'launch' || f.sf > 22)) {
             const l = ter.ledge(f);
@@ -517,7 +542,8 @@
         }
         if (d >= R || a.state === 'dash' || b.state === 'dash' || a.state === 'roll' || b.state === 'roll' || (a.mvd && a.mvd.ghost) || (b.mvd && b.mvd.ghost)) continue;
         const k = ((R - d) * 0.4) / (d || 1), nx = d ? dx * k : 0.05, nz = d ? dz * k : 0.05, wa = b.weight / (a.weight + b.weight);
-        a.x -= nx * wa * 1.2; a.z -= nz * wa * 1.2; b.x += nx * (1 - wa) * 1.2; b.z += nz * (1 - wa) * 1.2;
+        const A = [a.x, a.z, b.x, b.z]; a.x -= nx * wa * 1.2; a.z -= nz * wa * 1.2; b.x += nx * (1 - wa) * 1.2; b.z += nz * (1 - wa) * 1.2; // 不能把別人擠進牆裡
+        if (this.ter.within(a.x, a.y, a.z, a.h)) { a.x = A[0]; a.z = A[1]; } if (this.ter.within(b.x, b.y, b.z, b.h)) { b.x = A[2]; b.z = A[3]; }
       }
     }
 
@@ -675,7 +701,7 @@
     }
     /* ---------- 技能共用 ---------- */
     morph(f, id) { this.loose(f); for (const o of this.fighters) if (o.by === f) o.by = null; f.def = SF.fighter(id); f.rapidT = 0; const st = f.state; f.refresh(); f.cdS = 60; f.cdMax = 60; f.name = f.pre ? SF.L(`${f.pre} ${f.def.name.en || f.def.name}`, `${f.pre} ${f.def.name.zh || f.def.name}`) : f.def.name; f.chain = 0; f.st = { gauge: 0 }; if (st !== 'dead' && st !== 'spawn' && st !== 'out') { f.set('free'); f.inv = Math.max(f.inv, 40); } this.emit('morph', { f, id, x: f.x, y: f.y, z: f.z }); }
-    warp(f, x, y, z, quiet) { if (!quiet) this.emit('blink', { f, x0: f.x, y0: f.y, z0: f.z, x1: x, y1: y, z1: z }); f.x = f.px = x; f.y = f.py = y; f.z = f.pz = z; f.vx = f.vy = f.vz = 0; f.ground = false; f.gs = null; f.zip = null; f.ter = 0; this.ter.push(f, f.r, f.h); f.px = f.x; f.pz = f.z; }
+    warp(f, x, y, z, quiet) { if (!quiet) this.emit('blink', { f, x0: f.x, y0: f.y, z0: f.z, x1: x, y1: y, z1: z }); f.x = f.px = x; f.y = f.py = y; f.z = f.pz = z; f.vx = f.vy = f.vz = 0; f.ground = false; f.gs = null; f.zip = null; f.ter = 0; this.ter.push(f, f.r, f.h); this.unstick(f, AIR); f.px = f.x; f.pz = f.z; }
     loose(v) { if (v.grab) { v.grab.held = null; v.grab.set('free'); v.grab = null; } v.held = null; v.zip = null; v.ledge = null; v.padT = 0; }
     credit(v, by) { v.lastHitBy = by; v.lastHitT = 330; }
     cloak(f, t, first) { f.cloakT = t; f.exposeT = 0; if (first) f.first = 9999; this.emit('cloak', { f, x: f.x, y: f.y + 0.9, z: f.z }); }
@@ -756,7 +782,7 @@ let slow = 1; for (const q of this.fighters) if (q.wslow > 0 && q.team === f.tea
         if (p.puddle && p.age % p.trail === 0 && ter.ground(p.x, p.z, p.y + 0.5, 0) > -20) this.zone(Object.assign({ x: p.x, z: p.z, owner: f }, p.puddle));
         if (p.rehit && p.age % p.rehit === 0) p.hs.clear();
         // 引力球：把附近的敵人往球裡拉
-        if (p.pullR) { for (const o of this.foes(f)) { if (o.isInv() || o.peace > 0 || o.boss || Math.abs(o.y - p.y) > 2.4) continue; const dx = p.x - o.x, dz = p.z - o.z, d = U.hyp(dx, dz); if (d > p.pullR) continue; const k = (6.4 * (1 - d / (p.pullR + 1.2)) + 1.2) / o.weight * (o.armT > 0 ? 0.3 : 1); if (d > 0.35) { o.pushx += (dx / d) * k; o.pushz += (dz / d) * k; o.x += (dx / d) * k * T * 0.5; o.z += (dz / d) * k * T * 0.5; } if (p.age % 24 === 0 && d < 1.8) this.chip(o, 9, f); this.credit(o, f); } this.dangers.push({ x: p.x, z: p.z, r: p.pullR * 0.8, t: 30, owner: f }); }
+        if (p.pullR) { for (const o of this.foes(f)) { if (o.isInv() || o.peace > 0 || o.boss || Math.abs(o.y - p.y) > 2.4) continue; const dx = p.x - o.x, dz = p.z - o.z, d = U.hyp(dx, dz); if (d > p.pullR) continue; const k = (6.4 * (1 - d / (p.pullR + 1.2)) + 1.2) / o.weight * (o.armT > 0 ? 0.3 : 1); if (d > 0.35) { o.pushx += (dx / d) * k; o.pushz += (dz / d) * k; const ox = o.x, oz = o.z; o.x += (dx / d) * k * T * 0.5; o.z += (dz / d) * k * T * 0.5; if (this.ter.within(o.x, o.y, o.z, o.h)) { o.x = ox; o.z = oz; } } if (p.age % 24 === 0 && d < 1.8) this.chip(o, 9, f); this.credit(o, f); } this.dangers.push({ x: p.x, z: p.z, r: p.pullR * 0.8, t: 30, owner: f }); }
         if (p.hit && p.age > 1) for (const q of this.props) if (q.hitable && !q.gone && q.age > 14 && !p.hs.has(q) && U.hyp(p.x - q.x, p.z - q.z) < p.r + q.r && Math.abs(p.y - q.y - 0.6) < 1) { p.hs.add(q); this.hitProp(q, p.hit.dmg, f, 4); if (!p.pierce) { p.life = 0; this.endProj(p); break; } }
         if (p.gone || p.age < p.arm || !p.hit) continue;
         for (const o of this.foes(f)) {

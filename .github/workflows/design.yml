@@ -9,7 +9,7 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,3 +26,9 @@ jobs:
         run: node tools/speedtest.js
       - name: Floor and respawn test
         run: node tools/floortest.js - 3
+      - name: Wall corner test
+        run: node tools/cornertest.js
+      - name: Map check (overlaps, crossings, floating things, moving parts)
+        run: node tools/mapcheck.js
+      - name: Map check can still find planted mistakes
+        run: node tools/mapcheck.js --self

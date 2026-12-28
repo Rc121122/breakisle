@@ -67,7 +67,7 @@
     if (fr < 236) for (const o of w.foes(f)) if (!o.isInv() && !o.boss && !o.peace && Math.abs(o.y - f.y) < 2.6 && U.hyp(o.x - f.x, o.z - f.z) < 2.0 && !(o.swT > w.t)) { if (o.state === 'dash' && w.dodge(o)) continue; w.loose(o); o.set('swirl'); o.by = f; S.push({ o, t: 0, a: SF.M.atan2(o.x - f.x, o.z - f.z) }); w.credit(o, f); w.emit('trap', { f: o, wind: 1 }); }
     for (const q of S) {
       const o = q.o; if (o.state !== 'swirl' || o.by !== f) { q.x = 1; continue; } q.t++; q.a += 0.21;
-      o.x = f.x + SF.M.sin(q.a) * 1.35; o.z = f.z + SF.M.cos(q.a) * 1.35; o.y += (f.y + 0.7 + Math.min(1.9, q.t * 0.04) - o.y) * 0.2; o.dir += 0.3; o.vx = o.vz = o.vy = 0; o.ground = false;
+      o.x = f.x + SF.M.sin(q.a) * 1.35; o.z = f.z + SF.M.cos(q.a) * 1.35; o.y += (f.y + 0.7 + Math.min(1.9, q.t * 0.04) - o.y) * 0.2; o.dir += 0.3; o.vx = o.vz = o.vy = 0; o.ground = false; w.near(o, f);
       if (q.t % 12 === 0) { w.emit('chip', { f: o, d: 13, x: o.x, y: o.y + 1.2, z: o.z }); if (w.hurt(o, 13 * f.mods.dmg * o.mods.def, f, { el: 'wind', lvl: 1 })) { q.x = 1; continue; } }
       if (q.t > 74 || fr > 238) { q.x = 1; o.set('free'); o.swT = w.t + 70; w.applyHit(o, { dmg: 58, kb: 14, kbg: 9, ang: 46, lvl: 3, el: 'wind', ignoreInv: 1 }, f, f, f); }
     }

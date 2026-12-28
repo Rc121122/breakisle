@@ -67,21 +67,44 @@
     }
     top(x, z) { return this.ground(x, z, 50, 0, 0); }
     // 把圓柱身體推出牆外；回傳撞到的實體與法線
-    push(p, r, h) {
-      let hit = null;
-      for (const s of this.solids) {
-        if (!s.on || !s.wall || s.oneWay) continue;
-        if (s.y0 >= p.y + h) continue;
-        s.sdf(p.x, p.z, tmp);
-        if (tmp.d >= r) continue;
-        const t = s.topAt(p.x - tmp.nx * Math.max(tmp.d, 0), p.z - tmp.nz * Math.max(tmp.d, 0));
-        if (t <= p.y + STEP) continue;
-        if (tmp.d < -1.3) continue;
-        p.x += tmp.nx * (r - tmp.d); p.z += tmp.nz * (r - tmp.d);
-        hit = hit || { s, nx: 0, nz: 0 };
-        hit.s = s; hit.nx = tmp.nx; hit.nz = tmp.nz;
+    // 牆角有兩面以上的牆，推開一面可能又撞進另一面，所以要重複推到都不重疊為止（最多四輪）
+    push(p, r, h, step) {
+      let hit = null; const st = step === undefined ? STEP : step;
+      for (let k = 0; k < 4; k++) {
+        let moved = false;
+        for (const s of this.solids) {
+          if (!s.on || !s.wall || s.oneWay) continue;
+          if (s.y0 >= p.y + h) continue;
+          s.sdf(p.x, p.z, tmp);
+          if (tmp.d >= r - 1e-4) continue;
+          const t = s.topAt(p.x - tmp.nx * Math.max(tmp.d, 0), p.z - tmp.nz * Math.max(tmp.d, 0));
+          if (t <= p.y + st) continue;
+          if (tmp.d < -1.3) continue;
+          p.x += tmp.nx * (r - tmp.d); p.z += tmp.nz * (r - tmp.d); moved = true;
+          if (!k || !hit) { hit = hit || { s, nx: 0, nz: 0 }; hit.s = s; hit.nx = tmp.nx; hit.nz = tmp.nz; }
+        }
+        if (!moved) break;
       }
       return hit;
+    }
+    // 身體中心是不是在某個實心物裡面；回傳那個實心物
+    within(x, y, z, h, step) {
+      const st = step === undefined ? STEP : step;
+      for (const s of this.solids) if (s.on && s.wall && !s.oneWay && s.y0 < y + h * 0.6 && s.inside(x, z, -0.02) && s.topAt(x, z) > y + st) return s;
+      return null;
+    }
+    // 往上跳時頭頂到的底面
+    ceil(x, z, y0, y1) {
+      let c = Infinity; for (const s of this.solids) if (s.on && s.wall && !s.oneWay && s.y0 >= y0 - 0.02 && s.y0 < y1 && s.y0 < c && s.inside(x, z, 0)) c = s.y0;
+      return c;
+    }
+    // 掉在不能站的東西頂上（圍籬、列車）：往最近的一側滑下去；護欄一律滑回場內
+    cap(p, y0, y1) {
+      for (const s of this.solids) {
+        if (!s.on || s.walk || !s.wall || s.oneWay || !s.inside(p.x, p.z, 0.05)) continue; const t = s.topAt(p.x, p.z); if (t > y0 + 0.05 || t < y1) continue;
+        s.sdf(p.x, p.z, tmp); if (s.tag === 'rail' && tmp.nx * p.x + tmp.nz * p.z > 0) { tmp.nx = -tmp.nx; tmp.nz = -tmp.nz; } return { s, y: t, nx: tmp.nx, nz: tmp.nz };
+      }
+      return null;
     }
     // 射線式視線檢查（擋子彈、判斷掩體）
     blocked(x0, y0, z0, x1, y1, z1) {
@@ -105,6 +128,7 @@
         const ex = p.x - tmp.nx * (tmp.d + 0.05), ez = p.z - tmp.nz * (tmp.d + 0.05), t = s.topAt(ex, ez);
         if (p.y > t - 0.25 || p.y < t - 2.1) continue;
         if (this.ground(p.x + tmp.nx * 0.2, p.z + tmp.nz * 0.2, t, 0, 0.3) > t - 1.6) continue;
+        const nx = tmp.nx, nz = tmp.nz; if (this.within(ex + nx * (p.r + 0.05), t - 1.25, ez + nz * (p.r + 0.05), p.h, 0)) continue; tmp.nx = nx; tmp.nz = nz; // 掛著的位置被別的東西佔住
         return { s, x: ex, z: ez, nx: tmp.nx, nz: tmp.nz, y: t };
       }
       return null;

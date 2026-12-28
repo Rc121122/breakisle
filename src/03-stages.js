@@ -196,7 +196,7 @@
       set(st.L, -st.tilt); set(st.R, st.tilt);
       st.bL.yb = st.L.y1; st.bL.y1 = Math.max(0, st.L.y1); st.bR.yb = st.R.y1; st.bR.y1 = Math.max(0, st.R.y1);
       for (const m of st.mv) {
-        const a = m.ph + SF.M.sin(w.t * 0.006) * 0.62, x = SF.M.cos(a) * 8.1, z = SF.M.sin(a) * 7.0;
+        const k = m.ph < 2 ? 1 : -1, x = k * 5.85, z = k * (7.3 + 2.1 * SF.M.sin(w.t * 0.006)); // 沿著高台旁邊直直來回，不會切進高台、秤盤或斜坡
         m.vx = first ? 0 : x - m.x; m.vz = first ? 0 : z - m.z; m.x = x; m.z = z;
       }
       if (!first && w.t % 840 === 500 && Math.abs(st.tilt) > 0.5) {

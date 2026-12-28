@@ -26,7 +26,7 @@
     id: 'span', for: ['duel'], name: lo('Skyline Span', '天空長橋'), sub: lo('One long line', '一條直線'), color: 0x5aa8c8, nav: [16, 6],
     desc: lo('A long bridge with an arch in the middle. Push along it and you have room, push sideways and it is over.', '一座中間拱起的長橋。往前後推還有退路，往兩側推就直接出局。'),
     spawns: [[-9.6, 0], [9.6, 0], [-11.6, 1.4], [11.6, -1.4]], itemSpots: [[0, 0], [-7, 0], [7, 0]],
-    solids() { const L = [box(0, 0, 2.7, 2.7, 1.1, { surf: 'stone', ledge: true, y0: -0.9 })]; for (const k of K) L.push(cyl(k * 11.2, 0, 3.9, 0, { surf: 'stone', ledge: true, y0: -2 }), box(k * 7.2, 0, 1.6, 2.7, 0, { surf: 'stone', ledge: true, y0: -0.9 }), ramp(k * 4.2, 0, 2.7, 1.55, (-k * PI) / 2, 0, 1.1, { surf: 'path', y0: -0.9 }), post(k * 14.2, 0, 0.5, 0, 2.6, 'obelisk'), wall(k * 7.2, -2.85, 1.5, 0.22, 0, 1.0, 'parapet'), wall(k * 7.2, 2.85, 1.5, 0.22, 0, 1.0, 'parapet')); return L; },
+    solids() { const L = [box(0, 0, 2.7, 2.7, 1.1, { surf: 'stone', ledge: true, y0: -0.9 })]; for (const k of K) L.push(cyl(k * 11.2, 0, 3.9, 0, { surf: 'stone', ledge: true, y0: -2 }), box(k * 7.2, 0, 1.6, 2.7, 0, { surf: 'stone', ledge: true, y0: -0.9 }), ramp(k * 4.2, 0, 2.7, 1.55, (-k * PI) / 2, 0, 1.1, { surf: 'path', y0: -0.9 }), post(k * 14.2, 0, 0.5, 0, 2.6, 'obelisk'), wall(k * 7.2, -2.48, 1.5, 0.22, 0, 1.0, 'parapet'), wall(k * 7.2, 2.48, 1.5, 0.22, 0, 1.0, 'parapet')); return L; },
   });
   add({
     id: 'pit', for: ['duel'], name: lo('Sunken Ring', '沉沙鬥場'), sub: lo('High rim, safe pit', '外高內低'), color: 0xd9a05a, nav: [11, 10],
@@ -206,7 +206,7 @@
     desc: lo('The beam circles the cape and shows whoever it touches. Move behind the light, or hide in the shadow of a rock.', '燈塔的光繞著海岬轉，照到誰就讓誰現形。跟在光後面走，或躲進岩石的影子裡。'),
     spawns: ring(6, 9.8, 0.52), itemSpots: ring(5, 7.4, 0.2), BEAM: { om: 0.0095, w: 0.17, r: 13 },
     solids() {
-      const L = [cyl(0, 0, 12.8, 0, { surf: 'rock', ledge: true }), cyl(0, 0, 3.0, 0.4, { surf: 'stone', y0: -0.4 }), post(0, 0, 1.4, 0, 7.5, 'lighthouse')];
+      const L = [cyl(0, 0, 12.8, 0, { surf: 'rock', ledge: true }), cyl(0, 0, 3.0, 0.4, { surf: 'stone', y0: -0.4 }), post(0, 0, 1.4, 0.4, 7.1, 'lighthouse')];
       [[6.2, 0.2, 1.1], [5.6, 1.7, 1.0], [6.4, 3.3, 1.15], [5.6, 4.8, 1.0], [9.6, 1.0, 1.0], [9.8, 2.5, 0.9], [9.6, 4.1, 1.0], [9.8, 5.6, 0.9]].forEach(([r, a, s], i) => { const [x, z] = polar(r, a); L.push(rock(x, z, s, 0, 1.5, i % 3 === 2 ? 'buoy' : 'boulder', { rot: a })); });
       return L;
     },
@@ -314,7 +314,7 @@
       for (const k of K) {
         L.push(ramp(k * 4.0, 0, 1.3, 1.25, (-k * PI) / 2, 0, 0.9, { surf: 'plank' }), box(k * 11.0, 0, 1.8, 4.6, 0.9, { surf: 'plank', y0: -0.4 }), ramp(k * 8.1, k * 3.0, 1.2, 1.2, (k * PI) / 2, 0, 0.9, { surf: 'plank' }));
         for (const j of K) L.push(post(k * 2.5, j * 1.9, 0.28, 0.9, 2.5, 'beam'), wall(k * 5.4, j * 3.4, 1.5, 0.42, 0, 1.5, 'hedge'));
-        L.push(brk('planter', k * 1.9, k * 5.6, 1.1, 0.4, 0, 1.1, 150), crate(k * 8.6, k * -6.6, 0), rail(k * 8.2, 8.6, 3.4, 0.2, 0, 'fence'), rail(k * 12.8, 0, 0.2, 5.0, 0, 'fence'));
+        L.push(brk('planter', k * 1.9, k * 5.6, 1.1, 0.4, 0, 1.1, 150), crate(k * 8.6, k * -6.6, 0), rail(k * 8.2, 8.6, 3.4, 0.2, 0, 'fence'), rail(k * 12.6, 0, 0.2, 4.6, 0.9, 'fence'));
       }
       return L;
     },

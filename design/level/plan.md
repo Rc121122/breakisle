@@ -100,4 +100,6 @@
 - 比人高的東西如果在人的前面，擋住的上半部要變透明（`this.occ`）。
 - 坡道一律有淺色邊條和踏階線。
 - 每個出生點、道具、旗座、礦石和禮物落點都要走得到。
+- **`node tools/mapcheck.js 地圖` 一定要「合格」**：抓重疊、交錯、懸空、看不見的牆，會動的東西看完整個循環。刻意的設計要手動標記並寫理由，見 [`mapcheck.md`](mapcheck.md)。
+- `node tools/cornertest.js 地圖` 把人打進每個牆角，看會不會陷進牆裡或穿過地板。
 - `node tools/maptest.js 地圖` 看走不走得到、有沒有人卡住、哪裡沒人去；`node tools/floortest.js` 看復活會不會掉下去。

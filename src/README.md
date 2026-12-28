@@ -10,6 +10,8 @@
 - 2 對 2（`duo`）：規則在 `06-rules.js`，三張地圖 `twin`、`tea`、`well`。隊伍勝率分析用 `tools/teamstat.js 組合場數 每種增益場數 輸出.json`，結果整理在 `design/teams.md`。
 - 地形物件（`Solid`）的欄位要在建構時一次寫齊：引擎才會用快的方式查，戰鬥計算快約兩倍半。新增欄位時記得補進建構子。
 - 會動、會碎的地板與復活：`tools/floortest.js`（每張場景每個出生點都試，另抓穿過地板的情況）。
+- 場地檢查（2026-12-28 起，做完或改完地圖一定要過）：`tools/mapcheck.js`，說明在 `design/level/mapcheck.md`，刻意的設計標在 `tools/mapcheck.flags.js`，工具本身的測試是 `--self`。畫面檔裡的 `V.mark` 和 `{ nm: '名字' }` 是給它認東西用的，不影響遊戲。
+- 牆角：`tools/cornertest.js`（把人用各種力道打進每張地圖的每個牆角，抓陷進牆裡和穿過地板）。碰撞在 `src/02-physics.js` 的 `push` 和 `src/05-world.js` 的 `unstick`。
 - 電腦玩家：`tools/jitter.js`（量原地來回抖動、頂著牆走和發呆的時間，並指出是 `src/07-ai.js` 的哪一行決定的）。改電腦行為或加會動的地形之後要跑，跳針應該低於每分鐘 0.1 秒。
 - 記憶體（2026-12-27，v1.9.1）：手機記憶體不夠會把畫面資源收走。`node --expose-gc tools/memtest.js`（需要 `xvfb-run -a`）連打好幾場，每場結算的總量不能一直往上；`tools/soundmem.js` 量換歌時的聲音；`tools/losttest.js` 把資源收走再還回來，前後畫面要一樣。
 - 新的東西丟掉時要記得：燈光的陰影貼圖（`light.dispose()`）、自己開的貼圖和緩衝。貼圖一律用 `V.tex(寬, 高, 畫法)`，資源收走後才能重畫。畫面一律經過 `g.post`，螢幕那層沒有多重取樣。

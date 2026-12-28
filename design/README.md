@@ -23,10 +23,10 @@
 2. **對照規則**：看一次 [`rules.md`](rules.md) 和該檔的「不能動的地方」。
 3. **改程式**：照檔案裡「對應的程式」找到位置。
 4. **更新表格**：跑 `node tools/design.js`。
-5. **驗證**：跑下面的測試，把前後勝率貼進提案。
+5. **驗證**：跑下面的測試，把前後勝率貼進提案。動到地圖的話，[場地檢查](level/mapcheck.md) 要「合格」才算完成。
 6. **收尾**：把「待討論」的內容整理成一行「變更紀錄」，連同程式一起提交。
 
-每次提交時，GitHub 會自動跑 `node tools/design.js --check`。設計檔和程式對不上就會亮紅燈。
+每次提交時，GitHub 會自動跑 `node tools/design.js --check` 和場地檢查。設計檔和程式對不上，或地圖有沒修完的問題，就會亮紅燈。
 
 ### 三種角色怎麼分工
 
@@ -60,6 +60,8 @@ node tools/balance.js duel 8 2       # 決鬥：每組 8 場，電腦難度 2
 node tools/balance.js royale 48 2    # 其他模式：總共 48 場
 node tools/balance.js flag 24 2 keeps  # 指定場景
 node tools/combo.js 60               # 連段長度是否維持 3 到 5 下
+node tools/mapcheck.js [地圖]        # 場地檢查：重疊、交錯、懸空，最後要「合格」
+node tools/cornertest.js [地圖]      # 被打進牆角會不會穿過去
 ```
 
 `src/01` 到 `src/08` 是連線時兩支手機要算出相同結果的部分，只能用 `SF.M.sin` 這類固定算法和 `w.rng`，不能用 `Math.random`。改了這幾個檔案，兩邊都要更新到同一版才能連線。
@@ -119,5 +121,7 @@ node tools/combo.js 60               # 連段長度是否維持 3 到 5 下
 | [tea.md](level/tea.md) | 楓庭茶館 Maple Teahouse | 兩條巷，一座茶台 | 2 對 2 |
 | [well.md](level/well.md) | 蓮池階井 Lotus Stepwell | 外高內低 | 2 對 2 |
 <!-- /auto:list -->
+
+地圖做完或改完，照 [`level/mapcheck.md`](level/mapcheck.md) 跑場地檢查。
 
 新增角色或地圖時，複製 [`character/_template.md`](character/_template.md) 或 [`level/_template.md`](level/_template.md)。

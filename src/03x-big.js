@@ -109,7 +109,8 @@
     init(w) { w.st.rafts = w.ter.solids.filter((s) => s.tag === 'raft'); this.update(w, true); },
     update(w, first) {
       // 兩艘木筏在南側來回，靠岸時停一下
-      for (const m of w.st.rafts) { const T = (w.t + (m.k > 0 ? 0 : 600)) % 1200, h = T < 600 ? T : 1200 - T, u = U.smooth(U.sat((h - 90) / 420)), x = m.k * 0 + (-10.6 + 21.2 * u), z = m.k > 0 ? 6.9 : 10.2; m.vx = first ? 0 : x - m.x; m.vz = first ? 0 : z - m.z; m.x = x; m.z = z; }
+      for (const m of w.st.rafts) { const T = (w.t + (m.k > 0 ? 0 : 600)) % 1200, h = T < 600 ? T : 1200 - T, u = U.smooth(U.sat((h - 90) / 420)), x = m.k * 0 + (-10.6 + 21.2 * u), q = x / 10.6, z = (m.k > 0 ? 6.9 : 10.2) + (m.k > 0 ? 1.1 : 1.35) * (1 - q * q); // 中段往外繞，不擦到鯨魚的背也不互撞
+        m.vx = first ? 0 : x - m.x; m.vz = first ? 0 : z - m.z; m.x = x; m.z = z; }
       if (first) return; const T = w.t % 840;
       if (T === 560) w.emit('warn', { text: lo('The blowhole is rumbling', '噴水孔開始震動了'), kind: 'spout' });
       w.st.spout = T >= 560 && T < 660 ? (T - 560) / 100 : 0;

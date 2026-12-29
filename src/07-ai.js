@@ -216,7 +216,7 @@
           if (d > 3.5 && d < 5.5 && f.dashes > 1 && los && r() < 0.006 * (1 + p.skill)) b.dash = 1;
           if (d < 3.4 && d > 1.8 && !far && r() < 0.008) b.jump = 1;
         }
-        if (!f.ground && d < 1.9 && dy < 0.8 && f.vy < 0.03 && below && r() < 0.15) b.atk = 1;
+        if (!f.ground && w.rules.airMulti ? !f.airAtk && below && f.sf > 3 && dy > -1.9 - (f.def.gun ? 2.5 : 0) && dy < 1.5 && d < (f.def.gun ? 1.6 + Math.max(0, -dy) * 1.3 : f.def.range + 0.3) && r() < 0.1 + 0.2 * p.aim : !f.ground && d < 1.9 && dy < 0.8 && f.vy < 0.03 && below && r() < 0.15) b.atk = 1;
         if (!f.ground && f.y > t.y + 0.4 && !f.airSk && f.cdS <= 0 && !f.airAtk && below && r() < 0.03 * p.skill && ({ cobble: d < 2.6, flick: d < 6 && d > 2, inkwell: d < 6, skid: d < 2, moonpip: d > 3 && d < 6, hemly: d < 6 && d > 2, rumble: d < 4 && this.rushOk(t, 5), dewcap: hurtPal(w, f, 3) || d < 2.3 }[f.def.id])) { b.skl = 1; return this.out(...this.to(t.x, t.z), b); }
         if (far && d < 5 && d > 3 && los) { const m = this.safe(-((t.z - f.z) / d) * this.str, ((t.x - f.x) / d) * this.str); return this.out(m[0] * 0.8, m[1] * 0.8, b); }
         want = [t.x, t.z, far ? rg * 0.72 : rg * 0.7];

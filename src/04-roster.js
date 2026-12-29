@@ -151,7 +151,7 @@
     bio: L('Builds first, asks for the plans later.', '先蓋再說，圖紙之後再補。'),
     pro: L('Walls, lifts and a fast way across', '能擋人、能墊高，還能快速穿梭'), con: L('Slow swings, weak without his walls', '揮槌很慢，沒有牆就吃虧'),
     tip: L('Wall behind them, then hammer them into it', '先在對手背後立牆，再一槌敲上去'),
-    sk: [L('Quick wall', '速成牆'), L('Raises a wall ahead. Stand still to be lifted up instead.', '往前立起一道牆，站著不動就把自己頂高')], as: [L('Zipline', '滑索'), L('Fires a cable and rides it. Your team can jump on too.', '射出滑索立刻滑過去，隊友在兩端按跳也能搭')], ul: [L('Wrecking ball', '拆除大鐵球'), L('Swings a giant ball around for three seconds.', '甩動大鐵球三秒，掃開身邊所有人')],
+    sk: [L('Quick wall', '速成牆'), L('Raises a wall ahead. Stand still to be lifted up instead.', '往前立起一道牆，站著不動就把自己頂高')], as: [L('Zipline', '滑索'), L('Fires a cable and rides it. Your team can jump on too.', '射出滑索立刻滑過去，隊友在兩端按跳也能搭')], ul: [L('Wrecking ball', '拆除大鐵球'), L('Swings a giant ball for three seconds. The chain shoves foes out into it.', '甩動大鐵球三秒，靠太近的人會被鏈條推出去，再被鐵球掃到')],
     cdS: 270, cdA: 280,
     m: {
       a1: N(A(LT, 14, 2.25, 120, 54, 3, 8, 2), 3, 14, 1), a2: N(A(LT, 14, 2.25, 120, 56, 3, 8, 2), 3, -14, -1),
@@ -166,9 +166,16 @@
   SF.ball = (w, f, fr) => {
     const i = f.inp, sp = fr < 26 || fr > 200 ? 0 : 2.6 / 60; f.vx += (i.mx * sp - f.vx) * 0.12; f.vz += (i.mz * sp - f.vz) * 0.12; f.dir += fr > 20 && fr < 202 ? 0.155 : 0; if (fr < 26 || fr > 200) return;
     if (f.ground && w.ter.ground(f.x + f.vx * 8, f.z + f.vz * 8, f.y + 0.4, 0) < -20) f.vx = f.vz = 0;
-    if ((fr - 26) % 40 === 0) f.hs = new Set(); const x = f.x + SF.M.sin(f.dir) * 2.7, z = f.z + SF.M.cos(f.dir) * 2.7; f.st.ball = { x, y: f.y + 0.9, z };
+    if ((fr - 26) % 40 === 0) f.hs = new Set(); const BD = 2.7, x = f.x + SF.M.sin(f.dir) * 2.7, z = f.z + SF.M.cos(f.dir) * 2.7; f.st.ball = { x, y: f.y + 0.9, z };
     w.hitArea(f, x, f.y + 0.9, z, 1.05, { dmg: 92, kb: 13, kbg: 9, ang: 34, lvl: 3, el: 'blunt', far: 1 }, f.hs);
+    // 鏈條：掃到站在裡面的人，只有一點點傷害，但會把人往外推到鐵球繞行的那一圈，下一圈就會被球掃到
+    for (const o of w.foes(f)) {
+      const dx = o.x - f.x, dz = o.z - f.z, d = U.hyp(dx, dz); if (d > 2.05 || Math.abs(o.y - f.y) > 1.6 || f.hs.has(o) || o.isInv() || o.peace > 0 || w.t - (o.chT || -99) < 36) continue;
+      if (d > 0.6 && Math.abs(U.wrap(SF.M.atan2(dx, dz) - f.dir)) > SF.M.asin(Math.min(1, (o.r + 0.2) / d))) continue; o.chT = w.t;
+      if (w.applyHit(o, SF.CHAIN, f, f, f) !== 'hit' || (o.state !== 'hurt' && o.state !== 'launch')) continue; const nx = d > 0.05 ? dx / d : SF.M.sin(f.dir), nz = d > 0.05 ? dz / d : SF.M.cos(f.dir), k = Math.max(0.2, BD - 0.15 - d) / (o.state === 'hurt' ? 6.1 : 17); o.vx = nx * k; o.vz = nz * k;
+    }
   };
+  SF.CHAIN = { dmg: 9, kb: 2, kbg: 0, ang: 10, lvl: 1, el: 'blunt', stun: 30, far: 1, multi: 1 };
   // 立牆：有推搖桿就立在前面，站著不動就從腳下頂起來
   SF.wall = (w, f) => {
     const up = f.brain ? !!f.brain.lift : U.hyp(f.inp.mx, f.inp.mz) < 0.3, [x, z] = up ? [f.x, f.z] : fwd(f, 1.9), g = w.ter.ground(x, z, f.y + 0.6, 0); if (g < -20) { f.cdS *= 0.35; return; }
@@ -232,19 +239,28 @@
     bio: L('Left the moon for one weekend, and the tides have been late ever since.', '只是請了個週末假，潮水從此天天遲到。'),
     pro: L('Pulls crowds together for the whole team', '把敵人聚成一堆，讓全隊一起打'), con: L('Every attack is a slow full circle', '每一招都要繞一圈，出手慢'),
     tip: L('Roll the ball in, then jump in after it', '先滾出引力球，再跟著跳進去'),
-    sk: [L('Gravity ball', '引力球'), L('Rolls slowly and gathers every foe on its way.', '慢慢往前滾，把路上的敵人都吸在一起')], as: [L('Moon step', '月步'), L('Blinks ahead and floats. Your next jump is free.', '瞬間移動到前方並飄浮，還能再跳一次')], ul: [L('Upside down', '天翻地覆'), L('Turns the gravity of every foe in a random direction.', '讓每個敵人的重力轉向隨機的方向')],
+    sk: [L('Gravity ball', '引力球'), L('A slow ball with a strong pull that drags in every foe nearby.', '滾得很慢，吸力很強，把附近的敵人全拉過來')], as: [L('Moon step', '月步'), L('Blinks ahead and floats. Your next jump is free.', '瞬間移動到前方並飄浮，還能再跳一次')], ul: [L('Upside down', '天翻地覆'), L('Turns gravity in a wide circle. Foes inside fall that way, and landings and walls hurt.', '圓圈裡的重力轉向，敵人會往那邊掉，摔落和撞牆都會受傷')],
     cdS: 300, cdA: 230,
     m: {
       a1: N(A(LT + 1, 16, 2.45, 360, 46, 2.6, 8, 1, { el: 'moon' }), 2.5, 8, 1), a2: N(A(LT + 1, 16, 2.45, 360, 46, 2.6, 8, 1, { el: 'moon' }), 2.5, -8, -1),
       a3: F(A(HV, 22, 2.5, 360, 74, 13, 82, 3, { el: 'moon', up: 1 }), 32, 2, 0, 1, { jc: 1, shock: 18 }),
       aa: M(38, [A(LT, 16, 2.3, 360, 66, 11.5, -60, 3, { el: 'moon', lo: 1.8 })], { sw: [W(5, 2.3, -170, 10, 0, 0.5, { slow: 1 }), W(12, 2.3, 0, 190, 0, 0.5, { slow: 1 })], land: 13 }),
       gu: GU(2.6, 'moon'),
-      sk: M(38, [], { cancel: 30, root: 1, line: [16, 7.5, 1.6], ev: { 16(w, f) { const [x, z] = fwd(f, 1.2); w.shoot(f, { kind: 'grav', x, y: f.y + 1.0, z, sp: 4.2, r: 0.8, life: 120, pierce: 1, ground: 1, pullR: 3.9, onEnd(w, p) { w.blast(f, p.x, p.y, p.z, 2.4, { dmg: 72, kb: 9.5, kbg: 5, ang: 70, lvl: 3, el: 'moon' }, { kind: 'grav' }); } }); } } }),
+      sk: M(38, [], { cancel: 30, root: 1, line: [16, 4.8, 1.6], ev: { 16(w, f) { const [x, z] = fwd(f, 1.2); w.shoot(f, { kind: 'grav', x, y: f.y + 1.0, z, sp: 2.4, r: 0.8, life: 120, pierce: 1, ground: 1, pullR: 5.2, pull: 7.8, onEnd(w, p) { w.blast(f, p.x, p.y, p.z, 2.4, { dmg: 72, kb: 9.5, kbg: 5, ang: 70, lvl: 3, el: 'moon' }, { kind: 'grav' }); } }); } } }),
       as: M(26, [], { cancel: 16, float: 1, recover: 1, inv: [3, 9], ev: { 6(w, f) { let d = 4.6; if (w.ter.ground(f.x, f.z, f.y + 0.5, 0) < -20) d = 5.4; const k = w.ter.blocked(f.x, f.y + 0.9, f.z, f.x + SF.M.sin(f.dir) * d, f.y + 0.9, f.z + SF.M.cos(f.dir) * d); if (k) d = 1.6; const [x, z] = fwd(f, d); w.warp(f, x, f.y + 0.7, z); f.vy = 5 / 60; f.jumps = 1; f.airAtk = 0; } } }),
-      ul: M(58, [], { cancel: 52, inv: [0, 28], cue: 2, root: 1, tl: [{ k: 0, f0: 26, f1: 30, R: 7.5 }], ev: { 26(w, f) { SF.flip(w, f, 7.5, 130); } } }),
+      ul: M(58, [], { cancel: 52, inv: [0, 28], cue: 2, root: 1, tl: [{ k: 0, f0: 26, f1: 30, R: 7.5 }], ev: { 26(w, f) { SF.flip(w, f, 7.5, 120); } } }),
     },
   });
-  SF.flip = (w, f, r, t) => { w.emit('flip', { f, x: f.x, y: f.y, z: f.z, r }); for (const o of w.foes(f)) { if (U.hyp(o.x - f.x, o.z - f.z) > r || o.isInv() || o.peace) continue; if (o.state === 'dash' && w.dodge(o)) continue; const k = w.rng.int(6), a = w.rng() * 6.283; w.applyHit(o, { dmg: 120, kb: 3, kbg: 0, ang: 60, lvl: 2, el: 'moon' }, f, f, f); if (o.active()) o.gv = k < 2 ? { x: 0, y: 1, z: 0, t } : { x: SF.M.sin(a), y: 0, z: SF.M.cos(a), t }; } };
+  // 天翻地覆：一個圓柱形的重力圈，圈裡的重力全部轉向同一個隨機方向（三次有一次往上）。開招瞬間閃掉的人，這一圈都不受影響
+  SF.flip = (w, f, r, t) => {
+    const k = w.rng.int(6), a = w.rng() * 6.283, g = k < 2 ? { x: 0, y: 1, z: 0 } : { x: SF.M.sin(a), y: 0, z: SF.M.cos(a) }, ex = new Set();
+    w.emit('flip', { f, x: f.x, y: f.y, z: f.z, r, g });
+    for (const o of w.foes(f)) { if (!SF.inFlip({ x: f.x, y: f.y, z: f.z, r }, o) || o.isInv() || o.peace) continue; if (o.state === 'dash' && w.dodge(o)) { ex.add(o); continue; } w.applyHit(o, { dmg: 120, kb: 3, kbg: 0, ang: 60, lvl: 2, el: 'moon' }, f, f, f); }
+    w.zone({ kind: 'flip', x: f.x, z: f.z, y: f.y, r, h: SF.FLIP.h, life: t, owner: f, g, ex });
+  };
+  // 重力圈的規則：h 圓柱的高度（往下多算 1 公尺）、push 側向重力（公尺/秒）、fall 離開後還會摔傷多久、撞牆加成
+  SF.FLIP = { h: 5, push: 6.6, fall: 90, splat: 1.6 };
+  SF.inFlip = (z, o) => o.y > z.y - 1 && o.y < z.y + SF.FLIP.h && U.hyp(o.x - z.x, o.z - z.z) <= z.r;
 
   /* ===== 9 絲姨：陷阱。讓對手一步都不敢亂踩，但被貼身就慌 ===== */
   R.push({

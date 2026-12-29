@@ -45,6 +45,13 @@
   const cord = (c, r) => new T3.Mesh(new T3.CylinderGeometry(r || 0.03, r || 0.03, 1, 6).rotateX(PI / 2).translate(0, 0, 0.5), new T3.MeshBasicMaterial({ color: c }));
   const tie = (m, a, b) => { m.position.set(a[0], a[1], a[2]); m.scale.set(1, 1, Math.max(0.01, Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]))); m.lookAt(b[0], b[1], b[2]); };
 
+  // 把幾個小零件併成一個幾何體，畫一次就好；原本的零件用完就丟
+  const merge = (L) => { const P = []; for (const g0 of L) { const g = g0.index ? g0.toNonIndexed() : g0; P.push(...g.attributes.position.array); if (g !== g0) g.dispose(); g0.dispose(); } return new T3.BufferGeometry().setAttribute('position', new T3.Float32BufferAttribute(P, 3)); };
+  // 重力圈的外框：上下兩個圓環加幾根直線，大小跟判定範圍完全一樣（半徑 r、高 h）
+  const cage = (r, h) => { const L = [0.05, h].map((y) => new T3.TorusGeometry(r, y < 1 ? 0.06 : 0.045, 5, 56).rotateX(PI / 2).translate(0, y, 0)); for (let i = 0; i < 12; i++) L.push(new T3.CylinderGeometry(0.028, 0.028, h, 4).translate(Math.cos((i * PI) / 6) * r, h / 2, Math.sin((i * PI) / 6) * r)); return merge(L); };
+  const dart = () => merge([new T3.ConeGeometry(0.15, 0.34, 5).translate(0, 0.33, 0), new T3.CylinderGeometry(0.05, 0.05, 0.5, 4).translate(0, -0.08, 0)]);
+  const UPV = new T3.Vector3(0, 1, 0), GD = new T3.Vector3(), GQ = new T3.Quaternion(), GP = new T3.Vector3(), GS = new T3.Vector3(), GM = new T3.Matrix4();
+
   const X = V.View.prototype, D3 = ['party', 'dome'];
   const rnd = () => Math.random() - 0.5;
   // 換角色、換隊伍時重建模型與顏色
@@ -67,6 +74,9 @@
       case 'spotted': fx.ring(e.x, e.y - 0.9, e.z, 1.6, 0xfff0a8, 0.4); this.text({ x: e.x, y: e.y + 1.2, z: e.z, tag: '!', c: 3, s: 1.3 }); if (me) A.play('bad', 0.4, 1.4); break;
       case 'spore': fx.spray(4, { x: e.x, y: e.y - 0.1, z: e.z, k: 1, c: Math.random() < 0.5 ? 0xffd1dc : 0xc8f7a8, s: 0.13, s1: 0.03, l: 1.1, g: 1.5, dr: 1.4 }, 2.4, -0.6, 6.28); break;
       case 'plane': { const g = V.prop('plane'); g.position.set(0, -99, 0); this.scene.add(g); (this.planes = this.planes || []).push({ g, e, t: 0 }); S('tram', 0.8, 1.3); break; }
+      case 'airready': if (e.f === this.hero) fx.ring(e.f.x, e.f.y + 0.5, e.f.z, 0.9, 0xffe89a, 0.22); break;
+      case 'fallhurt': fx.ring(e.x, e.y, e.z, 1.7, 0xb9a7ff, 0.4); fx.smoke(e.x, e.y + 0.05, e.z, Math.round(9 * q), 0xd9ccff, 0.4, 5); this.text({ x: e.x, y: e.y + 1.7, z: e.z, n: Math.round(e.d), tag: SF.T('FALL', '摔落'), c: e.f === this.hero ? 1 : 0, s: 1 }); this.shake((e.f === this.hero ? 0.4 : 0.15) * n, 0, 1); S('thud', 0.9); break;
+      case 'tumble': { const lo = e.win ? e.o : e.f; this.text({ x: lo.x, y: lo.y + 1.6, z: lo.z, tag: e.win ? SF.T('PINNED', '壓制') : SF.T('SLIPPED', '掙脫'), c: e.f === this.hero ? (e.win ? 0 : 1) : 2, s: 1.1 }); fx.ring(e.x, e.y + 0.8, e.z, 1.5, 0xffe9c0, 0.3); S('grab', 0.6); break; }
       case 'flip': fx.ring(e.x, e.y, e.z, e.r, 0xb9a7ff, 0.7); fx.ring(e.x, e.y + 0.4, e.z, e.r * 0.7, 0xffe08a, 0.6); for (let i = 0; i < 24 * q; i++) { const a = Math.random() * 6.28, d = Math.random() * e.r; fx.p.add({ x: e.x + Math.cos(a) * d, y: e.y + 0.1, z: e.z + Math.sin(a) * d, vy: 3 + Math.random() * 5, k: 2, c: i % 2 ? 0xffe08a : 0xb9a7ff, s: 0.2, s1: 0.02, l: 0.9 }); } this.J.chr = Math.max(this.J.chr, 0.04 * n); this.zoomKick(1.2 * n); S('perfect', 0.8, 0.7); break;
       case 'wallup': this.stage.breakable(e.s); { const b = this.stage.brk.get(e.s); if (b) b.grow = 0; } fx.smoke(e.x, e.y + 0.1, e.z, 14 * q, 0xf4dfc0, 1.2, 4); fx.spray(10 * q, { x: e.x, y: e.y + 0.2, z: e.z, k: 5, c: 0xc98a4b, s: 0.12, l: 0.6, g: 16, vr: 9, fl: 1 }, 4, 8, 6.28); this.shake(0.2 * n); S('slam', 0.7, 1.3); break;
       case 'wallend': fx.smoke(e.s.x, e.s.y0 + 0.5, e.s.z, 10 * q, 0xf4dfc0, 1.2, 2); fx.spray(8 * q, { x: e.s.x, y: e.s.y0 + 1, z: e.s.z, k: 5, c: 0xc98a4b, s: 0.14, l: 0.7, g: 16, vr: 9, fl: 1 }, 3, 3, 6.28); break;
@@ -99,16 +109,29 @@
 
   // 地面區域
   X.zoneKit = function (z, v) {
-    const d = this.fx.disc(), ally = this.hero && z.owner && z.owner.team === this.hero.team, col = { heal: 0x7bed9f, party: 0xff8fc4, dome: 0x57d9a3, updraft: 0xbfe9ff, smoke: 0x4a3a80, tide: 0x1b1036, fire: 0xff6a1f }[z.kind], fill = z.kind === 'tide' || z.kind === 'fire' || z.kind === 'smoke';
+    const d = this.fx.disc(), ally = this.hero && z.owner && z.owner.team === this.hero.team, col = { heal: 0x7bed9f, party: 0xff8fc4, dome: 0x57d9a3, updraft: 0xbfe9ff, smoke: 0x4a3a80, tide: 0x1b1036, fire: 0xff6a1f, flip: ally ? 0xb9a7ff : 0xff7fa8 }[z.kind], fill = z.kind === 'tide' || z.kind === 'fire' || z.kind === 'smoke';
     if (d) { const u = d.m.material.uniforms; u.c.value.set(col); u.m.value = fill ? 3 : 2; d.upd = (q) => { if (z.gone) return false; q.m.position.set(z.x, z.y + 0.045, z.z); q.m.scale.setScalar(z.r * Math.min(1, z.age / 9 + 0.2)); u.al.value = Math.min(1, z.life / 30) * (z.kind === 'fire' ? 0.75 : z.kind === 'smoke' ? 0.6 : z.kind === 'tide' ? 0.85 : 1); }; }
     if (d && this.hero && !ally && z.kind === 'heal') d.m.material.uniforms.c.value.set(0xff6a5e); // 敵人的孢子圈會傷人，用紅色標出來
     if (z.kind === 'heal') { const m = V.prop('shrooms'); m.scale.set(z.r, 4.6, z.r); m.position.set(z.x, z.y, z.z); v.g.add(m); v.grow = m; }
     if (D3.includes(z.kind)) { const m = this.fx.bubble(z.r); m.material.uniforms.c.value.set(col); m.position.set(z.x, z.y, z.z); m.scale.y *= 0.62; v.dome = m; v.g.add(m); }
     if (z.kind === 'party') { v.bal = []; for (let i = 0; i < 7; i++) { const g = V.prop('balloon'), a = i * 0.897; g.children[0].material = V.toon({ rim: [1, 1, 1, 0.5] }); g.children[0].material.u.uFlash.value = 0.62; g.children[0].material.u.uFlashC.value.set([0xff5a6e, 0xffcf33, 0x4dd6ff, 0x7bed9f, 0xb98cff, 0xff8a3d, 0xff8fc4][i]); g.position.set(z.x + Math.cos(a) * z.r * 0.92, z.y + 1.9, z.z + Math.sin(a) * z.r * 0.92); v.g.add(g); v.bal.push(g); } }
     if (z.kind === 'updraft') { const m = V.column(z.r * 0.75, z.r, 5.4, 0xdff6ff, { m: 1, n: 4, sp: 2.6 }); m.position.set(z.x, z.y, z.z); v.g.add(m); v.col = m; }
+    if (z.kind === 'flip') { // 玥玥的重力圈：半透明圓柱外框，裡面的小箭頭往重力的方向飛
+      const mat = (c, o, x) => new T3.MeshBasicMaterial(Object.assign({ color: c, transparent: true, opacity: 0, depthWrite: false, fog: false }, x)), n = this.low ? 26 : 44, sh = new T3.Mesh(new T3.CylinderGeometry(z.r, z.r, z.h, 40, 1, true).translate(0, z.h / 2, 0), mat(col, 0, { side: T3.DoubleSide })), ln = new T3.Mesh(cage(z.r, z.h), mat(col)), ar = new T3.InstancedMesh(dart(), mat(0xffe89a), n);
+      sh.renderOrder = 15; ln.renderOrder = 16; ar.renderOrder = 17; ar.frustumCulled = false; v.g.add(sh, ln, ar); v.g.position.set(z.x, z.y, z.z); v.sh = sh; v.ln = ln; v.ar = ar; v.t = 0;
+      GD.set(z.g.x, z.g.y, z.g.z); v.q = new T3.Quaternion().setFromUnitVectors(UPV, GD); v.d = GD.clone(); v.A = Array.from({ length: n }, (_, i) => { const a = i * 2.39996, d = Math.sqrt((i + 0.5) / n) * 0.94; return { a, d, u: Math.random(), y: 0.35 + ((i * 0.618) % 1) * (z.h - 0.9), sp: 0.85 + Math.random() * 0.3 }; });
+      v.free = () => { for (const m of [sh, ln, ar]) { m.geometry.dispose(); m.material.dispose(); } ar.dispose(); };
+    }
   };
   X.zoneTick = function (z, v, dt) {
     const p = this.fx.p, k = Math.min(1, z.life / 30, z.age / 10), low = this.low, a = Math.random() * 6.28, d = Math.sqrt(Math.random()) * z.r, x = z.x + Math.cos(a) * d, zz = z.z + Math.sin(a) * d; if (!dt) return;
+    if (v.ar) {
+      v.t += dt; const e = Math.min(1, z.life / 24, z.age / 9), R = z.r; v.sh.material.opacity = 0.075 * e; v.ln.material.opacity = (0.62 + Math.sin(this.t * 5) * 0.12) * e; v.ar.material.opacity = 0.85 * e;
+      v.A.forEach((o, i) => { // 沿著重力方向走完一趟就從另一頭再來，頭尾縮小，不會走出圈外
+        const s = Math.sin(o.a) * o.d * R, up = v.d.y > 0.5, L = up ? z.h : 2 * Math.sqrt(Math.max(0.1, R * R - s * s)), q = (o.u + (v.t * 5.2 * o.sp) / L) % 1, w = (q - 0.5) * L, k = Math.min(1, q * 5, (1 - q) * 5);
+        if (up) GP.set(Math.cos(o.a) * o.d * R, q * z.h, s); else GP.set(v.d.x * w - v.d.z * s, o.y, v.d.z * w + v.d.x * s); GS.setScalar(Math.max(0.001, k)); v.ar.setMatrixAt(i, GM.compose(GP, v.q, GS));
+      }); v.ar.instanceMatrix.needsUpdate = true; return;
+    }
     if (v.grow) v.grow.scale.y = 4.6 * U.easeOut(k);
     if (v.dome) { v.dome.material.uniforms.a.value = (z.kind === 'dome' ? 0.75 : 0.5) * k; }
     if (v.col) v.col.material.uniforms.a.value = 0.7 * k;

@@ -26,6 +26,8 @@ jobs:
         run: node tools/speedtest.js
       - name: Floor and respawn test
         run: node tools/floortest.js - 3
+      - name: Ultimates and low gravity test
+        run: node tools/ulttest.js
       - name: Wall corner test
         run: node tools/cornertest.js
       - name: Map check (overlaps, crossings, floating things, moving parts)

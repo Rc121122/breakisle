@@ -138,7 +138,7 @@
       d.upd = (q) => { const p = 1 - s.t / s.t0; u.p.value = p; q.m.position.set(s.x, s.y + 0.07, s.z); q.m.scale.setScalar(s.r); u.al.value = mine ? 0.6 : 0.9; if (ice) { const h = Math.max(0, s.t / Math.min(40, s.t0)); ice.position.set(s.x, s.y + 0.6 + h * 9, s.z); ice.visible = s.t < 40; } if (s.gone) { if (ice) this.scene.remove(ice); return false; } if (s.kind === 'geyser' && Math.random() < 0.3) this.fx.p.add({ x: s.x, y: s.y + 0.1, z: s.z, vy: 3, k: 1, c: 0xffe0c0, s: 0.12, s1: 0.03, l: 0.4 }); };
     }
     addP(p) {
-      const g = new T3.Group(); let spin = 0; if (p.kind === 'bubble') g.add(this.fx.bubble(p.r)); else { const m = V.prop(p.kind, p.kind === 'grav'); if (p.big) m.scale.setScalar(1.35); g.add(m); spin = p.kind === 'photo' ? 20 : p.kind === 'grav' ? 5 : 0; } g.position.set(p.x, p.y, p.z); this.scene.add(g); const v = { p, g, spin, t: 0, em: 0 }; this.pv.set(p, v);
+      const g = new T3.Group(); let spin = 0; if (p.kind === 'bubble') g.add(this.fx.bubble(p.r)); else { const m = V.prop(p.kind, p.kind === 'grav'); if (p.big) m.scale.setScalar(1.35); g.add(m); spin = p.kind === 'photo' ? 20 : p.kind === 'grav' ? 5 : 0; } g.position.set(p.x, p.y, p.z); this.scene.add(g); const v = { p, g, spin, t: 0, em: 0 }; this.pv.set(p, v); if (p.pullR) { const d = this.fx.disc(); if (d) { d.m.material.uniforms.c.value.set(this.hero && p.owner.team === this.hero.team ? 0xb9a7ff : 0xff7fa8); d.m.material.uniforms.m.value = 2; d.upd = (q) => { if (p.gone) return false; q.m.position.set(p.x, p.y - 0.45, p.z); q.m.scale.setScalar(p.pullR * Math.min(1, p.age / 10 + 0.2)); q.m.material.uniforms.al.value = 0.55 * Math.min(1, p.life / 20); }; } }
       if (p.rope) this.fx.rope({ t: 1, a: () => (p.gone ? null : { x: p.owner.vis.x, y: p.owner.vis.y + 0.95, z: p.owner.vis.z }), b: () => g.position });
     }
 
@@ -160,7 +160,7 @@
     zones(dt) {
       const w = this.w;
       for (const z of w.zones) if (!this.zv.has(z)) { const v = { g: new T3.Group() }; this.zv.set(z, v); this.zoneKit(z, v); this.scene.add(v.g); }
-      for (const [z, v] of this.zv) { if (z.gone) { this.scene.remove(v.g); this.zv.delete(z); continue; } this.zoneTick(z, v, dt); }
+      for (const [z, v] of this.zv) { if (z.gone) { this.scene.remove(v.g); if (v.free) v.free(); this.zv.delete(z); continue; } this.zoneTick(z, v, dt); }
     }
     fighter(v, dt, a, rdt) {
       const f = v.f, fx = this.fx, w0 = this.w, hs = f.hitstop > 0 || f.haltT > 0 || this.w.freeze > 0, x = U.lerp(f.px, f.x, a), y = U.lerp(f.py, f.y, a), z = U.lerp(f.pz, f.z, a), sp = U.hyp(f.vx, f.vz) * 60; f.vis.set(x, y, z);
@@ -239,7 +239,7 @@
       // 大場景：陰影範圍跟著鏡頭走。位置對齊陰影貼圖的格子，影子邊緣才不會閃
       if ((this.w.stage.big || (this.w.stage.nav || [0])[0] > 15) && this.sun.castShadow) { const L = this.sun, D = this.sd || (this.sd = L.position.clone()), q = this.sq || (this.sq = new T3.Quaternion().setFromRotationMatrix(new T3.Matrix4().lookAt(D, new T3.Vector3(), new T3.Vector3(0, 1, 0)))), v = new T3.Vector3(cx, 0, cz).applyQuaternion(q.clone().invert()), u = 38 / L.shadow.mapSize.x; v.x = Math.round(v.x / u) * u; v.y = Math.round(v.y / u) * u; v.applyQuaternion(q); L.target.position.copy(v); L.position.copy(v).add(D); L.target.updateMatrixWorld(); }
     }
-    dispose() { this.sun.dispose(); /* 連同陰影貼圖，不丟的話每打一場就多佔 8 MB */ for (const v of this.f) v.m.dispose(); for (const v of this.f) for (const k of ['ring', 'blob', 'arrow', 'reach']) if (v[k] && v[k].geometry) v[k].geometry.dispose(); this.stage.dispose(); this.scene.traverse((o) => { if (o.isMesh && o.material && o.material.dispose && !o.material.isMeshToonMaterial) o.material.dispose(); }); this.fx.p.geo.dispose(); }
+    dispose() { for (const v of this.zv.values()) if (v.free) v.free(); this.sun.dispose(); /* 連同陰影貼圖，不丟的話每打一場就多佔 8 MB */ for (const v of this.f) v.m.dispose(); for (const v of this.f) for (const k of ['ring', 'blob', 'arrow', 'reach']) if (v[k] && v[k].geometry) v[k].geometry.dispose(); this.stage.dispose(); this.scene.traverse((o) => { if (o.isMesh && o.material && o.material.dispose && !o.material.isMeshToonMaterial) o.material.dispose(); }); this.fx.p.geo.dispose(); }
   }
   V.View = View; V.EL = EL;
 })();

@@ -235,18 +235,19 @@
   /* ===== 8 玥玥：重力。聚人、亂飛，自己很慢熱 ===== */
   R.push({
     id: 'moonpip', name: L('Moonpip', '玥玥'), title: L('Runaway moon rabbit', '蹺班的月兔'), role: L('Gravity', '重力'), wpn: L('Orbiting moons', '環身雙月'), color: 0xb9a7ff, color2: 0xffe08a, diff: 3,
-    hp: 980, spd: 5.08, weight: 0.92, jump: 14.0, float: 50, range: 2.4, ultRange: 7, sklRange: 6, n: 3,
+    hp: 980, spd: 5.08, weight: 0.92, jump: 14.0, float: 50, range: 2.05, ultRange: 7, sklRange: 6, n: 3,
     bio: L('Left the moon for one weekend, and the tides have been late ever since.', '只是請了個週末假，潮水從此天天遲到。'),
     pro: L('Pulls crowds together for the whole team', '把敵人聚成一堆，讓全隊一起打'), con: L('Every attack is a slow full circle', '每一招都要繞一圈，出手慢'),
     tip: L('Roll the ball in, then jump in after it', '先滾出引力球，再跟著跳進去'),
-    sk: [L('Gravity ball', '引力球'), L('A slow ball with a strong pull that drags in every foe nearby.', '滾得很慢，吸力很強，把附近的敵人全拉過來')], as: [L('Moon step', '月步'), L('Blinks ahead and floats. Your next jump is free.', '瞬間移動到前方並飄浮，還能再跳一次')], ul: [L('Upside down', '天翻地覆'), L('Turns gravity in a wide circle. Foes inside fall that way, and landings and walls hurt.', '圓圈裡的重力轉向，敵人會往那邊掉，摔落和撞牆都會受傷')],
+    sk: [L('Gravity ball', '引力球'), L('A slow ball. The pull is strong near the middle and fades fast further out.', '滾得很慢，靠近球心吸力很強，越外圍越弱')], as: [L('Moon step', '月步'), L('Blinks ahead and floats. Your next jump is free.', '瞬間移動到前方並飄浮，還能再跳一次')], ul: [L('Upside down', '天翻地覆'), L('Turns gravity in a wide circle. Foes inside fall that way, and landings and walls hurt.', '圓圈裡的重力轉向，敵人會往那邊掉，摔落和撞牆都會受傷')],
     cdS: 300, cdA: 230,
     m: {
-      a1: N(A(LT + 1, 16, 2.45, 360, 46, 2.6, 8, 1, { el: 'moon' }), 2.5, 8, 1), a2: N(A(LT + 1, 16, 2.45, 360, 46, 2.6, 8, 1, { el: 'moon' }), 2.5, -8, -1),
-      a3: F(A(HV, 22, 2.5, 360, 74, 13, 82, 3, { el: 'moon', up: 1 }), 32, 2, 0, 1, { jc: 1, shock: 18 }),
-      aa: M(38, [A(LT, 16, 2.3, 360, 66, 11.5, -60, 3, { el: 'moon', lo: 1.8 })], { sw: [W(5, 2.3, -170, 10, 0, 0.5, { slow: 1 }), W(12, 2.3, 0, 190, 0, 0.5, { slow: 1 })], land: 13 }),
+      // 普攻的距離和速度都是別人的 85% 左右：圈小一點，轉得也慢一點
+      a1: N(A(15, 19, 2.08, 360, 46, 2.6, 8, 1, { el: 'moon' }), 2.5, 8, 1, { cancel: 26, dur: 38, pace: 0.86 }), a2: N(A(15, 19, 2.08, 360, 46, 2.6, 8, 1, { el: 'moon' }), 2.5, -8, -1, { cancel: 26, dur: 38, pace: 0.86 }),
+      a3: F(A(21, 26, 2.13, 360, 74, 13, 82, 3, { el: 'moon', up: 1 }), 38, 2, 0, 1, { jc: 1, shock: 21, pace: 0.86 }),
+      aa: M(45, [A(14, 19, 1.95, 360, 66, 11.5, -60, 3, { el: 'moon', lo: 1.8 })], { sw: [W(6, 1.95, -170, 10, 0, 0.5, { slow: 1 }), W(14, 1.95, 0, 190, 0, 0.5, { slow: 1 })], land: 15, pace: 0.86 }),
       gu: GU(2.6, 'moon'),
-      sk: M(38, [], { cancel: 30, root: 1, line: [16, 4.8, 1.6], ev: { 16(w, f) { const [x, z] = fwd(f, 1.2); w.shoot(f, { kind: 'grav', x, y: f.y + 1.0, z, sp: 2.4, r: 0.8, life: 120, pierce: 1, ground: 1, pullR: 5.2, pull: 7.8, onEnd(w, p) { w.blast(f, p.x, p.y, p.z, 2.4, { dmg: 72, kb: 9.5, kbg: 5, ang: 70, lvl: 3, el: 'moon' }, { kind: 'grav' }); } }); } } }),
+      sk: M(38, [], { cancel: 30, root: 1, line: [16, 4.8, 1.6], ev: { 16(w, f) { const [x, z] = fwd(f, 1.2); w.shoot(f, { kind: 'grav', x, y: f.y + 1.0, z, sp: 2.4, r: 0.8, life: 120, pierce: 1, ground: 1, pullR: 5.2, pull: 8.4, onEnd(w, p) { w.blast(f, p.x, p.y, p.z, 2.4, { dmg: 72, kb: 9.5, kbg: 5, ang: 70, lvl: 3, el: 'moon' }, { kind: 'grav' }); } }); } } }),
       as: M(26, [], { cancel: 16, float: 1, recover: 1, inv: [3, 9], ev: { 6(w, f) { let d = 4.6; if (w.ter.ground(f.x, f.z, f.y + 0.5, 0) < -20) d = 5.4; const k = w.ter.blocked(f.x, f.y + 0.9, f.z, f.x + SF.M.sin(f.dir) * d, f.y + 0.9, f.z + SF.M.cos(f.dir) * d); if (k) d = 1.6; const [x, z] = fwd(f, d); w.warp(f, x, f.y + 0.7, z); f.vy = 5 / 60; f.jumps = 1; f.airAtk = 0; } } }),
       ul: M(58, [], { cancel: 52, inv: [0, 28], cue: 2, root: 1, tl: [{ k: 0, f0: 26, f1: 30, R: 7.5 }], ev: { 26(w, f) { SF.flip(w, f, 7.5, 120); } } }),
     },

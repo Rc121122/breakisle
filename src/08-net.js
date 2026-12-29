@@ -6,6 +6,17 @@
   // 給人看的版本編號（src/VERSION）與這一份檔案的編號，建置時填入；能不能連線只看上面的 VER
   N.REL = '/*REL*/0.0.0'; N.BUILD = '/*BUILD*/dev'; N.rel = (v) => (/^\d{1,4}(\.\d{1,4}){1,2}$/.test(v) ? v : ''); // 對方傳來的編號要先檢查格式
   N.newer = (a, b) => { const p = (v) => (N.rel(v) || '0').split('.').map(Number), A = p(a), B = p(b); for (let i = 0; i < 3; i++) { const d = (A[i] || 0) - (B[i] || 0); if (d) return d; } return 0; };
+  /* ---------- 玩家名稱：最多十個字，只收英文、中文、數字。別人傳來的名字也一律先過這一關 ---------- */
+  N.NAMEMAX = 10; const BADCH = /[^A-Za-z0-9\u3400-\u4dbf\u4e00-\u9fff]/g;
+  N.name = (v) => (typeof v === 'string' ? v.slice(0, 200).normalize('NFKC').replace(BADCH, '').slice(0, N.NAMEMAX) : '');
+  N.nameOk = (v) => typeof v === 'string' && v.length > 0 && v.length <= N.NAMEMAX && N.name(v) === v;
+  N.same = (a, b) => a.toLowerCase() === b.toLowerCase(); // 大小寫不同也算同名
+  // 撞名就在後面加數字，直到沒有人用
+  N.uniq = (v, L) => { let s = v; for (let i = 2; L.some((q) => N.same(q, s)); i++) { const t = String(i); s = v.slice(0, N.NAMEMAX - t.length) + t; } return s; };
+  // 電腦玩家的名字：中英文介面看到的都一樣，連線時才對得起來
+  N.BOTS = 'Mochi Boba Taro Kiwi Pixel Nugget Waffle Tofu Biscuit Comet Pickle Noodle Sprout Peanut Miso Yuzu Dango Pepper Bean Turbo Gizmo Latte Maple Rocket'.split(' ');
+  // 一份席位名單：空著的名字補上電腦的名字，並保證沒有人同名
+  N.fill = (L, r) => { const used = [], P = U.shuffle(N.BOTS, r || Math.random); return L.map((v) => { const s = N.uniq(v || P.find((q) => !used.some((k) => N.same(k, q)) && !L.some((k) => k && N.same(k, q))) || 'Bot', used); used.push(s); return s; }); };
   N.now = () => performance.now();
   const BIT = ['atk', 'skl', 'ult', 'jump', 'dash', 'item', 'jumpH'];
   // 一步的輸入壓成三個位元組：方向兩個、按鈕一個
@@ -82,11 +93,16 @@
   const MODES = SF.MODES.filter((m) => m.online).map((m) => m.id), AWAY = 8000, LOST = 10000;
   class Room {
     // on：{ change, start, over, note } 畫面端的回呼
-    constructor(host, hero, on) { this.host = host; this.on = on; this.peers = []; this.cfg = { mode: 'ffa', stage: 'random', lv: 1, items: 1, side: 0 }; this.pid = host ? 0 : -1; this.P = host ? [{ pid: 0, hero, ready: 1 }] : []; this.hero = hero; this.ready = 0; this.sync = null; this.stash = []; this.busy = false; this.ep = 0; this.D = 4; this.extra = 0; this.dt = 0; this.dead = false; }
+    constructor(host, hero, on, name) { this.name = N.name(name); this.host = host; this.on = on; this.peers = []; this.cfg = { mode: 'ffa', stage: 'random', lv: 1, items: 1, side: 0 }; this.pid = host ? 0 : -1; this.P = host ? [{ pid: 0, hero, ready: 1, name: this.name }] : []; this.hero = hero; this.ready = 0; this.sync = null; this.stash = []; this.busy = false; this.ep = 0; this.D = 4; this.extra = 0; this.dt = 0; this.dead = false; }
     get me() { return this.P.find((p) => p.pid === this.pid); }
+    // 房間裡看到的名字：沒取名就用座位編號
+    nameOf(pid) { const p = this.P.find((q) => q.pid === pid); return (p && p.name) || `P${pid + 1}`; }
+    taken(v, pid) { return this.P.some((q) => q.pid !== pid && N.same(this.nameOf(q.pid), v)); }
+    // 改名：空白代表用回座位編號。跟別人同名就不改，回傳 false；最後由房主決定
+    rename(v) { const nm = N.name(v), me = this.me; if (!me || this.taken(nm || `P${this.pid + 1}`, this.pid)) return false; if (this.host) { this.name = me.name = nm; this.share(); } else this.peers[0] && this.peers[0].ctl({ k: 'name', v: nm }); return true; }
     peer(pid) { return this.peers.find((p) => p.pid === pid); }
     attach(p) {
-      this.peers.push(p); p.onctl = (q, o) => this.ctl(q, o); p.oninput = (q, u) => this.input(q, u); p.onpath = () => this.on.change(); if (!this.host) { p.pid = 0; p.ctl({ k: 'hi', v: N.VER, n: N.REL, hero: this.hero }); }
+      this.peers.push(p); p.onctl = (q, o) => this.ctl(q, o); p.oninput = (q, u) => this.input(q, u); p.onpath = () => this.on.change(); if (!this.host) { p.pid = 0; p.ctl({ k: 'hi', v: N.VER, n: N.REL, hero: this.hero, name: this.name }); }
     }
     all(o, x) { for (const p of this.peers) if (p !== x && (p.pid >= 0 || !this.host)) p.ctl(o); }
     share() { if (!this.host) return; this.all({ k: 'room', P: this.P, cfg: this.cfg, busy: this.busy }); this.on.change(); }
@@ -101,16 +117,18 @@
       if (o.k === 'rtc') { if (this.rtc) this.rtc(p, o); return; }
       const hero = (h) => (SF.ROSTER.some((r) => r.id === h) ? h : 'rumble');
       if (this.host) {
-        if (o.k === 'hi') { if (p.pid >= 0) return; const why = o.v !== N.VER ? 'ver' : this.P.length >= this.max() ? 'full' : ''; if (why) { p.ctl({ k: 'no', why, n: N.REL }); if (why === 'ver') this.on.note('ver', N.rel(o.n)); setTimeout(() => this.lose(p), 1500); return; } let i = 1; while (this.P.some((q) => q.pid === i)) i++; p.pid = i; this.P.push({ pid: i, hero: hero(o.hero), ready: 0 }); p.ctl({ k: 'yes', pid: i }); this.on.note('join', i); this.share(); return; }
+        if (o.k === 'hi') { if (p.pid >= 0) return; const why = o.v !== N.VER ? 'ver' : this.P.length >= this.max() ? 'full' : ''; if (why) { p.ctl({ k: 'no', why, n: N.REL }); if (why === 'ver') this.on.note('ver', N.rel(o.n)); setTimeout(() => this.lose(p), 1500); return; } let i = 1; while (this.P.some((q) => q.pid === i)) i++; p.pid = i; { const def = `P${i + 1}`, nm = N.name(o.name), s = N.uniq(nm || def, this.P.map((q) => this.nameOf(q.pid))); this.P.push({ pid: i, hero: hero(o.hero), ready: 0, name: s === def ? '' : s }); } p.ctl({ k: 'yes', pid: i }); this.on.note('join', i); this.share(); return; }
         const q = this.P.find((x) => x.pid === p.pid); if (!q) return;
         if (o.k === 'me') { q.hero = hero(o.hero); q.ready = o.ready ? 1 : 0; this.share(); }
+        else if (o.k === 'name') { const nm = N.name(o.v); if (this.taken(nm || `P${p.pid + 1}`, p.pid)) p.ctl({ k: 'noname' }); else if (nm !== q.name) { q.name = nm; this.share(); } }
         else if (o.k === 'bye') this.lose(p, 'bye');
         else if (o.k === 'h' && this.sync && o.e === this.sync.ep) this.check(p, o);
       } else {
         if (o.k === 'yes') { this.pid = o.pid | 0; this.on.change(); }
         else if (o.k === 'no') { this.on.over(o.why === 'full' ? 'full' : 'ver', N.rel(o.n)); this.close(); }
+        else if (o.k === 'noname') this.on.note('name');
         else if (o.k === 'back') { this.on.over('back'); this.close(); }
-        else if (o.k === 'room') { if (!Array.isArray(o.P) || !o.cfg) return; this.P = o.P.slice(0, N.MAX).map((x) => ({ pid: x.pid | 0, hero: hero(x.hero), ready: x.ready ? 1 : 0, rtt: +x.rtt || 0, dir: x.dir ? 1 : 0 })); this.cfg = { mode: MODES.includes(o.cfg.mode) ? o.cfg.mode : 'ffa', stage: o.cfg.stage === 'random' || SF.STAGES.some((s) => s.id === o.cfg.stage) ? o.cfg.stage : 'random', lv: U.clamp(o.cfg.lv | 0, 0, 2), items: o.cfg.items ? 1 : 0, side: o.cfg.side ? 1 : 0 }; this.busy = !!o.busy; if (this.me) this.hero = this.me.hero; this.on.change(); }
+        else if (o.k === 'room') { if (!Array.isArray(o.P) || !o.cfg) return; this.P = o.P.slice(0, N.MAX).map((x) => ({ pid: x.pid | 0, hero: hero(x.hero), ready: x.ready ? 1 : 0, rtt: +x.rtt || 0, dir: x.dir ? 1 : 0, name: N.name(x.name) })); { const used = []; for (const q of this.P) { const s = N.uniq(this.nameOf(q.pid), used); used.push(s); if (s !== `P${q.pid + 1}`) q.name = s; } } this.cfg = { mode: MODES.includes(o.cfg.mode) ? o.cfg.mode : 'ffa', stage: o.cfg.stage === 'random' || SF.STAGES.some((s) => s.id === o.cfg.stage) ? o.cfg.stage : 'random', lv: U.clamp(o.cfg.lv | 0, 0, 2), items: o.cfg.items ? 1 : 0, side: o.cfg.side ? 1 : 0 }; this.busy = !!o.busy; if (this.me) { this.hero = this.me.hero; this.name = this.me.name; } this.on.change(); }
         else if (o.k === 'go') { const m = this.valid(o.m); if (m) this.launch(m); }
         else if (o.k === 'd') { this.D = U.clamp(o.v | 0, 2, 20); if (this.sync) this.sync.D = this.D; }
         else if (o.k === 'drop') { if (this.sync && o.e === this.sync.ep) { this.sync.leave(o.i | 0, o.f | 0); this.left.add(this.own[o.i | 0]); this.on.note('left', this.own[o.i | 0]); } else this.stash.push(o); }
@@ -119,11 +137,12 @@
         else if (o.k === 'bye') this.lose(p, 'bye');
       }
     }
-    valid(m) { if (!m || !Array.isArray(m.players) || m.players.length < 2 || m.players.length > 6 || !MODES.includes(m.mode) || !SF.fit(m.mode, m.stage)) return null; const ids = (x) => SF.ROSTER.some((r) => r.id === x); if (!m.players.every((p) => p && ids(p.id))) return null; return { mode: m.mode, stage: m.stage, seed: m.seed | 0, items: !!m.items, slow: m.slow ? 1 : 0, ep: m.ep & 255, D: U.clamp(m.D | 0, 2, 20), players: m.players.map((p) => ({ id: p.id, team: p.team | 0, pid: p.pid === undefined || p.pid === null ? -1 : p.pid | 0, lv: U.clamp(p.lv | 0, 0, 2) })) }; }
+    valid(m) { if (!m || !Array.isArray(m.players) || m.players.length < 2 || m.players.length > 6 || !MODES.includes(m.mode) || !SF.fit(m.mode, m.stage)) return null; const ids = (x) => SF.ROSTER.some((r) => r.id === x); if (!m.players.every((p) => p && ids(p.id))) return null; const nm = N.fill(m.players.map((p, i) => N.name(p.name) || (p.pid >= 0 ? `P${(p.pid | 0) + 1}` : N.BOTS[i])), Math.random); return { mode: m.mode, stage: m.stage, seed: m.seed | 0, items: !!m.items, slow: m.slow ? 1 : 0, ep: m.ep & 255, D: U.clamp(m.D | 0, 2, 20), players: m.players.map((p, i) => ({ id: p.id, name: nm[i], team: p.team | 0, pid: p.pid === undefined || p.pid === null ? -1 : p.pid | 0, lv: U.clamp(p.lv | 0, 0, 2) })) }; }
     // 主機排好席位後開打
     start(slow) {
       if (!this.canStart()) return; const c = this.cfg, n = SF.mode(c.mode).n, H = this.P.slice(0, n), r = Math.random, L = new Array(n).fill(null), TM = c.mode === 'zone' || c.mode === 'flag' || c.mode === 'duo', order = TM ? (c.side ? [0, 1, 2, 3] : n === 4 ? [0, 2, 1, 3] : [0, 2, 4, 1]) : [0, 1, 2, 3, 4, 5]; H.forEach((p, i) => { L[order[i]] = { id: p.hero, pid: p.pid }; });
       const rest = U.shuffle(SF.ROSTER.map((f) => f.id).filter((x) => !H.some((p) => p.hero === x)), r); for (let i = 0; i < n; i++) { if (!L[i]) L[i] = { id: rest.pop() || 'rumble', pid: -1 }; L[i].team = TM ? i % 2 : i; L[i].lv = c.lv; }
+      { const nm = N.fill(L.map((p) => (p.pid >= 0 ? this.nameOf(p.pid) : '')), r); L.forEach((p, i) => (p.name = nm[i])); }
       this.pace(1); const m = { mode: c.mode, stage: !SF.fit(c.mode, c.stage) ? ((L) => L[Math.floor(r() * L.length)].id)(SF.fits(c.mode)) : c.stage, seed: (r() * 1e9) | 0, items: !!c.items, slow: slow ? 1 : 0, players: L, ep: (this.ep + 1) & 255, D: this.D }; this.all({ k: 'go', m }); this.launch(this.valid(m)); this.share();
     }
     launch(m) { this.busy = true; this.m = m; this.ep = m.ep; this.D = m.D; this.ready = 0; for (const p of this.P) p.ready = p.pid === 0 ? 1 : 0; this.out = false; this.left = new Set(); this.on.start(m); }

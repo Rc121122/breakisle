@@ -50,6 +50,7 @@
       if (m < 0.5) { a = 0.16 + 0.34 * step(r, p); a = max(a, smoothstep(0.9, 0.93, r)); float an = atan(u.y, u.x); a = max(a, 0.5 * step(0.8, r) * step(0.5, fract(an * 3.8197 + t * 1.5))); k = mix(c, vec3(1.0, 0.95, 0.8), 0.55 * smoothstep(0.93, 0.96, r)); }
       else if (m < 1.5) { float w = mix(0.2, 0.02, p); float R = mix(0.3, 0.98, 1.0 - pow(1.0 - p, 3.0)); a = smoothstep(R - w, R - w * 0.3, r) * smoothstep(R + 0.015, R, r) * (1.0 - p) * 0.8; k = mix(c, vec3(1.0), 0.3); }
       else if (m < 2.5) { float an = atan(u.y, u.x) + t * 0.6; a = smoothstep(0.84, 0.88, r) * (0.55 + 0.45 * step(0.35, fract(an * 1.9099))); a += 0.12; }
+      else if (m > 3.5) { float q = 1.0 - r; a = 0.05 + 0.62 * q * q; float s = fract(r * 4.0 + t * 1.1); a += 0.5 * q * smoothstep(0.75, 1.0, s); a = max(a, 0.35 * smoothstep(0.95, 0.98, r)); k = mix(c, vec3(1.0), 0.35 * q); }
       else { float an = atan(u.y, u.x); float w = 0.93 + 0.05 * sin(an * 5.0 + t * 2.0) + 0.02 * sin(an * 9.0 - t * 3.0); a = smoothstep(w, w - 0.06, r) * 0.92; k = mix(c, c * 1.35, smoothstep(0.5, 0.0, length(u - vec2(-0.25, -0.3)))); k = mix(k, vec3(1.0), 0.35 * smoothstep(w - 0.16, w - 0.08, r)); }
       gl_FragColor = vec4(k, a * al); }` });
 

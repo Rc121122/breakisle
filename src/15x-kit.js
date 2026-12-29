@@ -66,7 +66,13 @@
       case 'heal': if (e.n >= 3) { fx.p.add({ x: e.x + rnd() * 0.6, y: e.y - 0.6, z: e.z + rnd() * 0.6, vy: 1.8, k: 2, c: 0x8dffb0, s: 0.2, s1: 0.04, l: 0.7 }); this.text({ x: e.x + rnd() * 0.4, y: e.y + 0.3, z: e.z, tag: '+' + Math.round(e.n), c: 4, s: 0.7 }); } break;
       case 'swap': fx.burst(e.x0, e.y0 + 0.9, e.z0, 1.6, 0xffc145, 0.18); fx.burst(e.x1, e.y1 + 0.9, e.z1, 1.6, 0xffc145, 0.18); this.line3(e.x0, e.y0 + 0.9, e.z0, e.x1, e.y1 + 0.9, e.z1, 0xffffff, 0.4, 1); S('paper', 1); S('ting', 0.9, 0.8); if (me || e.o === this.hero) { this.flash(0xffffff, 0.35); this.shake(0.3); } this.text({ x: e.x1, y: e.y1 + 2.1, z: e.z1, tag: SF.T('SWAP!', '換位！'), c: 3, s: 1 }); break;
       case 'dizzy': { const f = e.f; this.text({ x: f.x, y: f.y + 2.2, z: f.z, tag: SF.T('DIZZY', '暈眩'), c: 3, s: 1.1 }); S('ting', 0.8, 0.6); break; }
-      case 'linked': { const a = e.a.vis, b = e.b.vis; this.line3(a.x, a.y + 0.9, a.z, b.x, b.y + 0.9, b.z, 0xff3b6e, 0.2); break; }
+      // 縫合線傳傷害：整條線亮起來閃，火花從被打的人衝向被牽連的人，被牽連的人全身亮紅、腳下一圈警示
+      case 'linked': {
+        const a = e.a.vis, b = e.b.vis, v = this.f[e.b.i], on = e.b === this.hero, near = this.near(b.x, b.z); this.zap(e.a, e.b); if (this.t - (v.lt || -9) < 0.16) { v.lk = 0.7; break; } v.lt = this.t; v.lk = 0.7;
+        const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, D = Math.hypot(dx, dy, dz) || 1; for (let i = 0; i < 5 * q; i++) { const s = 16 + Math.random() * 8, l = Math.min(0.5, D / s); fx.p.add({ x: a.x, y: a.y + 0.9 + rnd() * 0.3, z: a.z, vx: (dx / D) * s, vy: (dy / D) * s, vz: (dz / D) * s, k: 3, st: 5, c: i % 2 ? 0xffffff : 0xff2d55, s: 0.1, s1: 0.04, l }); }
+        fx.burst(b.x, b.y + 0.95, b.z, 1.15, 0xff2d55, 0.16); fx.ring(b.x, b.y, b.z, 1.9, 0xff1f3d, 0.38); fx.spray(6 * q, { x: b.x, y: b.y + 0.9, z: b.z, k: 3, st: 4, c: 0xff5a78, s: 0.06, s1: 0.01, l: 0.28 }, 7, 3, 6.28);
+        if (this.t - (v.lw || -9) > 0.7) { v.lw = this.t; this.text({ x: b.x, y: b.y + 2.35 * e.b.size, z: b.z, tag: SF.T('LINKED!', '牽連！'), tc: '#ff4d66', c: 1, s: on ? 1.35 : 1 }); } S('cut', 0.55 * near + 0.15, 1.5); if (on) { this.shake(0.22, dx / D, dz / D); this.J.chr = Math.max(this.J.chr, 0.01); A.play('warn2', 0.55, 1.3); } break;
+      }
       case 'thread': fx.ring(e.x, e.y, e.z, e.r * 0.55, 0xffffff, 0.45); fx.beam(e.x, e.y, e.z, 0.9, 0xff3b6e, 0.6); fx.ring(e.x, e.y, e.z, e.r, 0xff3b6e, 0.6); fx.spray(20 * q, { x: e.x, y: e.y + 1, z: e.z, k: 3, st: 8, c: 0xff3b6e, s: 0.05, s1: 0.01, l: 0.4 }, 14, 3, 6.28); S('cut', 0.9, 1.2); break;
       case 'flash': { const s = Math.sin(e.f.dir), c = Math.cos(e.f.dir); fx.burst(e.x + s * 0.6, e.y + 0.2, e.z + c * 0.6, e.big ? 5 : 3.2, 0xffffff, 0.2); for (let i = 0; i < 16 * q; i++) { const a = e.f.dir + rnd() * e.arc * 0.0174, v = e.r * (2 + Math.random()); fx.p.add({ x: e.x + s * 0.5, y: e.y + 0.2, z: e.z + c * 0.5, vx: Math.sin(a) * v, vz: Math.cos(a) * v, vy: rnd() * 2, dr: 3, k: 3, st: 7, c: 0xfff8d8, s: 0.09, s1: 0.01, l: 0.3 }); } if (n > 0.4) this.flash(0xffffff, me || e.big ? 0.5 : 0.25); S('ting', 1, 0.7); S('paper', 0.6); if (e.big) S('boom', 0.5, 1.4); break; }
       case 'ink': for (let i = 0; i < 40 * q; i++) { const a = Math.random() * 6.28, v = 3 + Math.random() * 9; fx.p.add({ x: e.x, y: e.y + 0.6, z: e.z, vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: 2 + Math.random() * 5, g: 14, dr: 1, k: 8, c: i % 3 ? 0x1b1036 : 0x6a4cff, s: 0.22, s1: 0.06, l: 0.9 }); } fx.ring(e.x, e.y, e.z, e.r, 0x6a4cff, 0.6); this.shake(0.3 * n); S('splash', 1, 0.7); break;
@@ -106,6 +112,23 @@
       case 'flagback': A.play(this.hero && e.t === this.hero.team ? 'good' : 'bad', 0.5); break;
     }
   };
+
+  // 縫合線的閃光：同一對人共用一條，再次傳傷害就重新亮起來。外層紅光、內層白芯
+  X.zap = function (a, b) {
+    const Z = this.zp || (this.zp = { g: new T3.CylinderGeometry(1, 1, 1, 6).rotateX(PI / 2).translate(0, 0, 0.5), m0: new T3.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, fog: false }), m1: new T3.MeshBasicMaterial({ color: 0xff1f4d, transparent: true, depthWrite: false, fog: false }), L: [] });
+    let o = Z.L.find((q) => q.t > 0 && ((q.a === a && q.b === b) || (q.a === b && q.b === a))) || Z.L.find((q) => q.t <= 0); if (!o) { if (Z.L.length > 9) return; o = { c: new T3.Mesh(Z.g, Z.m0), h: new T3.Mesh(Z.g, Z.m1) }; o.c.renderOrder = 19; o.h.renderOrder = 18; o.c.frustumCulled = o.h.frustumCulled = false; this.scene.add(o.c, o.h); Z.L.push(o); } o.a = a; o.b = b; o.t = 0.38;
+  };
+  X.zapTick = function (dt) {
+    const Z = this.zp; if (!Z) return; const fk = 0.55 + 0.45 * Math.sin(this.t * 92) * (0.4 + 0.6 * this.o.flash);
+    for (const o of Z.L) { o.t -= dt; const on = o.t > 0 && o.a.active() && o.b.active(); o.c.visible = o.h.visible = on; if (!on) { o.t = 0; continue; } const u = o.t / 0.38, A = [o.a.vis.x, o.a.vis.y + 0.9, o.a.vis.z], B = [o.b.vis.x, o.b.vis.y + 0.9, o.b.vis.z]; tie(o.c, A, B); tie(o.h, A, B); o.c.scale.x = o.c.scale.y = 0.045 * (0.5 + u) * (0.6 + 0.6 * fk); o.h.scale.x = o.h.scale.y = 0.15 * (0.4 + u) * (0.7 + 0.5 * fk); }
+    Z.m0.opacity = 0.7 + 0.3 * fk; Z.m1.opacity = 0.34 + 0.3 * fk;
+  };
+  X.zapFree = function () { const Z = this.zp; Z.g.dispose(); Z.m0.dispose(); Z.m1.dispose(); this.zp = null; };
+
+  // 連殺：二連殺藍焰、三連殺金焰、四連殺以上彩焰。三連殺以上腳下的地面會不時冒火
+  V.streakHue = (n, k) => (n < 3 ? [0x2f8bff, 0x9fe4ff] : n < 4 ? [0xff9a1c, 0xffe27a] : [[0xff3b5c, 0xffd23f], [0xff8a1c, 0xfff08a], [0x35e08a, 0xd8ffb0], [0x2fa8ff, 0xb8f0ff], [0xb05cff, 0xffb0f4]][Math.floor(k * 5) % 5]);
+  X.streakFx = function (e) { const f = e.by, n = e.n; if (!f || n < 2 || !f.active()) return; const fx = this.fx, q = this.low ? 0.5 : 1, [c, d] = V.streakHue(n, Math.random()); fx.beam(f.x, f.y, f.z, 0.9 + Math.min(4, n) * 0.15, c, 0.7); fx.ring(f.x, f.y, f.z, 2 + n * 0.4, d, 0.5); this.flames(f, n, Math.round((10 + Math.min(5, n) * 4) * q), 1.1); };
+  X.flames = function (f, n, k, r) { const p = this.fx.p, v = f.vis; for (let i = 0; i < k; i++) { const a = Math.random() * 6.283, d = Math.sqrt(Math.random()) * r * f.size, [c, e] = V.streakHue(n, Math.random()), in0 = i % 3 === 0; p.add({ x: v.x + Math.cos(a) * d, y: v.y + 0.12, z: v.z + Math.sin(a) * d, vx: -Math.cos(a) * d * 0.6, vz: -Math.sin(a) * d * 0.6, vy: 1.6 + Math.random() * 2.4, t: -Math.random() * 0.22, k: 0, c: in0 ? e : c, add: 0.72, s: (in0 ? 0.3 : 0.46) * f.size, s1: 0.05, l: 0.45 + Math.random() * 0.3, a: 0.95 }); } };
 
   // 地面區域
   X.zoneKit = function (z, v) {
@@ -148,7 +171,7 @@
 
   // 每幀：物件、撿拾物、模式標記
   X.kitTick = function (dt, a) {
-    const w = this.w, fx = this.fx, R = w.rules, h = this.hero; this.pp = this.pp || new Map(); this.lv = this.lv || new Map();
+    const w = this.w, fx = this.fx, R = w.rules, h = this.hero; this.pp = this.pp || new Map(); this.lv = this.lv || new Map(); this.zapTick(dt);
     for (const p of w.props) if (!this.pp.has(p)) {
       const g = new T3.Group(), v = { g, t: 0 }; if (p.kind === 'line') { const A = V.prop('post'), B = V.prop('post'); A.position.set(p.x, p.y, p.z); B.position.set(p.x2, p.y2, p.z2); v.c = cord(0xffd23f, 0.035); g.add(A, B, v.c); tie(v.c, [p.x, p.y + 1.6, p.z], [p.x2, p.y2 + 1.6, p.z2]); } else { v.m = V.prop(p.kind); g.add(v.m); if (p.kind === 'ore') { v.m.rotation.y = p.x * 3; if (p.rich) v.m.scale.setScalar(1.45); } }
       if (p.kind === 'sbomb') { const d = fx.disc(); if (d) d.upd = (q) => { if (p.gone) return false; const u = q.m.material.uniforms; u.m.value = 2; u.c.value.set(h && p.owner.team === h.team ? 0x20c5b5 : 0xff3b30); u.al.value = p.life < 120 ? 0.5 + 0.4 * Math.sin(this.t * 22) : 0.42; const o = p.to; q.m.position.set(o ? o.vis.x : p.x, (o ? w.ter.ground(o.vis.x, o.vis.z, o.vis.y + 0.3, 0) : p.y) + 0.05, o ? o.vis.z : p.z); q.m.visible = q.m.position.y > -20; q.m.scale.setScalar(2.3); }; }
@@ -191,6 +214,8 @@
     if (f.giftT > 0 && Math.random() < 0.6) p.add({ x: x + rnd() * 1.1, y: y + Math.random() * 1.6, z: z + rnd() * 1.1, vy: 2, k: 2, c: Math.random() < 0.5 ? 0xffe066 : 0xff8fc4, s: 0.18, s1: 0.02, l: 0.5 });
     if (f.domeT > 0 && Math.random() < 0.2) p.add({ x: x + rnd(), y: y + Math.random() * 1.6, z: z + rnd(), vy: 1, k: 2, c: 0x8dffd0, s: 0.14, s1: 0.02, l: 0.5 });
     if (R.ring && f.poison > this.w.t - 40 && Math.random() < 0.5) p.add({ x: x + rnd() * 0.8, y: y + 0.4 + Math.random(), z: z + rnd() * 0.8, vy: 1.6, k: 8, c: 0xb45cff, s: 0.12, s1: 0.03, l: 0.6 });
+    // 三連殺以上：地面隔一陣子噴一次火，中間留一點餘燼
+    if (on && dt > 0 && f.streakN > 2) { const n = this.w.streak(f); if (n > 2 && f.y < this.w.ter.ground(f.x, f.z, f.y + 0.3, 0.15) + 0.6) { v.fl = (v.fl === undefined ? 0.3 : v.fl) - dt; if (v.fl <= 0) { v.fl = 0.7 + Math.random() * 0.7; v.fb = 0.32; } if (v.fb > 0) { v.fb -= dt; if (Math.random() < (this.low ? 0.45 : 0.9)) this.flames(f, n, 2, 0.95); } else if (Math.random() < 0.1) this.flames(f, n, 1, 0.8); } }
     // 龍捲風本體
     const tor = id === 'flurry' && f.mv === 'ul' && f.state === 'move' && f.mf > 12 && f.mf < 246; if (tor && !v.tor) { v.tor = new T3.Group(); v.tor.add(V.column(0.55, 1.9, 3.8, 0xdff3ff, { m: 0, n: 5, sp: 5 }), V.column(0.35, 1.25, 3.4, 0x8fd3ff, { m: 0, n: 4, sp: 7 })); this.scene.add(v.tor); } if (v.tor) { v.tor.visible = tor; if (tor) { v.tor.position.set(x + Math.sin(this.t * 9) * 0.08, y, z); const k = Math.min(1, (f.mf - 12) / 14, (246 - f.mf) / 10); v.tor.scale.set(k, 0.4 + 0.6 * k, k); for (let i = 0; i < 2; i++) { const a = Math.random() * 6.28, r = 0.6 + Math.random() * 1.3; p.add({ x: x + Math.cos(a) * r, y: y + r * 1.5, z: z + Math.sin(a) * r, vx: -Math.sin(a) * 9, vz: Math.cos(a) * 9, vy: 2, k: Math.random() < 0.4 ? 6 : 3, st: Math.random() < 0.6 ? 4 : 0, c: Math.random() < 0.3 ? 0xff8a65 : 0xffffff, s: 0.09, s1: 0.02, l: 0.4, vr: 8 }); } } }
     // 大鐵球

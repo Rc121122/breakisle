@@ -40,6 +40,7 @@
     pause: P(() => { G.rr(-0.5, -0.6, 0.34, 1.2, 0.1); x.fill(); G.rr(0.16, -0.6, 0.34, 1.2, 0.1); x.fill(); }),
     crown: P(() => { poly([-0.85, 0.5], [-0.95, -0.4], [-0.42, 0.02], [0, -0.7], [0.42, 0.02], [0.95, -0.4], [0.85, 0.5]); G.rr(-0.85, 0.56, 1.7, 0.2, 0.08); x.fill(); }),
     skull: P(() => { x.beginPath(); x.arc(0, -0.15, 0.7, 0, 7); x.fill(); G.rr(-0.38, 0.3, 0.76, 0.5, 0.12); x.fill(); x.save(); x.globalCompositeOperation = 'destination-out'; for (const k of [-0.27, 0.27]) { x.beginPath(); x.arc(k, -0.1, 0.2, 0, 7); x.fill(); } x.restore(); }),
+    pen: P(() => { poly([-0.82, 0.86], [-0.68, 0.24], [0.3, -0.74], [0.76, -0.28], [-0.22, 0.7]); x.lineWidth = 0.3; x.beginPath(); x.moveTo(0.52, -0.92); x.lineTo(0.94, -0.5); x.stroke(); }),
     back: P(() => poly([-0.8, 0], [0.1, -0.75], [0.1, -0.28], [0.75, -0.28], [0.75, 0.28], [0.1, 0.28], [0.1, 0.75])),
     flag: P(() => { G.rr(-0.62, -0.92, 0.2, 1.84, 0.08); x.fill(); poly([-0.36, -0.84], [0.82, -0.36], [-0.36, 0.16]); }),
     net: P(() => { x.lineWidth = 0.24; for (const [a, r] of [[0, 0.95], [0, 0.55]]) { x.beginPath(); x.arc(a, 0.5, r, -Math.PI * 0.8, -Math.PI * 0.2); x.stroke(); } x.beginPath(); x.arc(0, 0.5, 0.18, 0, 7); x.fill(); }),

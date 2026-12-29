@@ -11,23 +11,23 @@
   };
   SF.AILV = [[0.78, 1.14], [1, 1], [1.08, 0.93]]; // 電腦難度對應的傷害與承傷
   // 角色平衡：[傷害倍率, 承傷倍率]，由大量電腦對戰調出來
-  SF.POW = { cobble: [1.265, 0.77], flurry: [1.1, 0.59], dewcap: [0.877, 1.069], flick: [0.726, 1.352], inkwell: [1.05, 0.936], timber: [1.121, 0.895], skid: [0.975, 0.959], moonpip: [0.9, 1.104], hemly: [0.706, 1.382], rumble: [0.926, 1.065] };
+  SF.POW = { cobble: [1.265, 0.77], flurry: [1.1, 0.59], dewcap: [0.877, 1.069], flick: [0.726, 1.352], inkwell: [1.05, 0.936], timber: [1.121, 0.895], skid: [0.975, 0.959], moonpip: [1.125, 0.875], hemly: [0.706, 1.382], rumble: [0.926, 1.065] };
   // 多人模式專用微調：[傷害倍率, 承傷倍率]
-  SF.MULTI = { king: { cobble: [0.835, 1.196], flurry: [0.78, 1.24], dewcap: [1.006, 1.011], flick: [1.475, 0.692], inkwell: [0.909, 1.111], timber: [0.908, 1.097], skid: [1.172, 0.881], moonpip: [0.95, 1.045], hemly: [1.3, 0.77], rumble: [1.023, 0.973] },
-    moon: { cobble: [0.821, 1.215], flurry: [1.011, 0.956], dewcap: [1.041, 0.969], flick: [1.285, 0.771], inkwell: [0.833, 1.187], timber: [0.909, 1.082], skid: [1.066, 0.953], moonpip: [0.762, 1.225], hemly: [1.563, 0.626], rumble: [0.828, 1.191] },
-    zone: { cobble: [0.93, 1.069], dewcap: [0.784, 1.244], flick: [1.433, 0.702], inkwell: [0.69, 1.43], timber: [1.206, 0.838], skid: [1.665, 0.596], moonpip: [0.72, 1.39], hemly: [1.428, 0.726], rumble: [1.225, 0.81], flurry: [0.768, 1.312] }, ffa: { cobble: [0.896, 1.118], flurry: [0.907, 1.088], dewcap: [1.123, 0.912], flick: [1.268, 0.808], inkwell: [0.957, 1.053], timber: [1.035, 0.966], skid: [1.021, 1.015], moonpip: [0.85, 1.17], hemly: [0.964, 1.032], rumble: [1.048, 0.953] },
-    royale: { cobble: [0.802, 1.205], flurry: [0.952, 1.033], dewcap: [0.924, 1.099], flick: [1.36, 0.741], inkwell: [1, 0.986], timber: [1.049, 0.945], skid: [1.145, 0.875], moonpip: [1.071, 0.893], hemly: [1.151, 0.855], rumble: [1.133, 0.874] },
-    duo: { cobble: [0.861, 1.164], flurry: [0.948, 1.038], dewcap: [0.901, 1.125], flick: [1.365, 0.749], inkwell: [1.011, 0.998], timber: [1.025, 0.972], skid: [0.982, 1.052], moonpip: [0.845, 1.19], hemly: [1.087, 0.915], rumble: [1.045, 0.955] },
-    dark: { cobble: [0.829, 1.205], flurry: [0.911, 1.084], dewcap: [1.158, 0.884], flick: [1.393, 0.732], inkwell: [0.972, 1.036], timber: [0.986, 1.013], skid: [1.015, 1.021], moonpip: [0.825, 1.2], hemly: [0.958, 1.038], rumble: [1.009, 0.987] },
-    gift: { cobble: [0.98, 1.019], flurry: [0.922, 1.071], dewcap: [1.062, 0.962], flick: [1.225, 0.835], inkwell: [0.815, 1.227], timber: [0.969, 1.03], skid: [1.161, 0.889], moonpip: [0.87, 1.135], hemly: [1.048, 0.95], rumble: [1.058, 0.944] },
-    flag: { cobble: [1.091, 0.914], flurry: [1, 0.996], dewcap: [1.05, 0.952], flick: [1.089, 0.916], inkwell: [0.832, 1.202], timber: [1.161, 0.862], skid: [1.309, 0.76], moonpip: [1.034, 0.966], hemly: [1.197, 0.835], rumble: [1.067, 0.936] } };
+  SF.MULTI = { king: { cobble: [0.835, 1.196], flurry: [0.78, 1.24], dewcap: [1.006, 1.011], flick: [1.475, 0.692], inkwell: [0.909, 1.111], timber: [0.908, 1.097], skid: [1.172, 0.881], moonpip: [0.829, 1.21], hemly: [1.3, 0.77], rumble: [1.023, 0.973] },
+    moon: { cobble: [0.821, 1.215], flurry: [1.011, 0.956], dewcap: [1.041, 0.969], flick: [1.285, 0.771], inkwell: [0.833, 1.187], timber: [0.909, 1.082], skid: [1.066, 0.953], moonpip: [0.665, 1.419], hemly: [1.563, 0.626], rumble: [0.828, 1.191] },
+    zone: { cobble: [0.93, 1.069], dewcap: [0.784, 1.244], flick: [1.433, 0.702], inkwell: [0.69, 1.43], timber: [1.206, 0.838], skid: [1.665, 0.596], moonpip: [0.628, 1.61], hemly: [1.428, 0.726], rumble: [1.225, 0.81], flurry: [0.768, 1.312] }, ffa: { cobble: [0.896, 1.118], flurry: [0.907, 1.088], dewcap: [1.123, 0.912], flick: [1.268, 0.808], inkwell: [0.957, 1.053], timber: [1.035, 0.966], skid: [1.021, 1.015], moonpip: [0.787, 1.278], hemly: [0.964, 1.032], rumble: [1.048, 0.953] },
+    royale: { cobble: [0.802, 1.205], flurry: [0.952, 1.033], dewcap: [0.924, 1.099], flick: [1.36, 0.741], inkwell: [1, 0.986], timber: [1.049, 0.945], skid: [1.145, 0.875], moonpip: [0.965, 1.0], hemly: [1.151, 0.855], rumble: [1.133, 0.874] },
+    duo: { cobble: [0.861, 1.164], flurry: [0.948, 1.038], dewcap: [0.901, 1.125], flick: [1.365, 0.749], inkwell: [1.011, 0.998], timber: [1.025, 0.972], skid: [0.982, 1.052], moonpip: [0.828, 1.227], hemly: [1.087, 0.915], rumble: [1.045, 0.955] },
+    dark: { cobble: [0.829, 1.205], flurry: [0.911, 1.084], dewcap: [1.158, 0.884], flick: [1.393, 0.732], inkwell: [0.972, 1.036], timber: [0.986, 1.013], skid: [1.015, 1.021], moonpip: [0.75, 1.335], hemly: [0.958, 1.038], rumble: [1.009, 0.987] },
+    gift: { cobble: [0.98, 1.019], flurry: [0.922, 1.071], dewcap: [1.062, 0.962], flick: [1.225, 0.835], inkwell: [0.815, 1.227], timber: [0.969, 1.03], skid: [1.161, 0.889], moonpip: [0.876, 1.139], hemly: [1.048, 0.95], rumble: [1.058, 0.944] },
+    flag: { cobble: [1.091, 0.914], flurry: [1, 0.996], dewcap: [1.05, 0.952], flick: [1.089, 0.916], inkwell: [0.832, 1.202], timber: [1.161, 0.862], skid: [1.309, 0.76], moonpip: [0.902, 1.118], hemly: [1.197, 0.835], rumble: [1.067, 0.936] } };
   SF.newMods = () => ({ dmg: 1, hp: 1, spd: 1, cd: 1, kb: 1, vamp: 0, jumps: 0, dashes: 0, dashCd: 1, splat: 1, arm: 1, ult: 1, charm: 0, def: 1, size: 1 });
 
   const big0 = (h, K) => (h.lvl || 1) >= 3 || K * 60 > 8.2;
 
   class Fighter {
     constructor(w, c, i) {
-      this.w = w; this.i = i; this.def = SF.fighter(c.id); this.team = c.team; this.human = !!c.human; this.me = c.me === undefined ? this.human : !!c.me; this.ai = c.ai || null; this.name = c.name || this.def.name; this.pre = c.pre || '';
+      this.w = w; this.i = i; this.def = SF.fighter(c.id); this.team = c.team; this.human = !!c.human; this.me = c.me === undefined ? this.human : !!c.me; this.ai = c.ai || null; this.nick = c.name ? 1 : 0; this.name = c.name || this.def.name; /* nick：有自己的名字，換角色時不改 */
       this.base = c.mods ? Object.assign({}, c.mods) : SF.newMods(); this.pure = !c.mods; this.extra = {}; this.boss = c.boss || 0; this.dummy = c.dummy || 0; this.alt = c.alt || 0; this.hp = 1; this.hpMax = 0; this.dashMax = this.dashes = 0; this.refresh(1); if (c.hp) this.hp = Math.min(this.hpMax, c.hp);
       this.ult = c.ult || 0; this.stocks = c.stocks === undefined ? -1 : c.stocks;
       this.stat = { ko: 0, death: 0, fall: 0, dmg: 0, taken: 0, combo: 0, perfect: 0, splat: 0, item: 0, gu: 0, zone: 0 };
@@ -35,7 +35,7 @@
       this.clear();
       this.cdS = 0; this.dashT = 0; this.ore = 0; this.carry = null; this.giftT = 0; this.perfCd = 0; this.dizCd = 0;
       this.item = null; this.charm = this.mods.charm;
-      this.lastHitBy = null; this.lastHitT = 0; this.comboN = 0; this.comboT = 0;
+      this.lastHitBy = null; this.lastHitT = 0; this.comboN = 0; this.comboT = 0; this.streakN = 0; this.streakT = 0;
       this.x = this.y = this.z = this.vx = this.vy = this.vz = 0; this.px = this.py = this.pz = 0; this.pdir = 0;
     }
     clear() {
@@ -80,6 +80,7 @@
 
   // 大招的局部暫停：半徑（公尺）、停多久、同一個人多久內不會再被停一次（每秒 60 格）
   const HALT = (SF.HALT = { r: 6, n: 18, cd: 240 });
+  SF.STREAK = 900; // 連殺：最後一次擊倒後幾格內再擊倒才算連續（15 秒）
   SF.AIRGAP = 14; // 失重模式：空中普攻收招之後，再隔幾格才能打下一次
   SF.DROP = 0.65; // 犀霸和對手一起摔出場外時，對手先掉出去的機率
   // 閃避起步的速度（公尺/秒），整段大約滑 2 公尺
@@ -701,11 +702,13 @@
       f.set('dead'); f.fly = 0; f.hp = 0; this.koed(f, f.lastHitBy, 'fall');
     }
     koed(v, by, type) {
-      if (by === v) by = null; v.stat.death++; if (type === 'fall') v.stat.fall++; if (by) by.stat.ko++;
-      this.emit('ko', { v, by, type, x: v.x, y: v.y, z: v.z }); v.item = null; if (this.rules.drop) this.rules.drop(v, by); v.waiting = this.rules.onKO(v, by, type); v.respawnT = this.rules.wait || 190;
+      if (by === v) by = null; const n = by ? (by.streakN = this.streak(by) + 1) : 0; if (by) by.streakT = this.t; v.stat.death++; if (type === 'fall') v.stat.fall++; if (by) by.stat.ko++;
+      this.emit('ko', { v, by, type, n, x: v.x, y: v.y, z: v.z }); v.item = null; if (this.rules.drop) this.rules.drop(v, by); v.waiting = this.rules.onKO(v, by, type); v.respawnT = v.respawnN = this.rules.wait || 190;
       if (by) by.ult = Math.min(100, by.ult + 12);
       if (!v.waiting && v.stocks === 0) v.gone = 1;
     }
+    // 連殺數：最後一次擊倒之後 15 秒內有效。自己倒下不會中斷，過了時間才重算
+    streak(f) { return f.streakN && this.t - f.streakT <= SF.STREAK ? f.streakN : 0; }
     // 飛行物和落擊在暫停圈裡也要一起停，否則被停住的人一恢復就會中招
     halted(o) { for (const q of this.halts) if (U.hyp(o.x - q.x, o.z - q.z) < q.r) return true; return false; }
     superFreeze(f) {
@@ -720,7 +723,7 @@
       this.emit('super', { f, n, who: n ? this.fighters : [] });
     }
     /* ---------- 技能共用 ---------- */
-    morph(f, id) { this.loose(f); for (const o of this.fighters) if (o.by === f) o.by = null; f.def = SF.fighter(id); f.rapidT = 0; const st = f.state; f.refresh(); f.cdS = 60; f.cdMax = 60; f.name = f.pre ? SF.L(`${f.pre} ${f.def.name.en || f.def.name}`, `${f.pre} ${f.def.name.zh || f.def.name}`) : f.def.name; f.chain = 0; f.st = { gauge: 0 }; if (st !== 'dead' && st !== 'spawn' && st !== 'out') { f.set('free'); f.inv = Math.max(f.inv, 40); } this.emit('morph', { f, id, x: f.x, y: f.y, z: f.z }); }
+    morph(f, id) { this.loose(f); for (const o of this.fighters) if (o.by === f) o.by = null; f.def = SF.fighter(id); f.rapidT = 0; const st = f.state; f.refresh(); f.cdS = 60; f.cdMax = 60; if (!f.nick) f.name = f.def.name; f.chain = 0; f.st = { gauge: 0 }; if (st !== 'dead' && st !== 'spawn' && st !== 'out') { f.set('free'); f.inv = Math.max(f.inv, 40); } this.emit('morph', { f, id, x: f.x, y: f.y, z: f.z }); }
     warp(f, x, y, z, quiet) { if (!quiet) this.emit('blink', { f, x0: f.x, y0: f.y, z0: f.z, x1: x, y1: y, z1: z }); f.x = f.px = x; f.y = f.py = y; f.z = f.pz = z; f.vx = f.vy = f.vz = 0; f.ground = false; f.gs = null; f.zip = null; f.ter = 0; this.ter.push(f, f.r, f.h); this.unstick(f, AIR); f.px = f.x; f.pz = f.z; }
     loose(v) { if (v.grab) { v.grab.held = null; v.grab.set('free'); v.grab = null; } v.held = null; v.zip = null; v.ledge = null; v.padT = 0; }
     credit(v, by) { v.lastHitBy = by; v.lastHitT = 330; }
@@ -802,7 +805,7 @@ let slow = 1; for (const q of this.fighters) if (q.wslow > 0 && q.team === f.tea
         if (p.puddle && p.age % p.trail === 0 && ter.ground(p.x, p.z, p.y + 0.5, 0) > -20) this.zone(Object.assign({ x: p.x, z: p.z, owner: f }, p.puddle));
         if (p.rehit && p.age % p.rehit === 0) p.hs.clear();
         // 引力球：把附近的敵人往球裡拉
-        if (p.pullR) { for (const o of this.foes(f)) { if (o.isInv() || o.peace > 0 || o.boss || Math.abs(o.y - p.y) > 2.4) continue; const dx = p.x - o.x, dz = p.z - o.z, d = U.hyp(dx, dz); if (d > p.pullR) continue; const k = (p.pull * (1 - d / (p.pullR + 1)) + 1.6) / o.weight * (o.armT > 0 ? 0.3 : 1); if (d > 0.35) { const ox = o.x, oz = o.z, q = Math.min(d, k * T); o.x += (dx / d) * q; o.z += (dz / d) * q; if (this.ter.within(o.x, o.y, o.z, o.h)) { o.x = ox; o.z = oz; } } if (p.age % 24 === 0 && d < 1.8) this.chip(o, 9, f); this.credit(o, f); } this.dangers.push({ x: p.x, z: p.z, r: p.pullR * 0.8, t: 30, owner: f }); }
+        if (p.pullR) { for (const o of this.foes(f)) { if (o.isInv() || o.peace > 0 || o.boss || Math.abs(o.y - p.y) > 2.4) continue; const dx = p.x - o.x, dz = p.z - o.z, d = U.hyp(dx, dz); if (d > p.pullR) continue; const q0 = 1 - d / p.pullR, k = (p.pull * q0 * q0 * (0.35 + 0.65 * q0)) / o.weight /* 引力隨距離快速衰減：球心最強，外圍幾乎走得開 */ * (o.armT > 0 ? 0.3 : 1); if (d > 0.35) { const ox = o.x, oz = o.z, q = Math.min(d, k * T); o.x += (dx / d) * q; o.z += (dz / d) * q; if (this.ter.within(o.x, o.y, o.z, o.h)) { o.x = ox; o.z = oz; } } if (p.age % 24 === 0 && d < 1.8) this.chip(o, 9, f); this.credit(o, f); } this.dangers.push({ x: p.x, z: p.z, r: p.pullR * 0.8, t: 30, owner: f }); }
         if (p.hit && p.age > 1) for (const q of this.props) if (q.hitable && !q.gone && q.age > 14 && !p.hs.has(q) && U.hyp(p.x - q.x, p.z - q.z) < p.r + q.r && Math.abs(p.y - q.y - 0.6) < 1) { p.hs.add(q); this.hitProp(q, p.hit.dmg, f, 4); if (!p.pierce) { p.life = 0; this.endProj(p); break; } }
         if (p.gone || p.age < p.arm || !p.hit) continue;
         for (const o of this.foes(f)) {

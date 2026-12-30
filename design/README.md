@@ -6,6 +6,7 @@
 - [`level/`](level/)：每張地圖一份，附俯視圖；[`level/plan.md`](level/plan.md) 是每種模式的地圖規劃
 - [`rules.md`](rules.md)：所有角色、地圖、模式都要遵守的規則
 - [`balance.md`](balance.md)：最近一次的勝率與測法
+- [`performance.md`](performance.md)：處理器和顯示卡時間的量測、每一項改動的前後數字
 - [`teams.md`](teams.md)：2 對 2 的隊伍勝率分析，用條件機率看搭配和增益的效果
 
 ## 一份設計檔有兩種內容

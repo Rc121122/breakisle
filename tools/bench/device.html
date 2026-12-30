@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Breakisle speed test</title>
+<meta name="claude:search" content="A speed test for the 3D browser game Breakisle. Start it and watch the old and new versions play the same two matches in turns, then copy the table of timings for the processor and the graphics chip. Dark purple page with yellow buttons. Also known as a benchmark or frame rate test.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+/*FONTS*/
+:root{color-scheme:dark;--bg:#1f1430;--card:#33224d;--ink:#fff6e3;--dim:#cbbbe0;--sun:#ffcf33;--warn:#ff9d8f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:700 16px/1.55 "SF Sans",system-ui,sans-serif}
+main{max-width:720px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 20px) 16px 48px}
+h1{font-size:30px;line-height:1.15;font-weight:900;margin:0 0 10px;color:var(--sun)}[hidden]{display:none!important}h2{font-size:20px;font-weight:900;margin:26px 0 8px}
+p{margin:0 0 12px}ol{margin:0 0 18px;padding-left:22px}li{margin:4px 0}
+button{font:inherit;font-weight:900;min-height:48px;padding:0 22px;border:0;border-radius:14px;background:var(--sun);color:#1f1430;margin:4px 8px 4px 0}button:disabled{opacity:.5}button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+#stage{position:fixed;inset:0;display:none;background:#1f1430}#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#bar{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);transform:translateX(-50%);width:min(86vw,360px);background:var(--bg);border-radius:12px;padding:8px 12px 10px;display:none;z-index:2;text-align:center;font-size:14px}
+#bar div{height:6px;border-radius:3px;background:var(--card);margin-top:6px;overflow:hidden}#fill{display:block;height:100%;width:0;background:var(--sun)}
+body.run{overflow:hidden}body.run main{display:none}body.run #stage,body.run #bar{display:block}
+#res{display:none}body.done #res{display:block}body.done #intro{display:none}
+.wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}th{text-align:left;padding:14px 6px 4px;color:var(--sun);font-weight:900}td{padding:6px;border-bottom:1px solid var(--card)}td:not(:first-child),thead th:not(:first-child){text-align:right;white-space:nowrap}thead th{color:var(--dim)}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow-y:auto;background:#120a1f;border-radius:12px;padding:12px;margin:8px 0;font:12px/1.45 ui-monospace,Menlo,monospace;-webkit-user-select:all;user-select:all}
+#warn{color:var(--warn)}#warn:empty{display:none}#info,#note{color:var(--dim)}#note{min-height:1.6em}
+</style>
+</head>
+<body>
+<div id="stage" aria-hidden="true"></div>
+<div id="bar" role="status"><span id="step"></span><div><i id="fill"></i></div></div>
+<main>
+<section id="intro">
+<h1>Breakisle speed test</h1>
+<p>The old and the new version play the same two matches in turns: old, new, new, old. It takes about four minutes and you only watch.</p>
+<p>For numbers that can be compared:</p>
+<ol><li>Plug the device in and turn low power mode off.</li><li>Close every other app and tab, then wait a few minutes if it feels warm.</li><li>Hold a phone sideways, the way you play, and keep it that way.</li><li>Tap Start and leave this page open until it says Finished.</li></ol>
+</section>
+<section id="res"><h1 id="head">Finished</h1><p id="info"></p><p id="warn"></p><p>Copy the result and paste it into the chat.</p><button id="copy">Copy result</button><button id="send" hidden>Send to Claude</button><div id="note" role="status"></div><div class="wrap"><table><thead><tr><th></th><th>Old</th><th>New</th><th>Change</th></tr></thead><tbody id="rows"></tbody></table></div><h2>Result</h2><pre id="code"></pre></section>
+<button id="go">Start</button>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>window.THREE||document.write('<script src="https://unpkg.com/three@0.160.0/build/three.min.js"><\/script>')</script>
+<!--SCRIPTS-->
+</body>
+</html>

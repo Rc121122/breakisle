@@ -65,6 +65,17 @@
   }
   V.GB = GB;
 
+  /* ---------- 陰影 ----------
+     three 的柔邊陰影每個像素讀 17 次陰影貼圖，但位移只有半格和一格，實際只碰到 3x3 個不同的格子。
+     改成 9 次各讀一次，再照原本的次數加權，算出來的影子一模一樣 */
+  { const k = 'shadowmap_pars_fragment', t = T3.ShaderChunk[k], i = t.indexOf('vec2 texelSize = vec2( 1.0 ) / shadowMapSize;'), e = '( 1.0 / 17.0 );', j = t.indexOf(e);
+    if (i > 0 && j > i) T3.ShaderChunk[k] = t.slice(0, i) + `vec2 tx = vec2( 1.0 ) / shadowMapSize, sp = shadowCoord.xy * shadowMapSize, sc = ( floor( sp ) + 0.5 ) * tx, sd = step( 0.5, fract( sp ) ); float sz = shadowCoord.z;
+			vec3 r0 = vec3( texture2DCompare( shadowMap, sc - tx, sz ), texture2DCompare( shadowMap, sc + vec2( 0.0, - tx.y ), sz ), texture2DCompare( shadowMap, sc + vec2( tx.x, - tx.y ), sz ) );
+			vec3 r1 = vec3( texture2DCompare( shadowMap, sc - vec2( tx.x, 0.0 ), sz ), texture2DCompare( shadowMap, sc, sz ), texture2DCompare( shadowMap, sc + vec2( tx.x, 0.0 ), sz ) );
+			vec3 r2 = vec3( texture2DCompare( shadowMap, sc + vec2( - tx.x, tx.y ), sz ), texture2DCompare( shadowMap, sc + vec2( 0.0, tx.y ), sz ), texture2DCompare( shadowMap, sc + tx, sz ) );
+			vec3 rw = vec3( 1.0 - sd.x, 2.0, sd.x );
+			shadow = ( dot( r0 + r2, vec3( 1.0 ) ) + r1.x + r1.z + 2.0 * dot( r1, rw ) + dot( mix( r0, r2, sd.y ), rw ) ) * ( 1.0 / 17.0 );` + t.slice(j + e.length); }
+
   /* ---------- 卡通材質 ---------- */
   const ramp = new T3.DataTexture(new Uint8Array([92, 92, 92, 255, 150, 150, 150, 255, 222, 222, 222, 255, 255, 255, 255, 255]), 4, 1, T3.RGBAFormat); ramp.minFilter = ramp.magFilter = T3.NearestFilter; ramp.needsUpdate = true;
   // 角色的明暗：兩段為主，交界收得很窄，低面數也看不出稜角
@@ -140,12 +151,15 @@
       if (!force && this.w === w && this.h === h && this.ms === ms) return; this.ms = ms; // 大小沒變就不要重配，手機的工具列一動就會叫一次
       for (const k of ['a', 'b', 'c']) if (this[k]) this[k].dispose(); const o = { minFilter: T3.LinearFilter, magFilter: T3.LinearFilter, generateMipmaps: false };
       this.a = new T3.WebGLRenderTarget(w, h, Object.assign({ samples: ms }, o)); const q = 4; this.b = new T3.WebGLRenderTarget(Math.max(2, (w / q) | 0), Math.max(2, (h / q) | 0), Object.assign({ depthBuffer: false }, o)); this.c = this.b.clone(); this.w = w; this.h = h; this.u.asp.value = w / h;
+      // 主畫面的深度畫完就沒用了：不必縮成單一取樣再存回記憶體，手機的顯示卡省下一整趟搬運
+      this.r.properties.get(this.a).__ignoreDepthValues = true;
     }
     pass(m, t) { this.mesh.material = m; this.r.setRenderTarget(t); this.r.render(this.sc, this.cam); }
+    // render 自己會先清畫面。這裡不要再清一次：清完接著畫陰影，等於把空畫面白白存一趟
     // 只要畫面、不要特效：先畫到多重取樣的緩衝，再原樣貼上螢幕。這樣螢幕本身就不用再開一份多重取樣
-    plain(scene, cam) { const r = this.r; r.setRenderTarget(this.a); r.clear(); r.render(scene, cam); const sh = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = false; this.uc.tD.value = this.a.texture; this.pass(this.copy, null); r.shadowMap.autoUpdate = sh; }
+    plain(scene, cam) { const r = this.r; r.setRenderTarget(this.a); r.render(scene, cam); const sh = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = false; this.uc.tD.value = this.a.texture; this.pass(this.copy, null); r.shadowMap.autoUpdate = sh; }
     render(scene, cam) {
-      const r = this.r; r.setRenderTarget(this.a); r.clear(); r.render(scene, cam);
+      const r = this.r; r.setRenderTarget(this.a); r.render(scene, cam);
       const sh = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = false;
       this.ub.tD.value = this.a.texture; this.ub.px.value.set(1 / this.w, 1 / this.h); this.pass(this.bright, this.b);
       this.ug.tD.value = this.b.texture; this.ug.d.value.set(1.3 / this.b.width, 0); this.pass(this.blur, this.c); this.ug.tD.value = this.c.texture; this.ug.d.value.set(0, 1.3 / this.b.height); this.pass(this.blur, this.b);

@@ -2664,7 +2664,7 @@ let slow = 1; for (const q of this.fighters) if (q.wslow > 0 && q.team === f.tea
   const { U } = SF, N = (SF.Net = {}), enc = new TextEncoder(), dec = new TextDecoder();
   N.VER = 'ac988d6caa'; N.MAX = 4;
   // 給人看的版本編號（src/VERSION）與這一份檔案的編號，建置時填入；能不能連線只看上面的 VER
-  N.REL = '1.10.4'; N.BUILD = '457a98'; N.rel = (v) => (/^\d{1,4}(\.\d{1,4}){1,2}$/.test(v) ? v : ''); // 對方傳來的編號要先檢查格式
+  N.REL = '1.10.5'; N.BUILD = '085ea6'; N.rel = (v) => (/^\d{1,4}(\.\d{1,4}){1,2}$/.test(v) ? v : ''); // 對方傳來的編號要先檢查格式
   N.newer = (a, b) => { const p = (v) => (N.rel(v) || '0').split('.').map(Number), A = p(a), B = p(b); for (let i = 0; i < 3; i++) { const d = (A[i] || 0) - (B[i] || 0); if (d) return d; } return 0; };
   /* ---------- 玩家名稱：最多十個字，只收英文、中文、數字。別人傳來的名字也一律先過這一關 ---------- */
   N.NAMEMAX = 10; const BADCH = /[^A-Za-z0-9\u3400-\u4dbf\u4e00-\u9fff]/g;
@@ -2896,6 +2896,32 @@ let slow = 1; for (const q of this.fighters) if (q.wslow > 0 && q.team === f.tea
 })();
 </script>
 <script>
+/* ==== 09x-server.js ==== */
+// 伺服器連線的插座：先把位置留好，還沒接上。網址是空的，所以不會連出去，遊戲裡也還沒有任何地方用到它。
+// 之後要接：在 URL 填 wss:// 開頭的網址，再從 23-online.js 呼叫。這個檔案是公開的，不要放金鑰或伺服器的內部規則。
+(function () {
+  const N = SF.Net, S = (N.server = { URL: '' });
+  S.ready = () => /^wss:\/\/[a-z0-9.-]+$/i.test(S.URL);
+
+  // 用法：const k = S.socket('/路徑'); k.onmsg = (資料) => …; k.onclose = () => …; await k.open(); k.send(字串或 Uint8Array); k.close();
+  // state：off 還沒連、wait 連線中、on 通了、end 結束。結束後要再連就開一個新的
+  S.socket = (path) => {
+    let w = null, no = null;
+    const k = { state: 'off', onmsg() {}, onclose() {} };
+    const end = () => { if (k.state === 'end') return; const was = k.state; k.state = 'end'; if (no) no(new Error('closed')); if (w) try { w.close(); } catch (e) { /* 已經關了 */ } if (was === 'on') k.onclose(); };
+    k.open = () => new Promise((ok, bad) => {
+      if (!S.ready()) return bad(new Error('off')); if (k.state !== 'off') return bad(new Error('used'));
+      k.state = 'wait'; no = bad; w = new WebSocket(S.URL + path); w.binaryType = 'arraybuffer';
+      w.onopen = () => { if (k.state !== 'wait') return; k.state = 'on'; no = null; ok(k); };
+      w.onmessage = (e) => { if (k.state === 'on') k.onmsg(typeof e.data === 'string' ? e.data : new Uint8Array(e.data)); };
+      w.onclose = w.onerror = end;
+    });
+    k.send = (d) => { if (k.state !== 'on') return false; w.send(d); return true; };
+    k.close = end; return k;
+  };
+})();
+</script>
+<script>
 /* ==== 10-gfx.js ==== */
 // 繪圖底層：幾何拼裝器、卡通材質、描邊、程序貼圖、後製
 (function () {
@@ -2963,6 +2989,17 @@ let slow = 1; for (const q of this.fighters) if (q.wslow > 0 && q.team === f.tea
     get empty() { return !this.p.length; }
   }
   V.GB = GB;
+
+  /* ---------- 陰影 ----------
+     three 的柔邊陰影每個像素讀 17 次陰影貼圖，但位移只有半格和一格，實際只碰到 3x3 個不同的格子。
+     改成 9 次各讀一次，再照原本的次數加權，算出來的影子一模一樣 */
+  { const k = 'shadowmap_pars_fragment', t = T3.ShaderChunk[k], i = t.indexOf('vec2 texelSize = vec2( 1.0 ) / shadowMapSize;'), e = '( 1.0 / 17.0 );', j = t.indexOf(e);
+    if (i > 0 && j > i) T3.ShaderChunk[k] = t.slice(0, i) + `vec2 tx = vec2( 1.0 ) / shadowMapSize, sp = shadowCoord.xy * shadowMapSize, sc = ( floor( sp ) + 0.5 ) * tx, sd = step( 0.5, fract( sp ) ); float sz = shadowCoord.z;
+			vec3 r0 = vec3( texture2DCompare( shadowMap, sc - tx, sz ), texture2DCompare( shadowMap, sc + vec2( 0.0, - tx.y ), sz ), texture2DCompare( shadowMap, sc + vec2( tx.x, - tx.y ), sz ) );
+			vec3 r1 = vec3( texture2DCompare( shadowMap, sc - vec2( tx.x, 0.0 ), sz ), texture2DCompare( shadowMap, sc, sz ), texture2DCompare( shadowMap, sc + vec2( tx.x, 0.0 ), sz ) );
+			vec3 r2 = vec3( texture2DCompare( shadowMap, sc + vec2( - tx.x, tx.y ), sz ), texture2DCompare( shadowMap, sc + vec2( 0.0, tx.y ), sz ), texture2DCompare( shadowMap, sc + tx, sz ) );
+			vec3 rw = vec3( 1.0 - sd.x, 2.0, sd.x );
+			shadow = ( dot( r0 + r2, vec3( 1.0 ) ) + r1.x + r1.z + 2.0 * dot( r1, rw ) + dot( mix( r0, r2, sd.y ), rw ) ) * ( 1.0 / 17.0 );` + t.slice(j + e.length); }
 
   /* ---------- 卡通材質 ---------- */
   const ramp = new T3.DataTexture(new Uint8Array([92, 92, 92, 255, 150, 150, 150, 255, 222, 222, 222, 255, 255, 255, 255, 255]), 4, 1, T3.RGBAFormat); ramp.minFilter = ramp.magFilter = T3.NearestFilter; ramp.needsUpdate = true;
@@ -3039,12 +3076,15 @@ let slow = 1; for (const q of this.fighters) if (q.wslow > 0 && q.team === f.tea
       if (!force && this.w === w && this.h === h && this.ms === ms) return; this.ms = ms; // 大小沒變就不要重配，手機的工具列一動就會叫一次
       for (const k of ['a', 'b', 'c']) if (this[k]) this[k].dispose(); const o = { minFilter: T3.LinearFilter, magFilter: T3.LinearFilter, generateMipmaps: false };
       this.a = new T3.WebGLRenderTarget(w, h, Object.assign({ samples: ms }, o)); const q = 4; this.b = new T3.WebGLRenderTarget(Math.max(2, (w / q) | 0), Math.max(2, (h / q) | 0), Object.assign({ depthBuffer: false }, o)); this.c = this.b.clone(); this.w = w; this.h = h; this.u.asp.value = w / h;
+      // 主畫面的深度畫完就沒用了：不必縮成單一取樣再存回記憶體，手機的顯示卡省下一整趟搬運
+      this.r.properties.get(this.a).__ignoreDepthValues = true;
     }
     pass(m, t) { this.mesh.material = m; this.r.setRenderTarget(t); this.r.render(this.sc, this.cam); }
+    // render 自己會先清畫面。這裡不要再清一次：清完接著畫陰影，等於把空畫面白白存一趟
     // 只要畫面、不要特效：先畫到多重取樣的緩衝，再原樣貼上螢幕。這樣螢幕本身就不用再開一份多重取樣
-    plain(scene, cam) { const r = this.r; r.setRenderTarget(this.a); r.clear(); r.render(scene, cam); const sh = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = false; this.uc.tD.value = this.a.texture; this.pass(this.copy, null); r.shadowMap.autoUpdate = sh; }
+    plain(scene, cam) { const r = this.r; r.setRenderTarget(this.a); r.render(scene, cam); const sh = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = false; this.uc.tD.value = this.a.texture; this.pass(this.copy, null); r.shadowMap.autoUpdate = sh; }
     render(scene, cam) {
-      const r = this.r; r.setRenderTarget(this.a); r.clear(); r.render(scene, cam);
+      const r = this.r; r.setRenderTarget(this.a); r.render(scene, cam);
       const sh = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = false;
       this.ub.tD.value = this.a.texture; this.ub.px.value.set(1 / this.w, 1 / this.h); this.pass(this.bright, this.b);
       this.ug.tD.value = this.b.texture; this.ug.d.value.set(1.3 / this.b.width, 0); this.pass(this.blur, this.c); this.ug.tD.value = this.c.texture; this.ug.d.value.set(0, 1.3 / this.b.height); this.pass(this.blur, this.b);
@@ -4297,7 +4337,7 @@ SF.V.CAST = {
       // 大場景：陰影範圍跟著鏡頭走。位置對齊陰影貼圖的格子，影子邊緣才不會閃
       if ((this.w.stage.big || (this.w.stage.nav || [0])[0] > 15) && this.sun.castShadow) { const L = this.sun, D = this.sd || (this.sd = L.position.clone()), q = this.sq || (this.sq = new T3.Quaternion().setFromRotationMatrix(new T3.Matrix4().lookAt(D, new T3.Vector3(), new T3.Vector3(0, 1, 0)))), v = new T3.Vector3(cx, 0, cz).applyQuaternion(q.clone().invert()), u = 38 / L.shadow.mapSize.x; v.x = Math.round(v.x / u) * u; v.y = Math.round(v.y / u) * u; v.applyQuaternion(q); L.target.position.copy(v); L.position.copy(v).add(D); L.target.updateMatrixWorld(); }
     }
-    dispose() { for (const v of this.zv.values()) if (v.free) v.free(); if (this.zp) this.zapFree(); this.sun.dispose(); /* 連同陰影貼圖，不丟的話每打一場就多佔 8 MB */ for (const v of this.f) v.m.dispose(); for (const v of this.f) for (const k of ['ring', 'blob', 'arrow', 'reach']) if (v[k] && v[k].geometry) v[k].geometry.dispose(); this.stage.dispose(); this.scene.traverse((o) => { if (o.isMesh && o.material && o.material.dispose && !o.material.isMeshToonMaterial) o.material.dispose(); }); this.fx.p.geo.dispose(); }
+    dispose() { for (const v of this.zv.values()) if (v.free) v.free(); if (this.zp) this.zapFree(); this.sun.dispose(); /* 連同陰影貼圖，不丟的話每打一場就多佔 8 MB */ for (const v of this.f) v.m.dispose(); for (const v of this.f) for (const k of ['ring', 'blob', 'arrow', 'reach']) if (v[k] && v[k].geometry) v[k].geometry.dispose(); this.stage.dispose(); this.scene.traverse((o) => { if (o.isMesh && o.material && o.material.dispose && !o.material.isMeshToonMaterial && !V.spare(o.material)) o.material.dispose(); }); this.fx.p.geo.dispose(); }
   }
   V.View = View; V.EL = EL;
 })();
@@ -4541,6 +4581,41 @@ SF.CUT = {
 };
 </script>
 <script>
+/* ==== 15z-ready.js ==== */
+// 開打前先準備好：著色器、模型、動作、小地圖都在倒數時做完，打到一半才不會卡一下
+(function () {
+  const T3 = THREE, { V } = SF, kept = new WeakSet();
+  // 編好的著色器留著，下一場直接用。three 在沒有材質使用時會丟掉，所以多記一次使用
+  V.hold = (r) => { for (const p of r.info.programs) if (!kept.has(p)) { kept.add(p); p.usedTimes++; } };
+  // 自己寫的著色器要留一份材質，three 才認得是同一支程式
+  const rep = new Map(), src = (m) => m.vertexShader + m.fragmentShader; V.spare = (m) => m.isShaderMaterial && rep.get(src(m)) === m;
+  // 打到一半才會第一次出現的東西各做一份樣品
+  const samples = () => {
+    const g = new T3.Group(), P = new T3.PlaneGeometry(1, 1), F = new V.FX(new T3.Scene(), { low: 1 }), flat = (o) => new T3.Mesh(P, new T3.MeshBasicMaterial(Object.assign({ color: 0xffffff }, o))), clear = { transparent: true, depthWrite: false };
+    const r = V.reach(); r.visible = true; g.add(r, F.bubble(1), V.column(1, 1, 1, 0xffffff, { m: 0 }));
+    g.add(flat({}), flat(clear), flat(Object.assign({ side: T3.DoubleSide }, clear)), flat(Object.assign({ fog: false }, clear)), flat(Object.assign({ fog: false, side: T3.DoubleSide }, clear)));
+    g.add(new T3.InstancedMesh(P, new T3.MeshBasicMaterial(Object.assign({ fog: false }, clear)), 1)); const t = V.toon({ transparent: true }), q = V.propGeo('needle'); g.add(new T3.Mesh(q, t), new T3.Mesh(q, V.ghost(0)));
+    for (const k in V.PROP) if (!/^m[A-Z]/.test(k)) g.add(V.prop(k));
+    return g;
+  };
+  // 第一格畫面把所有東西都真的畫一次，還沒出場的縮到看不見：編譯著色器、上傳頂點都在這一刻做完
+  let smp = null; const all = (o, f) => { f(o); for (const c of o.children) all(c, f); };
+  V.View.prototype.warm = function (r, draw) {
+    this.warmed = 1; smp = smp || samples(); const S = this.scene, back = [], tiny = 1e-6; S.add(smp);
+    const walk = (o) => { if (o !== smp && o.visible) { if (o.isMesh) { const f = o.frustumCulled; back.push(() => (o.frustumCulled = f)); o.frustumCulled = false; } o.children.forEach(walk); return; } const { x, y, z } = o.scale; back.push(() => o.scale.set(x, y, z)); o.scale.set(tiny, tiny, tiny); all(o, (c) => { const v = c.visible, f = c.frustumCulled; back.push(() => { c.visible = v; c.frustumCulled = f; }); c.visible = true; c.frustumCulled = false; }); };
+    S.children.slice().forEach((o) => { if (!o.isLight) walk(o); });
+    const G = this.fx.p.geo, n = G.instanceCount; if (!n) G.instanceCount = 1; // 第一顆粒子的大小還是 0，畫了也看不到
+    draw(); G.instanceCount = n; while (back.length) back.pop()(); S.traverse((o) => { const m = o.material; if (m && m.isShaderMaterial && !rep.has(src(m))) rep.set(src(m), m); }); S.remove(smp); V.hold(r);
+  };
+  // 倒數的每一格花兩毫秒：把這場角色的動作全部展開、把小地圖畫好。沒做完的，用到時再做
+  V.View.prototype.prep = function () {
+    if (this.todo && !this.todo.length) return; const clk = () => performance.now(), end = clk() + 2;
+    if (!this.todo) { const m = this.w.stage.big && this.hero && SF.HUD ? (SF.HUD.mp = SF.HUD.mini(this.w)) : null, L = (this.todo = []); if (m) L.push(() => m.row && m.row()); for (const v of this.f) for (const k in v.m.c.h.clips) L.push(() => { v.m.clip(k); }); }
+    while (this.todo.length && clk() < end) if (!this.todo[0]()) this.todo.shift();
+  };
+})();
+</script>
+<script>
 /* ==== 16-audio.js ==== */
 // 音效與配樂。聲音檔在 assets/audio（來源與授權見 assets/audio/CREDITS.txt），由專案檔案的 breakisle-audio/ 產生，切點表在 15y-cuts.js
 (function () {
@@ -4659,7 +4734,16 @@ SF.CUT = {
   const { U } = SF, C = { ink: '#1f1430', ink2: '#33234d', paper: '#fff6e3', paper2: '#f4e3c3', coral: '#ff5a4e', teal: '#16b8a6', yellow: '#ffcf33', sky: '#3fc7ff', dim: 'rgba(31,20,48,.72)', mute: '#8b7a9c' };
   const G = (SF.G = { C, id: 0, focus: null, items: [], prev: [], t: 0, press: null, anim: {} }); let x = null;
   SF.FONT = SF.FONT || '"SF Sans","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
-  G.begin = (ctx, W, H, dt) => { x = ctx; G.x = x; G.W = W; G.H = H; G.t += dt; G.dt = dt; G.port = H > W; G.s = G.port ? U.clamp(Math.min(W / 400, H / 800), 0.72, 1.5) : U.clamp(Math.min(W / 860, H / 420), 0.72, 1.7); G.items = []; x.clearRect(0, 0, W, H); x.lineJoin = 'round'; x.textBaseline = 'middle'; G.clicks = SF.I.ptr.filter((p) => p.t === 'u' && U.hyp(p.x - p.x0, p.y - p.y0) < 40); G.sa = G.sa || { l: 0, r: 0, t: 0, b: 0 }; };
+  /* 不動的零件（記分牌、按鈕、頭像）：連續兩格都一樣就畫成一張小圖，之後直接貼，不用每格重畫文字、圓框和裁切。
+     小圖和螢幕的格子對齊，貼出來和重畫的一模一樣。key 要包含所有會影響外觀的東西；位置和大小由這裡記 */
+  const bake = new Map(); let fno = 0, bk = '';
+  G.keep = (key, a, b, w, h, draw) => {
+    const r = SF.Game.ur || 1, id = `${key}|${a.toFixed(3)},${b.toFixed(3)},${w.toFixed(2)}`; let e = bake.get(id); if (!e) bake.set(id, (e = { c: null, n: -9, X: 0, Y: 0 }));
+    if (!e.c && e.n === fno - 1 && bake.size < 160) { e.X = Math.floor(a * r); e.Y = Math.floor(b * r); const c = SF.V.canvas(Math.ceil((a + w) * r) - e.X, Math.ceil((b + h) * r) - e.Y), o = x; x = G.x = c.getContext('2d'); x.setTransform(r, 0, 0, r, -e.X, -e.Y); x.lineJoin = 'round'; x.textBaseline = 'middle'; draw(); x = G.x = o; e.c = c; }
+    e.n = fno; if (e.c) { x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.drawImage(e.c, e.X, e.Y); x.restore(); } else draw();
+  };
+  const sweep = (all) => { for (const [k, e] of bake) if (all || e.n < fno - (e.c ? 90 : 1)) { if (e.c) e.c.width = e.c.height = 0; bake.delete(k); } };
+  G.begin = (ctx, W, H, dt) => { x = ctx; G.x = x; fno++; { const k = `${W},${H},${SF.Game.ur}`; if (k !== bk) { bk = k; sweep(1); } else if (fno % 32 === 0) sweep(); } G.W = W; G.H = H; G.t += dt; G.dt = dt; G.port = H > W; G.s = G.port ? U.clamp(Math.min(W / 400, H / 800), 0.72, 1.5) : U.clamp(Math.min(W / 860, H / 420), 0.72, 1.7); G.items = []; x.clearRect(0, 0, W, H); x.lineJoin = 'round'; x.textBaseline = 'middle'; G.clicks = SF.I.ptr.filter((p) => p.t === 'u' && U.hyp(p.x - p.x0, p.y - p.y0) < 40); G.sa = G.sa || { l: 0, r: 0, t: 0, b: 0 }; };
   G.end = () => {
     G.prev = G.items; const I = SF.I, L = G.items.filter((i) => !i.off); if (!L.length) return; if (!L.some((i) => i.id === G.focus)) G.focus = (L.find((i) => i.pri) || L[0]).id;
     const d = I.hit.left ? [-1, 0] : I.hit.right ? [1, 0] : I.hit.up ? [0, -1] : I.hit.down ? [0, 1] : null; if (d) { G.kb = true; const f = L.find((i) => i.id === G.focus); let b = null, bs = 1e9; for (const i of L) { if (i === f) continue; const dx = i.x + i.w / 2 - f.x - f.w / 2, dy = i.y + i.h / 2 - f.y - f.h / 2, a = dx * d[0] + dy * d[1], o = Math.abs(dx * d[1]) + Math.abs(dy * d[0]); if (a < 4) continue; const s = a + o * 2.2; if (s < bs) { bs = s; b = i; } } if (b) { G.focus = b.id; SF.A.play('move', 0.5); } } if (I.ptr.length) G.kb = false;
@@ -4711,7 +4795,7 @@ SF.CUT = {
     gear: P(() => { x.beginPath(); for (let i = 0; i < 16; i++) { const a = (i * Math.PI) / 8, r = i % 2 ? 0.66 : 0.95; x.lineTo(Math.cos(a - 0.12) * r, Math.sin(a - 0.12) * r); x.lineTo(Math.cos(a + 0.12) * r, Math.sin(a + 0.12) * r); } x.closePath(); x.fill(); x.save(); x.globalCompositeOperation = 'destination-out'; x.beginPath(); x.arc(0, 0, 0.3, 0, 7); x.fill(); x.restore(); }),
   };
   // 圖示先畫在離屏畫布，挖洞才不會挖穿底下的按鈕
-  const icc = {}; G.wipe = () => { for (const k in icc) delete icc[k]; }; G.icon = (k, a, b, r, c) => { c = c || C.ink; const id = k + c; let v = icc[id]; if (!v) { v = icc[id] = SF.V.canvas(128, 128); const o = x; x = v.getContext('2d'); x.translate(64, 64); G.ic[k](58, c); x = o; } const q = (r * 64) / 58; x.drawImage(v, a - q, b - q, q * 2, q * 2); };
+  const icc = {}; G.wipe = () => { for (const k in icc) delete icc[k]; sweep(1); }; G.icon = (k, a, b, r, c) => { c = c || C.ink; const id = k + c; let v = icc[id]; if (!v) { v = icc[id] = SF.V.canvas(128, 128); const o = x; x = v.getContext('2d'); x.translate(64, 64); G.ic[k](58, c); x = o; } const q = (r * 64) / 58; x.drawImage(v, a - q, b - q, q * 2, q * 2); };
   G.img = (c, a, b, w, h, r) => { if (!c) return; x.save(); if (r) { G.rr(a, b, w, h, r); x.clip(); } const k = Math.max(w / c.width, h / c.height), sw = w / k, sh = h / k; x.drawImage(c, (c.width - sw) / 2, (c.height - sh) / 2, sw, sh, a, b, w, h); x.restore(); };
 })();
 </script>
@@ -4731,6 +4815,8 @@ SF.CUT = {
   const dot = (a, b, r) => { const u = (G.t * 1.1) % 1, k = 1 + Math.sin(G.t * 6.9) * 0.08; x.save(); x.globalAlpha *= (1 - u) * 0.7; x.strokeStyle = '#ffcf33'; x.lineWidth = r * 0.35; x.beginPath(); x.arc(a, b, r * (1.1 + u * 1.2), 0, 7); x.stroke(); x.restore(); x.fillStyle = C.ink; x.beginPath(); x.arc(a, b, r * k + r * 0.36, 0, 7); x.fill(); x.fillStyle = '#ffcf33'; x.beginPath(); x.arc(a, b, r * k, 0, 7); x.fill(); x.fillStyle = 'rgba(255,255,255,.75)'; x.beginPath(); x.arc(a - r * 0.28, b - r * 0.32, r * 0.28, 0, 7); x.fill(); };
   const pic = (id, a, b, r, ring, off) => { x.save(); x.beginPath(); x.arc(a, b, r, 0, 7); x.fillStyle = css(SF.fighter(id).color2); x.fill(); x.clip(); const im = H.face[id]; if (im) x.drawImage(im, a - r * 1.08, b - r * 1.08, r * 2.16, r * 2.16); if (off) { x.fillStyle = 'rgba(31,20,48,.65)'; x.fillRect(a - r, b - r, r * 2, r * 2); } x.restore(); x.beginPath(); x.arc(a, b, r, 0, 7); x.lineWidth = Math.max(2, r * 0.13); x.strokeStyle = C.ink; x.stroke(); x.beginPath(); x.arc(a, b, r + Math.max(1.5, r * 0.09), 0, 7); x.lineWidth = Math.max(2, r * 0.12); x.strokeStyle = ring; x.stroke(); };
   H.pic = (...a) => { x = G.x; pic(...a); };
+  // 固定位置的東西用 still：包一層 G.keep，換畫布時把 x 也換過去
+  const still = (key, a, b, w, h, draw) => { G.keep(key, a, b, w, h, () => { x = G.x; draw(); }); x = G.x; }, spic = (id, a, b, r, ring, off) => { const q = r * 1.25 + 3; still(`p${id}${ring}${off ? 1 : 0}`, a - q, b - q, q * 2, q * 2, () => pic(id, a, b, r, ring, off)); };
   const who = (w, f) => (f.me && !f.nick ? tr('You', '你') : f.name);
   // 圓形進度條：復活倒數用。k 是還剩多少（1 到 0），越轉越少
   const loop = (a, b, r, k, c, lw) => { x.lineCap = 'round'; x.beginPath(); x.arc(a, b, r, 0, 7); x.lineWidth = lw + 4 * G.s; x.strokeStyle = C.ink; x.stroke(); x.lineWidth = lw; x.strokeStyle = 'rgba(255,255,255,.22)'; x.stroke(); if (k > 0) { x.beginPath(); x.arc(a, b, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, k)); x.strokeStyle = c; x.stroke(); } };
@@ -4810,27 +4896,30 @@ SF.CUT = {
     const cs = ['#ffe45c', '#ff6a5e', '#ffffff', '#ffd166', '#8dffb0']; for (const t of g.view.texts) { const u = t.t / t.l, p = proj(g, t.x + (t.vx || 0) * u * 0.5, t.y + U.easeOut(u) * 0.8, t.z); if (!p) continue; const k = u < 0.12 ? 0.6 + (u / 0.12) * 0.75 : 1.35 - Math.min(1, (u - 0.12) / 0.14) * 0.35, al = u > 0.7 ? 1 - (u - 0.7) / 0.3 : 1, sz = 21 * s * t.s * (t.c === 2 ? 0.62 : 1); x.globalAlpha = al; if (t.n) G.text(t.n, p[0], p[1], sz, { a: 'center', c: cs[t.c], ol: 3 * s, sc: k, skew: -0.12 }); if (t.tag) G.text(t.tag, p[0], p[1] - (t.n ? sz * 0.95 : 0), Math.max(13 * s, sz * 0.62), { a: 'center', c: t.tc || (t.c > 2 ? cs[t.c] : '#9ff4ff'), ol: 2.6 * s, sc: k }); x.globalAlpha = 1; }
     // 上方資訊
     const min = Math.max(0, Math.ceil(R.time / 60)), clk = `${Math.floor(min / 60)}:${String(min % 60).padStart(2, '0')}`, cx = W / 2; let y0 = top;
-    const timer = (cy) => { x.fillStyle = C.ink; G.slab(cx - 48 * s, cy, 96 * s, 32 * s, C.ink, 9 * s); G.text(clk, cx, cy + 17 * s, 22 * s, { a: 'center', c: min <= 10 ? C.coral : '#fff' }); };
+    const timer = (cy) => still(`t${clk}${min <= 10}`, cx - 50 * s, cy - 2 * s, 100 * s, 36 * s, () => { x.fillStyle = C.ink; G.slab(cx - 48 * s, cy, 96 * s, 32 * s, C.ink, 9 * s); G.text(clk, cx, cy + 17 * s, 22 * s, { a: 'center', c: min <= 10 ? C.coral : '#fff' }); });
     const mode = w.o.mode;
-    const face = (f, a, b, r, n, c) => { pic(f.def.id, a, b, r, css(SF.V.teamColor(w, f)), !f.active()); back(f, a, b, r); if (n !== undefined) G.text(n, a + r * 0.86, b + r * 0.86, 16 * s, { a: 'center', c: c || '#fff', ol: 3 * s }); }, spread = (F, fn) => { const n = F.length, st = Math.min((port ? 50 : 43) * s, (W / 2 - 46 * s) / Math.ceil(n / 2)); F.forEach((f, i) => { const L2 = Math.ceil(n / 2), k = i < L2 ? i - L2 : i - L2 + 1; fn(f, cx + k * st + Math.sign(k) * 26 * s, top + 17 * s); }); return top + 46 * s; };
+    const face = (f, a, b, r, n, c) => { spic(f.def.id, a, b, r, css(SF.V.teamColor(w, f)), !f.active()); back(f, a, b, r); if (n !== undefined) G.text(n, a + r * 0.86, b + r * 0.86, 16 * s, { a: 'center', c: c || '#fff', ol: 3 * s }); }, spread = (F, fn) => { const n = F.length, st = Math.min((port ? 50 : 43) * s, (W / 2 - 46 * s) / Math.ceil(n / 2)); F.forEach((f, i) => { const L2 = Math.ceil(n / 2), k = i < L2 ? i - L2 : i - L2 + 1; fn(f, cx + k * st + Math.sign(k) * 26 * s, top + 17 * s); }); return top + 46 * s; };
     // 每人一張記分牌：頭像、大字分數、底下一條橫條。橫條是跟領先者比
     let rsv = 0; const board = (F, val, frac, o) => { const n = F.length, L2 = Math.ceil(n / 2), cw = Math.min((port ? 72 : 63) * s, (W / 2 - 60 * s) / L2 - 5 * s), hh = 37 * s; rsv = 54 * s + L2 * (cw + 5 * s) + 10 * s; F.forEach((f, i) => {
-      const a = i < L2 ? cx - 54 * s - (L2 - i) * (cw + 5 * s) + 5 * s : cx + 54 * s + (i - L2) * (cw + 5 * s), c = css(SF.V.teamColor(w, f)), v = val(f); x.fillStyle = C.ink; G.rr(a, top - 1 * s, cw, hh, 9 * s); x.fill(); x.lineWidth = (f === h ? 3 : 1.6) * s; x.strokeStyle = c; G.rr(a, top - 1 * s, cw, hh, 9 * s); x.stroke();
-      const sm = cw < 52 * s, pr = (sm ? 8.5 : 10.5) * s, pa = a + pr + 4 * s, pb = top + 13 * s; pic(f.def.id, pa, pb, pr, c, !f.active()); back(f, pa, pb, pr); G.text(v, a + cw - 6 * s, top + 14 * s, 23 * s, { a: 'right', c: (o && o.c) || '#fff', max: cw - (sm ? 25 : 33) * s });
-      const ba = a + 5 * s, bw = cw - 10 * s, bb = top + 27 * s; x.fillStyle = 'rgba(255,255,255,.2)'; G.rr(ba, bb, bw, 6 * s, 3 * s); x.fill(); const k = U.sat(frac(f)); if (k > 0) { x.fillStyle = c; G.rr(ba, bb, Math.max(6 * s, bw * k), 6 * s, 3 * s); x.fill(); x.fillStyle = 'rgba(255,255,255,.35)'; G.rr(ba + 1 * s, bb + 1 * s, Math.max(4 * s, bw * k - 2 * s), 2 * s, 1 * s); x.fill(); }
+      const a = i < L2 ? cx - 54 * s - (L2 - i) * (cw + 5 * s) + 5 * s : cx + 54 * s + (i - L2) * (cw + 5 * s), c = css(SF.V.teamColor(w, f)), v = val(f), sm = cw < 52 * s, pr = (sm ? 8.5 : 10.5) * s, pa = a + pr + 4 * s, pb = top + 13 * s, k = U.sat(frac(f)), on = f.active();
+      still(`b${f.def.id}${c}${v}|${k}|${on}${f === h}${(o && o.c) || ''}`, a - 3 * s, top - 4 * s, cw + 6 * s, hh + 6 * s, () => {
+      x.fillStyle = C.ink; G.rr(a, top - 1 * s, cw, hh, 9 * s); x.fill(); x.lineWidth = (f === h ? 3 : 1.6) * s; x.strokeStyle = c; G.rr(a, top - 1 * s, cw, hh, 9 * s); x.stroke();
+      pic(f.def.id, pa, pb, pr, c, !on); G.text(v, a + cw - 6 * s, top + 14 * s, 23 * s, { a: 'right', c: (o && o.c) || '#fff', max: cw - (sm ? 25 : 33) * s });
+      const ba = a + 5 * s, bw = cw - 10 * s, bb = top + 27 * s; x.fillStyle = 'rgba(255,255,255,.2)'; G.rr(ba, bb, bw, 6 * s, 3 * s); x.fill(); if (k > 0) { x.fillStyle = c; G.rr(ba, bb, Math.max(6 * s, bw * k), 6 * s, 3 * s); x.fill(); x.fillStyle = 'rgba(255,255,255,.35)'; G.rr(ba + 1 * s, bb + 1 * s, Math.max(4 * s, bw * k - 2 * s), 2 * s, 1 * s); x.fill(); }
+      }); back(f, pa, pb, pr);
       if (o && o.crown === f) G.icon('crown', pa, top - 2 * s, 8 * s, C.yellow); const st = w.streak(f); if (st > 1) { fire(a + cw - 3 * s, top - 1 * s, 7 * s, st, i); G.text(st, a + cw - 3 * s, top + 1 * s, 13 * s, { a: 'center', c: '#fff', ol: 2.2 * s }); } }); return top + 46 * s; };
     if ('ffa dark gift moon spin'.includes(mode)) { timer(top); const ld = R.rank()[0], m = Math.max(4, ld.score); y0 = board(w.fighters, (f) => f.score, (f) => f.score / m, { crown: ld.score > 0 ? ld : null }); }
     else if (mode === 'king') { timer(top); const m = Math.max(1800, ...w.fighters.map((f) => f.reign)); y0 = board(w.fighters, (f) => Math.round(f.reign / 60), (f) => f.reign / m, { crown: R.king }); }
     else if (mode === 'royale') { const n = w.fighters.filter((f) => f.active()).length; G.slab(cx - 48 * s, top, 96 * s, 32 * s, C.ink, 9 * s); G.text(tr(`${n} left`, `剩 ${n} 人`), cx, top + 17 * s, 18 * s, { a: 'center', c: '#fff' }); y0 = board(w.fighters, (f) => f.lv || 0, (f) => (f.lv || 0) / 8, { c: '#e3b8ff' }); if (h && R.ring && h.active()) { const d = U.hyp(h.x - R.ring.x, h.z - R.ring.z); if (d > R.ring.r - 0.3) { G.text(tr('Get back inside the ring', '快回到圈內'), cx, HH * 0.2, 24 * s, { a: 'center', c: '#d9a3ff', ol: 5 * s }); x.fillStyle = `rgba(110,40,190,${(0.16 + 0.08 * Math.sin(G.t * 7)).toFixed(3)})`; x.fillRect(0, 0, W, HH); } } }
     else if (mode === 'infect') { timer(top); y0 = spread(w.fighters, (f, a, b) => { face(f, a, b, 15 * s); if (f.sick) { x.globalAlpha = 0.45; x.fillStyle = '#6fd13b'; x.beginPath(); x.arc(a, b, 14 * s, 0, 7); x.fill(); x.globalAlpha = 1; G.icon('skull', a + 11 * s, b + 11 * s, 8 * s, '#9be36d'); } }); }
     else if (mode === 'flag') { timer(top); const mt = h ? h.team : 0; for (const t of [0, 1]) { const k = t === mt ? -1 : 1, c = t === mt ? C.sky : C.coral, g0 = R.flags[t]; G.text(R.pt[t], cx + k * 66 * s, top + 14 * s, 29 * s, { a: 'center', c: '#fff', ol: 4 * s }); { const bw = (port ? 66 : 74) * s, n = Math.max(3, R.to); cells('flag' + t, k < 0 ? cx - 84 * s - bw : cx + 84 * s, top + 7 * s, bw, 13 * s, n, R.pt[t], c, k); } const st = g0.by ? [tr('Stolen', '被偷走'), C.yellow] : g0.home ? [tr('Safe', '在基地'), '#fff'] : [tr(`Dropped ${Math.ceil(g0.back / 60)}`, `掉落 ${Math.ceil(g0.back / 60)}`), '#ff9d3c']; G.icon('flag', cx + k * 92 * s, top + 34 * s, 6 * s, c); G.text(st[0], cx + k * 124 * s, top + 34 * s, 12.5 * s, { a: 'center', c: st[1], ol: 2.6 * s, w: 700 }); } y0 = top + 46 * s; if (h && h.carry) { const b = R.bases[h.team], p = proj(g, b.x, w.ter.top(b.x, b.z) + 1.2, b.z), a = p ? Math.atan2(p[1] - HH / 2, p[0] - W / 2) : 0, q = proj(g, h.vis.x, h.vis.y + 0.9, h.vis.z); if (p && q) { const an = Math.atan2(p[1] - q[1], p[0] - q[0]), rr = 52 * s; void a; x.save(); x.translate(q[0] + Math.cos(an) * rr, q[1] + Math.sin(an) * rr); x.rotate(an); x.fillStyle = C.ink; x.beginPath(); x.moveTo(19 * s, 0); x.lineTo(-9 * s, 13 * s); x.lineTo(-9 * s, -13 * s); x.fill(); x.fillStyle = C.sky; x.beginPath(); x.moveTo(14 * s, 0); x.lineTo(-6 * s, 8.5 * s); x.lineTo(-6 * s, -8.5 * s); x.fill(); x.restore(); } } }
-    else if (mode === 'duo') { timer(top); const mt = h ? h.team : 0; for (const t of [0, 1]) { const k = t === mt ? -1 : 1, c = t === mt ? C.sky : C.coral, F = w.fighters.filter((f) => f.team === t).sort((a, b) => (b === h) - (a === h)); G.text(R.pt[t], cx + k * 68 * s, top + 13 * s, 34 * s, { a: 'center', c: '#fff', ol: 4.5 * s }); F.forEach((f, i) => { const a = cx + k * (104 + i * 34) * s; pic(f.def.id, a, top + 13 * s, 13 * s, css(SF.V.teamColor(w, f)), !f.active()); back(f, a, top + 13 * s, 13 * s); if (!f.active() && f.respawnT > 0) G.text(Math.ceil(f.respawnT / 60), a, top + 15 * s, 15 * s, { a: 'center', c: '#fff', ol: 3 * s }); }); { const bw = 100 * s; cells('duo' + t, k < 0 ? cx - 53 * s - bw : cx + 53 * s, top + 35 * s, bw, 9 * s, R.to, R.pt[t], c, k); } } y0 = top + 52 * s; }
+    else if (mode === 'duo') { timer(top); const mt = h ? h.team : 0; for (const t of [0, 1]) { const k = t === mt ? -1 : 1, c = t === mt ? C.sky : C.coral, F = w.fighters.filter((f) => f.team === t).sort((a, b) => (b === h) - (a === h)); G.text(R.pt[t], cx + k * 68 * s, top + 13 * s, 34 * s, { a: 'center', c: '#fff', ol: 4.5 * s }); F.forEach((f, i) => { const a = cx + k * (104 + i * 34) * s; spic(f.def.id, a, top + 13 * s, 13 * s, css(SF.V.teamColor(w, f)), !f.active()); back(f, a, top + 13 * s, 13 * s); if (!f.active() && f.respawnT > 0) G.text(Math.ceil(f.respawnT / 60), a, top + 15 * s, 15 * s, { a: 'center', c: '#fff', ol: 3 * s }); }); { const bw = 100 * s; cells('duo' + t, k < 0 ? cx - 53 * s - bw : cx + 53 * s, top + 35 * s, bw, 9 * s, R.to, R.pt[t], c, k); } } y0 = top + 52 * s; }
     else if (mode === 'zone') { timer(top); const mt = h ? h.team : 0; for (const t of [0, 1]) { const k = t === mt ? -1 : 1, bw = Math.min(port || W / s > 1000 ? 150 * s : 108 * s, W / 2 - (port ? 102 : 66) * s), a = k < 0 ? cx - 54 * s - bw : cx + 54 * s, p = R.pt[t]; G.bar(a, top + 4 * s, bw, 20 * s, 0, '#fff'); x.save(); G.rr(a, top + 4 * s, bw, 20 * s, 10 * s); x.clip(); x.fillStyle = t === mt ? C.sky : C.coral; const X = k < 0 ? a + bw * (1 - p / 100) : a; x.fillRect(X, top + 4 * s, (bw * p) / 100, 20 * s); x.fillStyle = 'rgba(255,255,255,.32)'; x.fillRect(X, top + 4 * s, (bw * p) / 100, 7 * s); x.restore(); G.text(`${Math.floor(p)}%`, a + bw / 2, top + 14.5 * s, 19 * s, { a: 'center', c: '#fff', ol: 3.4 * s }); if (R.own === t) G.icon('crown', k < 0 ? a + 12 * s : a + bw - 12 * s, top + 14 * s, 7 * s, C.yellow); } if (R.cap > 0 && R.n) { const t = R.n[0] > R.n[1] ? 0 : 1; G.bar(cx - 36 * s, top + 38 * s, 72 * s, 7 * s, R.cap, t === mt ? C.sky : C.coral); } y0 = top + 46 * s; }
-    else if (mode === 'duel') { timer(top); const F = h && w.fighters[1] === h ? [h, w.fighters[0]] : w.fighters; for (let i = 0; i < 2; i++) { const f = F[i], k = i ? 1 : -1, bw = Math.min(240 * s, W / 2 - 84 * s), a = i ? cx + 54 * s : cx - 54 * s - bw; G.bar(a, top + 5 * s, bw, 16 * s, 0, '#fff'); x.save(); G.rr(a, top + 5 * s, bw, 16 * s, 8 * s); x.clip(); const v = f.hp / f.hpMax, lg = H.lag[f.i] || v; x.fillStyle = '#fff'; x.fillRect(i ? a : a + bw * (1 - lg), top + 5 * s, bw * lg, 16 * s); x.fillStyle = hpc(f, h); x.fillRect(i ? a : a + bw * (1 - v), top + 5 * s, bw * v, 16 * s); x.restore(); pic(f.def.id, i ? a + bw + 14 * s : a - 14 * s, top + 13 * s, 15 * s, css(SF.V.teamColor(w, f))); { const q = 88 * s, wn = g.round.win[f.i]; cells('duel' + f.i, i ? cx + 54 * s : cx - 54 * s - q, top + 29 * s, q, 9 * s, 2, wn, C.yellow, k); if (bw - 96 * s > 40 * s) G.text(who(w, f), i ? cx + 150 * s : cx - 150 * s, top + 34 * s, 13 * s, { a: i ? 'left' : 'right', c: '#fff', ol: 2.6 * s, max: Math.max(20 * s, bw - 96 * s) }); } } y0 = top + 46 * s; }
+    else if (mode === 'duel') { timer(top); const F = h && w.fighters[1] === h ? [h, w.fighters[0]] : w.fighters; for (let i = 0; i < 2; i++) { const f = F[i], k = i ? 1 : -1, bw = Math.min(240 * s, W / 2 - 84 * s), a = i ? cx + 54 * s : cx - 54 * s - bw; G.bar(a, top + 5 * s, bw, 16 * s, 0, '#fff'); x.save(); G.rr(a, top + 5 * s, bw, 16 * s, 8 * s); x.clip(); const v = f.hp / f.hpMax, lg = H.lag[f.i] || v; x.fillStyle = '#fff'; x.fillRect(i ? a : a + bw * (1 - lg), top + 5 * s, bw * lg, 16 * s); x.fillStyle = hpc(f, h); x.fillRect(i ? a : a + bw * (1 - v), top + 5 * s, bw * v, 16 * s); x.restore(); spic(f.def.id, i ? a + bw + 14 * s : a - 14 * s, top + 13 * s, 15 * s, css(SF.V.teamColor(w, f))); { const q = 88 * s, wn = g.round.win[f.i]; cells('duel' + f.i, i ? cx + 54 * s : cx - 54 * s - q, top + 29 * s, q, 9 * s, 2, wn, C.yellow, k); if (bw - 96 * s > 40 * s) G.text(who(w, f), i ? cx + 150 * s : cx - 150 * s, top + 34 * s, 13 * s, { a: i ? 'left' : 'right', c: '#fff', ol: 2.6 * s, max: Math.max(20 * s, bw - 96 * s) }); } } y0 = top + 46 * s; }
     else if (mode === 'tower') { G.slab(cx - 74 * s, top, 148 * s, 32 * s, C.ink, 9 * s); G.text(tr(`Floor ${g.run.floor + 1}`, `第 ${g.run.floor + 1} 層`), cx - 34 * s, top + 17 * s, 18 * s, { a: 'center', c: C.yellow, max: 56 * s }); G.text(SF.TOWER[g.run.floor].note, cx + 33 * s, top + 17 * s, 13 * s, { a: 'center', c: '#fff', w: 700, max: 62 * s }); const b = w.fighters.find((f) => f.boss); if (b) { const bw = Math.min(330 * s, W - 80 * s); G.bar(cx - bw / 2, top + 42 * s, bw, 13 * s, b.hp / b.hpMax, hpc(b, h), { lag: H.lag[b.i] }); } y0 = top + (b ? 62 : 42) * s; }
     else { G.slab(cx - 60 * s, top, 120 * s, 32 * s, C.ink, 9 * s); G.text(tr('Training', '訓練場'), cx, top + 17 * s, 18 * s, { a: 'center', c: C.yellow }); }
     // 自己的狀態牌
-    if (h) { const jig = h.drainT > 0 && h.active() ? Math.sin(G.t * 70) * 3.2 * s * (0.35 + H.drain) * Math.min(1, g.set.shake + 0.3) : 0, py = port || mode === 'duel' ? y0 + 6 * s : top, r = 23 * s, a = L + r + jig, b = py + r + 2 * s; pic(h.def.id, a, b, r, '#4be37a', !h.active()); const bx = a + r + 8 * s, bw = port ? 150 * s : Math.min(170 * s, W * 0.21, cx - bx - (rsv || (mode === 'flag' ? 172 : mode === 'duo' ? 164 : mode === 'zone' ? 172 : mode === 'infect' ? 190 : 90) * s)), du = mode === 'duel'; if (!du) G.bar(bx, b - 11 * s, bw, 14 * s, h.hp / h.hpMax, h.hp / h.hpMax < 0.25 && Math.sin(G.t * 10) > 0 ? '#c9ffbf' : hpc(h, h), { lag: H.lag[h.i] }); G.text(du ? tr(`HP ${Math.ceil(h.hp)}`, `體力 ${Math.ceil(h.hp)}`) : `${Math.ceil(h.hp)}`, du ? bx + 2 * s : bx + bw / 2, b - 4 * s, 12 * s, { a: du ? 'left' : 'center', c: '#fff', ol: 2.4 * s }); const full = h.ult >= 100; G.bar(bx, b + 9 * s, bw * 0.82, 8 * s, h.ult / 100, full ? (Math.sin(G.t * 12) > 0 ? '#fff3a0' : C.yellow) : '#b98cff'); if (full) G.text(tr('ULTIMATE READY', '必殺就緒'), bx + bw * 0.41, b + 13 * s, 12 * s, { a: 'center', c: '#fff', ol: 2.6 * s });
+    if (h) { const jig = h.drainT > 0 && h.active() ? Math.sin(G.t * 70) * 3.2 * s * (0.35 + H.drain) * Math.min(1, g.set.shake + 0.3) : 0, py = port || mode === 'duel' ? y0 + 6 * s : top, r = 23 * s, a = L + r + jig, b = py + r + 2 * s; spic(h.def.id, a, b, r, '#4be37a', !h.active()); const bx = a + r + 8 * s, bw = port ? 150 * s : Math.min(170 * s, W * 0.21, cx - bx - (rsv || (mode === 'flag' ? 172 : mode === 'duo' ? 164 : mode === 'zone' ? 172 : mode === 'infect' ? 190 : 90) * s)), du = mode === 'duel'; if (!du) G.bar(bx, b - 11 * s, bw, 14 * s, h.hp / h.hpMax, h.hp / h.hpMax < 0.25 && Math.sin(G.t * 10) > 0 ? '#c9ffbf' : hpc(h, h), { lag: H.lag[h.i] }); G.text(du ? tr(`HP ${Math.ceil(h.hp)}`, `體力 ${Math.ceil(h.hp)}`) : `${Math.ceil(h.hp)}`, du ? bx + 2 * s : bx + bw / 2, b - 4 * s, 12 * s, { a: du ? 'left' : 'center', c: '#fff', ol: 2.4 * s }); const full = h.ult >= 100; G.bar(bx, b + 9 * s, bw * 0.82, 8 * s, h.ult / 100, full ? (Math.sin(G.t * 12) > 0 ? '#fff3a0' : C.yellow) : '#b98cff'); if (full) G.text(tr('ULTIMATE READY', '必殺就緒'), bx + bw * 0.41, b + 13 * s, 12 * s, { a: 'center', c: '#fff', ol: 2.6 * s });
       const st = []; if (h.armored()) st.push([tr('Armor', '防擊退'), '#ffc814']); if (h.sodaT > 0) st.push([tr('Speed', '加速'), '#9be7ff']); if (h.charm > 0) st.push([tr('Charm', '護符'), '#ffd166']); if (h.empower > 0) st.push([tr('Power', '強化'), '#9ff4ff']); if (h.burnT > 0) st.push([tr('Burn', '燃燒'), '#ff8a3c']); if (h.slowT > 0) st.push([tr('Slow', '緩速'), '#8fb0ff']); if (h.hidden) st.push([tr('Hidden', '隱身'), '#9be36d']); if (h.peace > 0) st.push([tr('Party', '派對'), '#ff8fc4']); if (h.domeT > 0) st.push([tr('Shelter', '結界'), '#8dffd0']); if (h.rapidT > 0) st.push([tr('Rapid', '連射'), '#ff9ab8']); if (h.drainT > 0) st.push([tr('Bleeding', '失血'), '#ff5a6e']); if (w.props.some((q) => q.kind === 'sbomb' && q.to === h)) st.push([tr('Bomb!', '炸彈'), '#ff8a3c']); if (h.link) st.push([tr('Sewn', '縫合'), '#ff8fb0']); if (h.gv) st.push([tr('Flipped', '翻轉'), '#b9a7ff']); else if (h.fallT > 0) st.push([tr('Heavy', '會摔傷'), '#b9a7ff']); if (h.giftT > 0) st.push([`${Math.ceil(h.giftT / 60)}`, C.yellow]); if (run > 1) st.unshift([tr(`${run} KOs`, `${run} 連殺`), heat(run)[1], left, heat(run)[0]]); st.forEach((q, i) => { const X = L + i * 46 * s, Y = b + r + 9 * s; x.fillStyle = C.ink; G.rr(X, Y, 42 * s, 17 * s, 6 * s); x.fill(); if (q[2]) { x.fillStyle = q[3]; G.rr(X + 3 * s, Y + 14.5 * s, 36 * s * q[2], 2.5 * s, 1 * s); x.fill(); } G.text(q[0], X + 21 * s, Y + 9 * s, 12 * s, { a: 'center', c: q[1], w: 900, max: 38 * s }); });
       // 倒下之後：復活倒數圈，下面寫現在正在看誰
       const fo = g.view.focus, look = !h.active() && fo && fo !== h ? fo : null, by = port ? HH * 0.6 : HH - G.sa.b - 80 * s; if (h.state === 'dead' && h.waiting && h.respawnT > 0 && !R.over) { const k = h.respawnT / (h.respawnN || 190), n = Math.ceil(h.respawnT / 60), p = 1 - (h.respawnT / 60 - Math.floor(h.respawnT / 60 - 1e-4)); x.beginPath(); x.arc(cx, by, 25 * s, 0, 7); x.fillStyle = C.dim; x.fill(); loop(cx, by, 25 * s, k, '#4be37a', 6.5 * s); G.text(n, cx, by + 1 * s, 25 * s, { a: 'center', c: '#fff', ol: 3.5 * s, sc: 1 + 0.22 * Math.max(0, 1 - p * 5) }); G.text(tr('Respawn', '復活'), cx, by - 41 * s, 14 * s, { a: 'center', c: '#fff', ol: 3 * s }); }
@@ -4858,10 +4947,12 @@ SF.CUT = {
     // 剛撿到道具時的說明
     if (H.pt > 0 && h && h.item) { H.pt -= dt; const it = SF.item(h.item.id), tw = Math.min(W - 40 * s, G.tw(it.desc, 14 * s, 700) + 90 * s), b = HH * (port ? 0.62 : 0.8); x.globalAlpha = Math.min(1, H.pt * 3); G.panel(cx - tw / 2, b, tw, 40 * s, { r: 20 * s, sh: 0 }); G.text(it.name, cx, b + 13 * s, 14 * s, { a: 'center', c: C.coral }); G.text(it.desc, cx, b + 28 * s, 13 * s, { a: 'center', w: 700, max: tw - 20 * s }); x.globalAlpha = 1; }
   };
+  // 小地圖的底圖：一次畫一直排，倒數時分批畫完。還有下一排就回傳 true
+  H.mini = (w) => { const [nx, nz] = w.stage.nav, z = 5, c = SF.V.canvas(nx * 2 * z, nz * 2 * z), o = c.getContext('2d'), m = { w, c }; let i = 0; m.row = () => { for (let j = 0; j < nz * 2 * z; j += 2) { const px = i / z - nx, pz = j / z - nz, y = w.ter.top(px, pz); if (y < -5 || (w.ter.gs && w.ter.gs.tag === 'raft')) continue; o.fillStyle = y > 1.2 ? '#efe4ff' : y > 0.5 ? '#cdbfe6' : '#a797c8'; o.fillRect(i, j, 2, 2); } i += 2; if (i >= nx * 2 * z) m.row = null; return !!m.row; }; return m; };
   /* 大場景的小地圖：自己、隊友、旗子、還沒挖的礦、毒圈。看不到敵人的位置 */
   H.map = (g, h, a, b) => {
     const w = g.w, R = w.rules, s = G.s, [nx, nz] = w.stage.nav, mw = 104 * s, k = mw / (nx * 2), mh = nz * 2 * k, X = (q) => a + mw / 2 + q * k, Y = (q) => b + mh / 2 + q * k; let m = H.mp;
-    if (!m || m.w !== w) { const z = 5, c = SF.V.canvas(nx * 2 * z, nz * 2 * z), o = c.getContext('2d'); for (let i = 0; i < nx * 2 * z; i += 2) for (let j = 0; j < nz * 2 * z; j += 2) { const px = i / z - nx, pz = j / z - nz, y = w.ter.top(px, pz); if (y < -5 || (w.ter.gs && w.ter.gs.tag === 'raft')) continue; o.fillStyle = y > 1.2 ? '#efe4ff' : y > 0.5 ? '#cdbfe6' : '#a797c8'; o.fillRect(i, j, 2, 2); } m = H.mp = { w, c }; }
+    if (!m || m.w !== w) m = H.mp = H.mini(w); while (m.row) m.row();
     x.save(); x.globalAlpha = 0.86; x.fillStyle = 'rgba(31,20,48,.62)'; G.rr(a - 4 * s, b - 4 * s, mw + 8 * s, mh + 8 * s, 9 * s); x.fill(); G.rr(a - 4 * s, b - 4 * s, mw + 8 * s, mh + 8 * s, 9 * s); x.clip(); x.drawImage(m.c, a, b, mw, mh);
     if (R.ring) { x.beginPath(); x.rect(a - 9 * s, b - 9 * s, mw + 18 * s, mh + 18 * s); x.arc(X(R.ring.x), Y(R.ring.z), R.ring.r * k, 0, 7, true); x.fillStyle = 'rgba(122,40,200,.42)'; x.fill('evenodd'); x.beginPath(); x.arc(X(R.ring.x), Y(R.ring.z), R.ring.r * k, 0, 7); x.strokeStyle = '#d9a3ff'; x.lineWidth = 1.6 * s; x.stroke(); }
     if (R.ores) for (const p of R.ores) if (!p.gone) { x.fillStyle = p.rich ? '#ffcf33' : '#7b2cbf'; const r = (p.rich ? 2.8 : 2.1) * s; x.save(); x.translate(X(p.x), Y(p.z)); x.rotate(0.785); x.fillRect(-r, -r, r * 2, r * 2); x.restore(); }
@@ -4879,12 +4970,15 @@ SF.CUT = {
     for (const b of I.btns) {
       if (b.k === 'pause') { x.globalAlpha = 0.9; x.beginPath(); x.arc(b.x, b.y, b.r, 0, 7); x.fillStyle = C.ink; x.fill(); G.icon('pause', b.x, b.y, b.r * 0.62, '#fff'); x.globalAlpha = 1; continue; } if (gone) continue; if (b.k === 'item' && !h.item && !h.carry) continue;
       const dn = I.held['t' + b.k] || I.held[b.k], r = b.r * (dn ? 0.92 : 1), chase = b.k === 'atk' && (h.state === 'down' || h.state === 'ledge'), save = b.k === 'jump' && h.state === 'launch' && h.spk, bn = b.k === 'skl' && h.def.bombs ? SF.bombs(g.w, h).length : 0, boom = bn && (!h.ground || bn >= h.def.bombs) ? 1 : 0, blink = boom && (!h.ground || h.cdS <= 0) ? 1 : 0, rdy = b.k === 'ult' ? h.ult >= 100 : b.k === 'skl' ? h.cdS <= 0 || blink : b.k === 'dash' ? h.dashes > 0 && h.ground && !h.carry && h.state !== 'hurt' && h.state !== 'launch' : true, col = { atk: chase ? '#7ff0ff' : C.coral, skl: boom ? '#ff8a3c' : css(h.def.color), ult: C.yellow, jump: save ? '#7ff0ff' : C.paper, dash: '#9ff4ff', item: C.paper }[b.k];
-      x.globalAlpha = I.touch ? 0.94 : 0.9; x.beginPath(); x.arc(b.x, b.y + 4 * s, r + 2 * s, 0, 7); x.fillStyle = 'rgba(31,20,48,.55)'; x.fill(); x.beginPath(); x.arc(b.x, b.y, r, 0, 7); x.fillStyle = rdy ? col : '#5a4a72'; x.fill(); if (b.k === 'ult' && !rdy) { x.save(); x.beginPath(); x.arc(b.x, b.y, r, 0, 7); x.clip(); x.fillStyle = '#a07a1c'; x.fillRect(b.x - r, b.y + r - (r * 2 * h.ult) / 100, r * 2, r * 2); x.restore(); } if (b.k === 'skl' && !rdy) { x.beginPath(); x.moveTo(b.x, b.y); x.arc(b.x, b.y, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - h.cdS / (h.cdMax || 1))); x.fillStyle = 'rgba(255,255,255,.3)'; x.fill(); }
+      const lab = b.k === 'item' ? '' : chase ? (h.state === 'ledge' ? tr('Climb hit', '爬上反擊') : tr('Strike up', '起身反擊')) : save ? tr('Save', '自救') : b.k === 'dash' && h.state === 'down' ? tr('Roll', '翻滾') : b.k === 'skl' && h.def.bombs ? (boom ? tr('Blast!', '引爆') : bn ? tr(`Stick ${bn}/3`, `再放 ${bn}/3`) : h.ground ? tr('Stick', '黏炸彈') : tr('Hop', '炸彈跳')) : NM[b.k];
+      // 只在外觀會一直變的時候每格重畫：蓄力中的必殺、冷卻中的技能、閃爍的外圈
+      const live = (!rdy && (b.k === 'ult' || b.k === 'skl')) || (rdy && (b.k === 'ult' || chase || save || blink)), face = () => { x.globalAlpha = I.touch ? 0.94 : 0.9; x.beginPath(); x.arc(b.x, b.y + 4 * s, r + 2 * s, 0, 7); x.fillStyle = 'rgba(31,20,48,.55)'; x.fill(); x.beginPath(); x.arc(b.x, b.y, r, 0, 7); x.fillStyle = rdy ? col : '#5a4a72'; x.fill(); if (b.k === 'ult' && !rdy) { x.save(); x.beginPath(); x.arc(b.x, b.y, r, 0, 7); x.clip(); x.fillStyle = '#a07a1c'; x.fillRect(b.x - r, b.y + r - (r * 2 * h.ult) / 100, r * 2, r * 2); x.restore(); } if (b.k === 'skl' && !rdy) { x.beginPath(); x.moveTo(b.x, b.y); x.arc(b.x, b.y, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - h.cdS / (h.cdMax || 1))); x.fillStyle = 'rgba(255,255,255,.3)'; x.fill(); }
       x.lineWidth = 3 * s; x.strokeStyle = C.ink; x.beginPath(); x.arc(b.x, b.y, r, 0, 7); x.stroke(); if (rdy && (b.k === 'ult' || chase || save || blink)) { x.beginPath(); x.arc(b.x, b.y, r + (3 + 3 * Math.sin(G.t * 12)) * s, 0, 7); x.strokeStyle = '#fff'; x.stroke(); }
       if (b.k === 'item' && h.carry) { G.icon('flag', b.x, b.y - 4 * s, r * 0.5, C.ink); G.text(tr('Pass', '傳旗'), b.x, b.y + r * 0.7, Math.max(11, 12 * s), { a: 'center', c: '#fff', ol: 2.6 * s }); } else if (b.k === 'item') { const it = h.item, im = H.itemPic && H.itemPic[it.id]; if (im) x.drawImage(im, b.x - r * 0.85, b.y - r * 0.85, r * 1.7, r * 1.7); if (it.n > 1) G.text(it.n, b.x + r * 0.7, b.y + r * 0.65, 15 * s, { a: 'center', c: '#fff', ol: 3 * s }); }
       else { G.icon(b.k, b.x, b.y - (b.k === 'atk' ? 3 : 3) * s, r * (b.k === 'atk' ? 0.52 : 0.46), rdy ? C.ink : '#cbbfe0'); if (b.k === 'skl' && h.def.bombs) for (let i = 0; i < h.def.bombs; i++) { const q = b.x + (i - 1) * 13 * s, t = b.y - r - 1 * s; x.beginPath(); x.arc(q, t, 5.4 * s, 0, 7); x.fillStyle = C.ink; x.fill(); x.beginPath(); x.arc(q, t, 3.6 * s, 0, 7); x.fillStyle = i < bn ? '#ff8a3c' : 'rgba(255,255,255,.35)'; x.fill(); } if (b.k === 'skl' && !rdy && h.cdMax > 40) G.text(Math.ceil(h.cdS / 60), b.x, b.y - 2 * s, 20 * s, { a: 'center', c: '#fff', ol: 3.5 * s }); }
-      if (b.k !== 'item') G.text(chase ? (h.state === 'ledge' ? tr('Climb hit', '爬上反擊') : tr('Strike up', '起身反擊')) : save ? tr('Save', '自救') : b.k === 'dash' && h.state === 'down' ? tr('Roll', '翻滾') : b.k === 'skl' && h.def.bombs ? (boom ? tr('Blast!', '引爆') : bn ? tr(`Stick ${bn}/3`, `再放 ${bn}/3`) : h.ground ? tr('Stick', '黏炸彈') : tr('Hop', '炸彈跳')) : NM[b.k], b.x, b.y + r * 0.7, Math.max(11, 12 * s), { a: 'center', c: '#fff', ol: 2.6 * s });
-      if (!I.touch) { const t = I.pad ? { atk: 'X', skl: 'Y', ult: 'R', jump: 'A', dash: 'B', item: 'L' }[b.k] : KY[b.k], tw = Math.max(18 * s, G.tw(t, 12 * s) + 10 * s); x.fillStyle = C.ink; G.rr(b.x - r * 0.72 - tw / 2, b.y - r - 5 * s, tw, 17 * s, 5 * s); x.fill(); G.text(t, b.x - r * 0.72, b.y - r + 4 * s, 12 * s, { a: 'center', c: '#fff' }); } x.globalAlpha = 1;
+      if (b.k !== 'item') G.text(lab, b.x, b.y + r * 0.7, Math.max(11, 12 * s), { a: 'center', c: '#fff', ol: 2.6 * s });
+      if (!I.touch) { const t = I.pad ? { atk: 'X', skl: 'Y', ult: 'R', jump: 'A', dash: 'B', item: 'L' }[b.k] : KY[b.k], tw = Math.max(18 * s, G.tw(t, 12 * s) + 10 * s); x.fillStyle = C.ink; G.rr(b.x - r * 0.72 - tw / 2, b.y - r - 5 * s, tw, 17 * s, 5 * s); x.fill(); G.text(t, b.x - r * 0.72, b.y - r + 4 * s, 12 * s, { a: 'center', c: '#fff' }); } };
+      if (live) face(); else still(`k${b.k}${lab}${col}${rdy}${dn ? 1 : 0}${bn}${I.touch ? 1 : 0}${I.pad ? 1 : 0}${b.k === 'item' ? (h.carry ? 'flag' : h.item.id + h.item.n) : ''}`, b.x - r * 1.9, b.y - r * 1.6, r * 3.8, r * 3.4, face); x.globalAlpha = 1;
     }
   };
 })();
@@ -5051,7 +5145,7 @@ SF.CUT = {
   /* 手機記憶體不夠時會把畫面資源收走。收走的時候先停畫（單人的對戰順便暫停），還回來或換一個新的繪圖環境之後把東西補齊，接著玩 */
   g.lost = () => { if (g.gone) return; g.gone = 1; g.drops = (g.drops || 0) + 1; if (!g.net) g.pauseGame(); A.lite = 1; };
   g.back = (r) => {
-    if (r && r !== g.r) { g.r = r; g.post.r = r; g.show.r = r; if (g.view) g.view.r = r; } g.gone = 0; g.dress(g.r); V.redraw(); for (const k in g.thumb) delete g.thumb[k]; G.wipe(); HUD.mp = null;
+    if (r && r !== g.r) { g.r = r; g.post.r = r; g.show.r = r; if (g.view) g.view.r = r; } if (g.view) g.view.warmed = 0; g.gone = 0; g.dress(g.r); V.redraw(); for (const k in g.thumb) delete g.thumb[k]; G.wipe(); HUD.mp = null;
     if (g.set.q < 0 && g.drops > 1 && !g.down) { g.down = 1; g.scale = 1; g.apply('q'); } else if (g.set.q < 0) g.scale = Math.max(0.72, (g.scale || 1) - 0.14); // 省一點，別再被收一次
     g.resize(1); g.pics();
   };
@@ -5067,7 +5161,7 @@ SF.CUT = {
 
   /* ---------- 流程 ---------- */
   g.go = (s) => { if (g.state === 'hero' && s !== 'hero') g.show.rest(); g.prev = g.state; g.state = s; g.st = 0; G.focus = null; I.play = s === 'fight'; I.reset(); if (s === 'menu') { g.from = 'menu'; if (!g.att) g.attract(); A.music('menu'); if (g.save.wins || (SF.PWA && SF.PWA.app())) A.stock(); } if (s === 'hero') { g.show.set(g.cfg.hero); if (g.cfg.mode === 'tower' && !g.att) g.attract(); } };
-  g.make = (o, hero) => { if (g.view) { g.view.dispose(); g.view = null; } const w = (g.w = new SF.World(o)); SF.attachAI(w); const v = (g.view = new V.View(g.r, w, { shake: g.set.shake, flash: g.set.flash, noslow: g.net ? !g.opt.slow : !g.set.slow, net: !!g.net, quality: g.qa })); v.post = g.qa > 0 ? g.post : null; v.resize(g.W, g.H); g.hero = hero ? w.fighters.find((f) => f.me) || null : null; g.acc = 0; HUD.reset(); v.o.onHurt = null; g.over = 0; };
+  g.make = (o, hero) => { if (g.view) { V.hold(g.r); g.view.dispose(); g.view = null; } const w = (g.w = new SF.World(o)); SF.attachAI(w); const v = (g.view = new V.View(g.r, w, { shake: g.set.shake, flash: g.set.flash, noslow: g.net ? !g.opt.slow : !g.set.slow, net: !!g.net, quality: g.qa })); v.post = g.qa > 0 ? g.post : null; v.resize(g.W, g.H); g.hero = hero ? w.fighters.find((f) => f.me) || null : null; g.acc = 0; HUD.reset(); v.o.onHurt = null; g.over = 0; };
   // 標題與選單背後的示範對戰
   g.attract = () => { const r = Math.random, ids = U.shuffle(SF.ROSTER.map((f) => f.id), r).slice(0, 4); g.att = 1; g.make({ stage: SF.STAGES[Math.floor(r() * 5)].id, mode: 'ffa', time: 600, seed: (r() * 1e6) | 0, players: ids.map((id, i) => ({ id, team: i, ai: { lv: 2 } })) }); for (let i = 0; i < 150; i++) { g.w.step(SF.aiInputs(g.w)); g.w.ev.length = 0; } g.view.o.shake = 0.25; g.view.o.flash = 0.2; };
   // 名字：自己用取好的名字，電腦各拿一個不重複的名字
@@ -5113,7 +5207,7 @@ SF.CUT = {
     else if (v) {
       let run = S === 'fight' || S === 'title' || S === 'menu' || (S === 'stage' && g.att) || (g.att && /^(help|set|modes|online|room)$/.test(S)) || (g.net && /^(pause|help|set)$/.test(S));
       if (S === 'stage' && ((g.st * 60) | 0) % 4 === 0) g.thumbNext();
-      if (S === 'fight' && g.cnt > 0) { const p = g.cnt; g.cnt -= dt; run = false; if (Math.ceil(p / 0.35) !== Math.ceil(g.cnt / 0.35) && g.cnt < 1.05) { if (g.cnt > 0) A.play('count', 0.8); else { A.play('go', 1); HUD.say(tr('FIGHT!', '開打！'), { s: 66, l: 0.8, c: '#fff' }); } } const k = U.smooth(U.sat(1 - g.cnt / 2.6)), st = SF.stage(g.opt.stage); void st; v.o.wide = 1 + (1 - k) * 1.1; if (g.cnt <= 0) v.o.wide = 1; }
+      if (S === 'fight' && g.cnt > 0) { const p = g.cnt; g.cnt -= dt; run = false; if (Math.ceil(p / 0.35) !== Math.ceil(g.cnt / 0.35) && g.cnt < 1.05) { if (g.cnt > 0) A.play('count', 0.8); else { A.play('go', 1); HUD.say(tr('FIGHT!', '開打！'), { s: 66, l: 0.8, c: '#fff' }); } } const k = U.smooth(U.sat(1 - g.cnt / 2.6)), st = SF.stage(g.opt.stage); void st; v.o.wide = 1 + (1 - k) * 1.1; if (g.cnt <= 0) v.o.wide = 1; v.prep(); }
       if (S === 'fight' && I.hit.pause) { I.hit.pause = 0; g.pauseGame(); return g.frame(0); } if (S === 'fight' || (g.net && run)) { if (w.rules.over) { g.over += dt; if (g.over > (g.opt.mode === 'duel' || g.opt.mode === 'tower' ? 2.0 : 1.7)) { g.finish(); return g.frame(0); } } }
       if (run && g.net && !g.att) SF.Online.step(dt, S === 'fight'); else if (run) {
         g.acc += dt * 60 * v.slow; let n = 0, inp = S === 'fight' ? I.game() : null; const K6 = ['atk', 'skl', 'ult', 'jump', 'dash', 'item'], pd = (g.pend = g.pend || {}); if (inp) for (const k of K6) { if (inp[k]) pd[k] = 1; else if (pd[k]) inp[k] = 1; } if (inp && w.rules.over) inp = { mx: 0, mz: 0 };
@@ -5125,7 +5219,7 @@ SF.CUT = {
     }
     void sh; x.setTransform(g.ur, 0, 0, g.ur, 0, 0); G.begin(x, g.W, g.H, dt); if (S === 'fight') { HUD.layout(g); if (g.cnt > 0) { SF.S.count(g); if (g.view) g.view.ui.length = 0; } else { HUD.draw(g, dt); if (g.train) g.drawTasks(); if (g.net) SF.Online.hud(); } } else SF.S.draw(g); if (g.gone) { G.panel(g.W / 2 - 150 * G.s, g.H / 2 - 24 * G.s, 300 * G.s, 48 * G.s); G.text(tr('Bringing the picture back…', '正在把畫面找回來…'), g.W / 2, g.H / 2, 17 * G.s, { a: 'center', c: G.C.ink, max: 280 * G.s }); } G.end(); I.clear(); I.any = 0;
   };
-  g.draw3 = (v) => { if (g.gone) return; if (g.probe > 0) { if (!(g.cnt > 0)) g.probe = 0; else if (--g.probe < 12 && g.probe > 0) return; } if (v.post) v.post.render(v.scene, v.cam); else g.post.plain(v.scene, v.cam); };
+  g.draw3 = (v) => { if (g.gone) return; if (g.probe > 0) { if (!(g.cnt > 0)) g.probe = 0; else if (--g.probe < 12 && g.probe > 0) return; } const draw = () => { if (v.post) v.post.render(v.scene, v.cam); else g.post.plain(v.scene, v.cam); }; if (v.warmed) draw(); else v.warm(g.r, draw); };
   g.drawTasks = () => { const s = G.s, x = G.x, C = G.C, L = g.tasks, w = 158 * s, a = G.port ? G.sa.l + 12 * s : G.sa.l + 12 * s, b = G.sa.t + (G.port ? 122 : 90) * s; x.fillStyle = C.dim; G.rr(a, b, w, (L.length * 21 + 12) * s, 10 * s); x.fill(); L.forEach((t, i) => { const y = b + (17 + i * 21) * s; x.beginPath(); x.arc(a + 14 * s, y, 6 * s, 0, 7); x.fillStyle = t.d ? '#5fe06a' : 'rgba(255,255,255,.25)'; x.fill(); G.text(t.t, a + 27 * s, y, 13 * s, { c: t.d ? '#9be36d' : '#fff', w: 700, max: w - 36 * s }); }); };
   // 依實際幀率自動降解析度與陰影
   // 省電模式會把畫面鎖在每秒 30 格：先量「什麼都不畫」時多久一格，鎖住的不算慢，不必降畫質

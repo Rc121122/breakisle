@@ -14,6 +14,7 @@
 - 牆角：`tools/cornertest.js`（把人用各種力道打進每張地圖的每個牆角，抓陷進牆裡和穿過地板）。碰撞在 `src/02-physics.js` 的 `push` 和 `src/05-world.js` 的 `unstick`。
 - 1.10.3（2026-12-29）：玥玥的重力圈是地面區域 `flip`（規則 `SF.FLIP`、畫面在 `15x-kit.js` 的 `zoneKit`，用完要 `free`），引力球的吸力是子彈的 `pull`、`pullR`；犀霸場外扭打 `SF.DROP`；狸匠的鏈條 `SF.CHAIN`；失重模式空中連續出手 `SF.AIRGAP`、`rules.airMulti`。測試：`tools/ulttest.js`、`tools/ledgeult.js`。
 - 1.10.4（2026-12-29）：連殺在 `w.streak(f)`、`SF.STREAK`（擊倒事件 `ko` 帶 `n`）；觀戰和震動在 `15-view.js` 的 `watch`、`follow`、`quake`；紅線閃光 `zap` 和連殺火焰 `streakFx` 在 `15x-kit.js`；得分條、擊殺榜、廣播在 `19-hud.js`；名字的檢查在 `08-net.js` 的 `N.name`、`N.uniq`，改名視窗是 `O.askName`。測試：`tools/nametest.js`（名字）、`xvfb-run -a node tools/watchtest.js`（每種模式的觀戰、復活、震動時人有沒有離開畫面）。
+- 1.10.5（2026-12-30）：效能。數字、測法和沒留下的改動在 `design/performance.md`，量測工具在 `tools/bench/`。`src/15z-ready.js` 在倒數時把著色器、動作、小地圖準備好；打到一半才會出現的新材質要加進它的 `samples()`，不然會卡一下。不動的介面零件用 `G.keep(key, …)` 畫一次再貼，key 要包含所有會影響外觀的東西。
 - 電腦玩家：`tools/jitter.js`（量原地來回抖動、頂著牆走和發呆的時間，並指出是 `src/07-ai.js` 的哪一行決定的）。改電腦行為或加會動的地形之後要跑，跳針應該低於每分鐘 0.1 秒。
 - 記憶體（2026-12-27，v1.9.1）：手機記憶體不夠會把畫面資源收走。`node --expose-gc tools/memtest.js`（需要 `xvfb-run -a`）連打好幾場，每場結算的總量不能一直往上；`tools/soundmem.js` 量換歌時的聲音；`tools/losttest.js` 把資源收走再還回來，前後畫面要一樣。
 - 新的東西丟掉時要記得：燈光的陰影貼圖（`light.dispose()`）、自己開的貼圖和緩衝。貼圖一律用 `V.tex(寬, 高, 畫法)`，資源收走後才能重畫。畫面一律經過 `g.post`，螢幕那層沒有多重取樣。
@@ -51,6 +52,7 @@
 
 ## Online play (連線對戰)
 - `src/08-net.js` lockstep core (only inputs travel, both sides compute the same fight), `09-link.js` tailcat + direct WebRTC, `22-qr.js`, `23-online.js` screens and flow.
+- `src/09x-server.js` is a placeholder socket for a future match server (`SF.Net.server`). It has no address and nothing calls it, so it never connects. This file is public: no keys or server rules in it.
 - The fight code (01 to 08) must stay deterministic: use `SF.M.sin/cos/atan2/asin`, never `Math.sin`, `Math.random` or anything from the view. `f.human` = controlled by a person (same on every phone), `f.me` = this phone's own fighter (view only).
 - `assets/tailcat/` (or `tailcat/` next to `src/`) must hold `main.wasm.gz`, `wasm_exec.js`, `LICENSES.txt` for online play to be on (`N.ON`: 1 on, -1 files missing, 0 = claude page, never allowed). `tools/github/tailcat.yml` builds them from Tailscale's official source on GitHub.
 - Tests: `tools/nettest.js mode people direct seconds [warm|leave|cut|host|nodirect|away|bad]`, `tools/duotest.js out mode direct [again|leave|host|freeze]` (two full games side by side).

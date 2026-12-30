@@ -31,7 +31,7 @@
   /* 手機記憶體不夠時會把畫面資源收走。收走的時候先停畫（單人的對戰順便暫停），還回來或換一個新的繪圖環境之後把東西補齊，接著玩 */
   g.lost = () => { if (g.gone) return; g.gone = 1; g.drops = (g.drops || 0) + 1; if (!g.net) g.pauseGame(); A.lite = 1; };
   g.back = (r) => {
-    if (r && r !== g.r) { g.r = r; g.post.r = r; g.show.r = r; if (g.view) g.view.r = r; } g.gone = 0; g.dress(g.r); V.redraw(); for (const k in g.thumb) delete g.thumb[k]; G.wipe(); HUD.mp = null;
+    if (r && r !== g.r) { g.r = r; g.post.r = r; g.show.r = r; if (g.view) g.view.r = r; } if (g.view) g.view.warmed = 0; g.gone = 0; g.dress(g.r); V.redraw(); for (const k in g.thumb) delete g.thumb[k]; G.wipe(); HUD.mp = null;
     if (g.set.q < 0 && g.drops > 1 && !g.down) { g.down = 1; g.scale = 1; g.apply('q'); } else if (g.set.q < 0) g.scale = Math.max(0.72, (g.scale || 1) - 0.14); // 省一點，別再被收一次
     g.resize(1); g.pics();
   };
@@ -47,7 +47,7 @@
 
   /* ---------- 流程 ---------- */
   g.go = (s) => { if (g.state === 'hero' && s !== 'hero') g.show.rest(); g.prev = g.state; g.state = s; g.st = 0; G.focus = null; I.play = s === 'fight'; I.reset(); if (s === 'menu') { g.from = 'menu'; if (!g.att) g.attract(); A.music('menu'); if (g.save.wins || (SF.PWA && SF.PWA.app())) A.stock(); } if (s === 'hero') { g.show.set(g.cfg.hero); if (g.cfg.mode === 'tower' && !g.att) g.attract(); } };
-  g.make = (o, hero) => { if (g.view) { g.view.dispose(); g.view = null; } const w = (g.w = new SF.World(o)); SF.attachAI(w); const v = (g.view = new V.View(g.r, w, { shake: g.set.shake, flash: g.set.flash, noslow: g.net ? !g.opt.slow : !g.set.slow, net: !!g.net, quality: g.qa })); v.post = g.qa > 0 ? g.post : null; v.resize(g.W, g.H); g.hero = hero ? w.fighters.find((f) => f.me) || null : null; g.acc = 0; HUD.reset(); v.o.onHurt = null; g.over = 0; };
+  g.make = (o, hero) => { if (g.view) { V.hold(g.r); g.view.dispose(); g.view = null; } const w = (g.w = new SF.World(o)); SF.attachAI(w); const v = (g.view = new V.View(g.r, w, { shake: g.set.shake, flash: g.set.flash, noslow: g.net ? !g.opt.slow : !g.set.slow, net: !!g.net, quality: g.qa })); v.post = g.qa > 0 ? g.post : null; v.resize(g.W, g.H); g.hero = hero ? w.fighters.find((f) => f.me) || null : null; g.acc = 0; HUD.reset(); v.o.onHurt = null; g.over = 0; };
   // 標題與選單背後的示範對戰
   g.attract = () => { const r = Math.random, ids = U.shuffle(SF.ROSTER.map((f) => f.id), r).slice(0, 4); g.att = 1; g.make({ stage: SF.STAGES[Math.floor(r() * 5)].id, mode: 'ffa', time: 600, seed: (r() * 1e6) | 0, players: ids.map((id, i) => ({ id, team: i, ai: { lv: 2 } })) }); for (let i = 0; i < 150; i++) { g.w.step(SF.aiInputs(g.w)); g.w.ev.length = 0; } g.view.o.shake = 0.25; g.view.o.flash = 0.2; };
   // 名字：自己用取好的名字，電腦各拿一個不重複的名字
@@ -93,7 +93,7 @@
     else if (v) {
       let run = S === 'fight' || S === 'title' || S === 'menu' || (S === 'stage' && g.att) || (g.att && /^(help|set|modes|online|room)$/.test(S)) || (g.net && /^(pause|help|set)$/.test(S));
       if (S === 'stage' && ((g.st * 60) | 0) % 4 === 0) g.thumbNext();
-      if (S === 'fight' && g.cnt > 0) { const p = g.cnt; g.cnt -= dt; run = false; if (Math.ceil(p / 0.35) !== Math.ceil(g.cnt / 0.35) && g.cnt < 1.05) { if (g.cnt > 0) A.play('count', 0.8); else { A.play('go', 1); HUD.say(tr('FIGHT!', '開打！'), { s: 66, l: 0.8, c: '#fff' }); } } const k = U.smooth(U.sat(1 - g.cnt / 2.6)), st = SF.stage(g.opt.stage); void st; v.o.wide = 1 + (1 - k) * 1.1; if (g.cnt <= 0) v.o.wide = 1; }
+      if (S === 'fight' && g.cnt > 0) { const p = g.cnt; g.cnt -= dt; run = false; if (Math.ceil(p / 0.35) !== Math.ceil(g.cnt / 0.35) && g.cnt < 1.05) { if (g.cnt > 0) A.play('count', 0.8); else { A.play('go', 1); HUD.say(tr('FIGHT!', '開打！'), { s: 66, l: 0.8, c: '#fff' }); } } const k = U.smooth(U.sat(1 - g.cnt / 2.6)), st = SF.stage(g.opt.stage); void st; v.o.wide = 1 + (1 - k) * 1.1; if (g.cnt <= 0) v.o.wide = 1; v.prep(); }
       if (S === 'fight' && I.hit.pause) { I.hit.pause = 0; g.pauseGame(); return g.frame(0); } if (S === 'fight' || (g.net && run)) { if (w.rules.over) { g.over += dt; if (g.over > (g.opt.mode === 'duel' || g.opt.mode === 'tower' ? 2.0 : 1.7)) { g.finish(); return g.frame(0); } } }
       if (run && g.net && !g.att) SF.Online.step(dt, S === 'fight'); else if (run) {
         g.acc += dt * 60 * v.slow; let n = 0, inp = S === 'fight' ? I.game() : null; const K6 = ['atk', 'skl', 'ult', 'jump', 'dash', 'item'], pd = (g.pend = g.pend || {}); if (inp) for (const k of K6) { if (inp[k]) pd[k] = 1; else if (pd[k]) inp[k] = 1; } if (inp && w.rules.over) inp = { mx: 0, mz: 0 };
@@ -105,7 +105,7 @@
     }
     void sh; x.setTransform(g.ur, 0, 0, g.ur, 0, 0); G.begin(x, g.W, g.H, dt); if (S === 'fight') { HUD.layout(g); if (g.cnt > 0) { SF.S.count(g); if (g.view) g.view.ui.length = 0; } else { HUD.draw(g, dt); if (g.train) g.drawTasks(); if (g.net) SF.Online.hud(); } } else SF.S.draw(g); if (g.gone) { G.panel(g.W / 2 - 150 * G.s, g.H / 2 - 24 * G.s, 300 * G.s, 48 * G.s); G.text(tr('Bringing the picture back…', '正在把畫面找回來…'), g.W / 2, g.H / 2, 17 * G.s, { a: 'center', c: G.C.ink, max: 280 * G.s }); } G.end(); I.clear(); I.any = 0;
   };
-  g.draw3 = (v) => { if (g.gone) return; if (g.probe > 0) { if (!(g.cnt > 0)) g.probe = 0; else if (--g.probe < 12 && g.probe > 0) return; } if (v.post) v.post.render(v.scene, v.cam); else g.post.plain(v.scene, v.cam); };
+  g.draw3 = (v) => { if (g.gone) return; if (g.probe > 0) { if (!(g.cnt > 0)) g.probe = 0; else if (--g.probe < 12 && g.probe > 0) return; } const draw = () => { if (v.post) v.post.render(v.scene, v.cam); else g.post.plain(v.scene, v.cam); }; if (v.warmed) draw(); else v.warm(g.r, draw); };
   g.drawTasks = () => { const s = G.s, x = G.x, C = G.C, L = g.tasks, w = 158 * s, a = G.port ? G.sa.l + 12 * s : G.sa.l + 12 * s, b = G.sa.t + (G.port ? 122 : 90) * s; x.fillStyle = C.dim; G.rr(a, b, w, (L.length * 21 + 12) * s, 10 * s); x.fill(); L.forEach((t, i) => { const y = b + (17 + i * 21) * s; x.beginPath(); x.arc(a + 14 * s, y, 6 * s, 0, 7); x.fillStyle = t.d ? '#5fe06a' : 'rgba(255,255,255,.25)'; x.fill(); G.text(t.t, a + 27 * s, y, 13 * s, { c: t.d ? '#9be36d' : '#fff', w: 700, max: w - 36 * s }); }); };
   // 依實際幀率自動降解析度與陰影
   // 省電模式會把畫面鎖在每秒 30 格：先量「什麼都不畫」時多久一格，鎖住的不算慢，不必降畫質

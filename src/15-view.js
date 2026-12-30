@@ -260,7 +260,7 @@
       // 大場景：陰影範圍跟著鏡頭走。位置對齊陰影貼圖的格子，影子邊緣才不會閃
       if ((this.w.stage.big || (this.w.stage.nav || [0])[0] > 15) && this.sun.castShadow) { const L = this.sun, D = this.sd || (this.sd = L.position.clone()), q = this.sq || (this.sq = new T3.Quaternion().setFromRotationMatrix(new T3.Matrix4().lookAt(D, new T3.Vector3(), new T3.Vector3(0, 1, 0)))), v = new T3.Vector3(cx, 0, cz).applyQuaternion(q.clone().invert()), u = 38 / L.shadow.mapSize.x; v.x = Math.round(v.x / u) * u; v.y = Math.round(v.y / u) * u; v.applyQuaternion(q); L.target.position.copy(v); L.position.copy(v).add(D); L.target.updateMatrixWorld(); }
     }
-    dispose() { for (const v of this.zv.values()) if (v.free) v.free(); if (this.zp) this.zapFree(); this.sun.dispose(); /* 連同陰影貼圖，不丟的話每打一場就多佔 8 MB */ for (const v of this.f) v.m.dispose(); for (const v of this.f) for (const k of ['ring', 'blob', 'arrow', 'reach']) if (v[k] && v[k].geometry) v[k].geometry.dispose(); this.stage.dispose(); this.scene.traverse((o) => { if (o.isMesh && o.material && o.material.dispose && !o.material.isMeshToonMaterial) o.material.dispose(); }); this.fx.p.geo.dispose(); }
+    dispose() { for (const v of this.zv.values()) if (v.free) v.free(); if (this.zp) this.zapFree(); this.sun.dispose(); /* 連同陰影貼圖，不丟的話每打一場就多佔 8 MB */ for (const v of this.f) v.m.dispose(); for (const v of this.f) for (const k of ['ring', 'blob', 'arrow', 'reach']) if (v[k] && v[k].geometry) v[k].geometry.dispose(); this.stage.dispose(); this.scene.traverse((o) => { if (o.isMesh && o.material && o.material.dispose && !o.material.isMeshToonMaterial && !V.spare(o.material)) o.material.dispose(); }); this.fx.p.geo.dispose(); }
   }
   V.View = View; V.EL = EL;
 })();

@@ -1,0 +1,5 @@
+const fs=require('fs'),d=JSON.parse(fs.readFileSync(process.argv[2])),N=new Map(d.nodes.map(n=>[n.id,n])),self=new Map();d.samples.forEach((s,i)=>self.set(s,(self.get(s)||0)+d.timeDeltas[i]));const par=new Map();for(const n of d.nodes)for(const c of n.children||[])par.set(c,n.id);
+const nm=(n)=>n.callFrame.functionName+' '+n.callFrame.url.split('/').pop()+':'+(n.callFrame.lineNumber+1);
+// only below g.frame
+const inF=(id)=>{for(let i=id;i;i=par.get(i))if(N.get(i).callFrame.functionName==='g.frame')return true;return false};let tot=0;const S={},T={};for(const [id,t] of self){const n=N.get(id);if(!inF(id)&&nm(n)[0]!=='(')continue;if(!inF(id)){S[nm(n)]=(S[nm(n)]||0)+t;continue}tot+=t;S[nm(n)]=(S[nm(n)]||0)+t;const seen=new Set();for(let i=id;i;i=par.get(i)){const k=nm(N.get(i));if(!seen.has(k)){seen.add(k);T[k]=(T[k]||0)+t}}}
+console.log('in frame ms',(tot/1000).toFixed(0));const top=(o,n)=>Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,n).forEach(([k,v])=>console.log((v/1000).toFixed(0).padStart(6),((v/tot)*100).toFixed(1).padStart(5)+'%',k));console.log('SELF');top(S,45);console.log('TOTAL');top(T,60);

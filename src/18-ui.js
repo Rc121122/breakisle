@@ -3,7 +3,16 @@
   const { U } = SF, C = { ink: '#1f1430', ink2: '#33234d', paper: '#fff6e3', paper2: '#f4e3c3', coral: '#ff5a4e', teal: '#16b8a6', yellow: '#ffcf33', sky: '#3fc7ff', dim: 'rgba(31,20,48,.72)', mute: '#8b7a9c' };
   const G = (SF.G = { C, id: 0, focus: null, items: [], prev: [], t: 0, press: null, anim: {} }); let x = null;
   SF.FONT = SF.FONT || '"SF Sans","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
-  G.begin = (ctx, W, H, dt) => { x = ctx; G.x = x; G.W = W; G.H = H; G.t += dt; G.dt = dt; G.port = H > W; G.s = G.port ? U.clamp(Math.min(W / 400, H / 800), 0.72, 1.5) : U.clamp(Math.min(W / 860, H / 420), 0.72, 1.7); G.items = []; x.clearRect(0, 0, W, H); x.lineJoin = 'round'; x.textBaseline = 'middle'; G.clicks = SF.I.ptr.filter((p) => p.t === 'u' && U.hyp(p.x - p.x0, p.y - p.y0) < 40); G.sa = G.sa || { l: 0, r: 0, t: 0, b: 0 }; };
+  /* 不動的零件（記分牌、按鈕、頭像）：連續兩格都一樣就畫成一張小圖，之後直接貼，不用每格重畫文字、圓框和裁切。
+     小圖和螢幕的格子對齊，貼出來和重畫的一模一樣。key 要包含所有會影響外觀的東西；位置和大小由這裡記 */
+  const bake = new Map(); let fno = 0, bk = '';
+  G.keep = (key, a, b, w, h, draw) => {
+    const r = SF.Game.ur || 1, id = `${key}|${a.toFixed(3)},${b.toFixed(3)},${w.toFixed(2)}`; let e = bake.get(id); if (!e) bake.set(id, (e = { c: null, n: -9, X: 0, Y: 0 }));
+    if (!e.c && e.n === fno - 1 && bake.size < 160) { e.X = Math.floor(a * r); e.Y = Math.floor(b * r); const c = SF.V.canvas(Math.ceil((a + w) * r) - e.X, Math.ceil((b + h) * r) - e.Y), o = x; x = G.x = c.getContext('2d'); x.setTransform(r, 0, 0, r, -e.X, -e.Y); x.lineJoin = 'round'; x.textBaseline = 'middle'; draw(); x = G.x = o; e.c = c; }
+    e.n = fno; if (e.c) { x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.drawImage(e.c, e.X, e.Y); x.restore(); } else draw();
+  };
+  const sweep = (all) => { for (const [k, e] of bake) if (all || e.n < fno - (e.c ? 90 : 1)) { if (e.c) e.c.width = e.c.height = 0; bake.delete(k); } };
+  G.begin = (ctx, W, H, dt) => { x = ctx; G.x = x; fno++; { const k = `${W},${H},${SF.Game.ur}`; if (k !== bk) { bk = k; sweep(1); } else if (fno % 32 === 0) sweep(); } G.W = W; G.H = H; G.t += dt; G.dt = dt; G.port = H > W; G.s = G.port ? U.clamp(Math.min(W / 400, H / 800), 0.72, 1.5) : U.clamp(Math.min(W / 860, H / 420), 0.72, 1.7); G.items = []; x.clearRect(0, 0, W, H); x.lineJoin = 'round'; x.textBaseline = 'middle'; G.clicks = SF.I.ptr.filter((p) => p.t === 'u' && U.hyp(p.x - p.x0, p.y - p.y0) < 40); G.sa = G.sa || { l: 0, r: 0, t: 0, b: 0 }; };
   G.end = () => {
     G.prev = G.items; const I = SF.I, L = G.items.filter((i) => !i.off); if (!L.length) return; if (!L.some((i) => i.id === G.focus)) G.focus = (L.find((i) => i.pri) || L[0]).id;
     const d = I.hit.left ? [-1, 0] : I.hit.right ? [1, 0] : I.hit.up ? [0, -1] : I.hit.down ? [0, 1] : null; if (d) { G.kb = true; const f = L.find((i) => i.id === G.focus); let b = null, bs = 1e9; for (const i of L) { if (i === f) continue; const dx = i.x + i.w / 2 - f.x - f.w / 2, dy = i.y + i.h / 2 - f.y - f.h / 2, a = dx * d[0] + dy * d[1], o = Math.abs(dx * d[1]) + Math.abs(dy * d[0]); if (a < 4) continue; const s = a + o * 2.2; if (s < bs) { bs = s; b = i; } } if (b) { G.focus = b.id; SF.A.play('move', 0.5); } } if (I.ptr.length) G.kb = false;
@@ -55,6 +64,6 @@
     gear: P(() => { x.beginPath(); for (let i = 0; i < 16; i++) { const a = (i * Math.PI) / 8, r = i % 2 ? 0.66 : 0.95; x.lineTo(Math.cos(a - 0.12) * r, Math.sin(a - 0.12) * r); x.lineTo(Math.cos(a + 0.12) * r, Math.sin(a + 0.12) * r); } x.closePath(); x.fill(); x.save(); x.globalCompositeOperation = 'destination-out'; x.beginPath(); x.arc(0, 0, 0.3, 0, 7); x.fill(); x.restore(); }),
   };
   // 圖示先畫在離屏畫布，挖洞才不會挖穿底下的按鈕
-  const icc = {}; G.wipe = () => { for (const k in icc) delete icc[k]; }; G.icon = (k, a, b, r, c) => { c = c || C.ink; const id = k + c; let v = icc[id]; if (!v) { v = icc[id] = SF.V.canvas(128, 128); const o = x; x = v.getContext('2d'); x.translate(64, 64); G.ic[k](58, c); x = o; } const q = (r * 64) / 58; x.drawImage(v, a - q, b - q, q * 2, q * 2); };
+  const icc = {}; G.wipe = () => { for (const k in icc) delete icc[k]; sweep(1); }; G.icon = (k, a, b, r, c) => { c = c || C.ink; const id = k + c; let v = icc[id]; if (!v) { v = icc[id] = SF.V.canvas(128, 128); const o = x; x = v.getContext('2d'); x.translate(64, 64); G.ic[k](58, c); x = o; } const q = (r * 64) / 58; x.drawImage(v, a - q, b - q, q * 2, q * 2); };
   G.img = (c, a, b, w, h, r) => { if (!c) return; x.save(); if (r) { G.rr(a, b, w, h, r); x.clip(); } const k = Math.max(w / c.width, h / c.height), sw = w / k, sh = h / k; x.drawImage(c, (c.width - sw) / 2, (c.height - sh) / 2, sw, sh, a, b, w, h); x.restore(); };
 })();

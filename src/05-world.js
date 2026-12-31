@@ -42,7 +42,7 @@
       Object.assign(this, {
         state: 'free', sf: 0, mv: null, mf: 0, chain: 0, chainT: 0, hitstop: 0, stunT: 0, inv: 0, slowT: 0, burnT: 0, burnBy: null, rootT: 0, sodaT: 0, wslow: 0,
         empower: 0, armT: 0, prot: 0, spk: 0, hang: 0, jug: 0, jugT: 0, jumps: 1, airAtk: 0, airSk: 0, floatT: 0, padT: 0, pushx: 0, pushz: 0, acc: 0, ground: false, gs: null,
-        cloakT: 0, first: 0, amb: 0, dizzyT: 0, blindT: 0, link: null, gv: null, ffT: 0, ffBy: null, peace: 0, domeT: 0, swT: 0, by: null, up: 0, zip: null, held: null, grab: null, hidden: 0, exposeT: 0, ledgeN: 0, ledge: null, landLag: 0, haltT: 0, haltCd: 0, haltMe: 0, neu: 0, lie: 1, lg: 0, cl: null, mvHit: 0, trapHits: 0, runT: 0, rapidT: 0, rapidN: 0, drainT: 0, fallT: 0, fallBy: null, airGap: 0, gvW: 0, chT: -99,
+        cloakT: 0, first: 0, amb: 0, dizzyT: 0, blindT: 0, link: null, gv: null, ffT: 0, ffBy: null, peace: 0, domeT: 0, swT: 0, by: null, up: 0, zip: null, held: null, grab: null, hidden: 0, exposeT: 0, ledgeN: 0, ledge: null, landLag: 0, haltT: 0, haltCd: 0, haltMe: 0, neu: 0, lie: 1, lg: 0, cl: null, mvHit: 0, trapHits: 0, runT: 0, rapidT: 0, rapidN: 0, drainT: 0, fallT: 0, fallBy: null, airGap: 0, esc: 0, gvW: 0, chT: -99,
       });
       this.st = { gauge: 0 };
       for (const k of KEYS) this.buf[k] = 0;
@@ -68,7 +68,7 @@
     get move() { return this.state === 'move' ? this.mvd : null; }
     armored() { const m = this.move; return this.boss > 1 || this.armT > 0 || this.domeT > 0 || !!(m && m.armor && this.mf >= m.armor[0] && this.mf <= m.armor[1]); }
     guarding() { const m = this.move; return !!(m && m.guard && this.mf >= m.guard[0] && this.mf <= m.guard[1]); }
-    set(s) { this.state = s; this.sf = 0; if (s !== 'launch') this.spk = 0; this.mvd = null; this.mv = null; }
+    set(s) { this.state = s; this.sf = 0; if (s !== 'launch') this.spk = 0; if (s !== 'free') this.landLag = 0; /* 落地的硬直不能留到被打飛之後 */ this.mvd = null; this.mv = null; }
     foe(o) { return o !== this && (o.team !== this.team || this.ffT > 0); }
     shielding() { const m = this.move; return !!(m && m.shield && this.mf >= m.shield[0] && this.mf <= m.shield[1]); }
   }
@@ -145,7 +145,17 @@
       inp = inp || { mx: 0, mz: 0 };
       // 方向的長度最多是 1：兩軸同時推滿也不會比直走快。每支手機都對每個人的輸入做一樣的限制，結果才會一致
       const l = U.hyp(inp.mx, inp.mz); f.inp = l > 1 ? Object.assign({}, inp, { mx: inp.mx / l, mz: inp.mz / l }) : inp;
-      for (const k of KEYS) { if (inp[k]) f.buf[k] = 9; else if (f.buf[k] > 0 && f.hitstop <= 0 && f.haltT <= 0) f.buf[k]--; }
+      // 跳躍只在能反應的時候才算數：挨打途中先按的不算（只留最後 3 格，按得剛剛好的不會漏掉），才不會在失控時把二段跳用掉
+      const stun = f.state === 'hurt' || f.state === 'held' || f.state === 'swirl' || (f.state === 'launch' && !f.spk) || f.esc > 1;
+      for (const k of KEYS) { if (inp[k]) f.buf[k] = k === 'jump' && stun ? 4 : 9; else if (f.buf[k] > 0 && f.hitstop <= 0 && f.haltT <= 0) f.buf[k]--; }
+    }
+    // 恢復行動的那一刻：不管被打飛之前用掉了什麼，二段跳和回場的招式一定都在
+    regain(f) { f.landLag = 0; f.esc = 0; if (f.ground) return; f.jumps = Math.max(f.jumps, 1); f.airSk = f.airAtk = f.airGap = 0; }
+    airJump(f) { this.take(f, 'jump'); f.jumps--; this.jump(f, 0.93); this.emit('djump', { x: f.x, y: f.y, z: f.z }); return true; }
+    // 現在按跳躍有沒有用（按鈕的亮暗跟著它）
+    canJump(f) {
+      const s = f.state; if (s === 'launch') return !!f.spk; if (s === 'hurt' || s === 'held' || s === 'swirl' || s === 'throw' || s === 'dead' || s === 'out' || s === 'spawn') return false;
+      if (f.ground || s !== 'free') return true; return f.jumps > 0 && f.esc <= 1 && !(f.airAtk && !f.esc && this.ter.ground(f.x, f.z, f.y + 0.5, 0) > -20);
     }
     take(f, k) { if (f.buf[k] > 0) { f.buf[k] = 0; return true; } return false; }
 
@@ -165,7 +175,7 @@
       if (f.exposeT > 0) { f.exposeT--; if (this.rules.dark && f.exposeT > 0 && SF.DARK.run && f.state === 'free' && U.hyp(f.vx, f.vz) > 2.7 * T && !this.fighters.some((o) => o !== f && o.active() && U.hyp(o.x - f.x, o.z - f.z) < SF.DARK.run)) f.exposeT--; } if (f.rapidT > 0) f.rapidT--; if (f.drainT > 0) f.drainT--; if (f.fallT > 0) f.fallT--; if (f.airGap > 0 && --f.airGap === 0 && !f.ground && f.state !== 'launch') { f.airAtk = 0; if (f.state === 'free') this.emit('airready', { f }); }
       if (f.ult < 100) f.ult = Math.min(100, f.ult + 0.045 * m.ult);
       if (f.burnT > 0) { f.burnT--; if (f.burnT % 15 === 0) this.chip(f, 7, f.burnBy); if (f.state === 'dead') return; }
-      if (f.dizCd > 0) f.dizCd--; if (f.dizzyT > 0) f.dizzyT--; if (f.blindT > 0) f.blindT--; if (f.link && --f.link.t <= 0) f.link = null; if (f.first > 0 && f.first <= 50) f.first--; if (f.amb > 0) f.amb--; if (f.giftT > 0) f.giftT--; if (f.ffT > 0) f.ffT--; if (f.peace > 0) f.peace--; if (f.domeT > 0) f.domeT--;
+      if (f.dizCd > 0) f.dizCd--; if (f.dizzyT > 0) f.dizzyT--; if (f.blindT > 0) f.blindT--; if (f.link && --f.link.t <= 0) f.link = null; if (f.first > 0 && f.first <= 50) f.first--; if (f.amb > 0) f.amb--; if (f.esc > 1) f.esc--; if (f.giftT > 0) f.giftT--; if (f.ffT > 0) f.ffT--; if (f.peace > 0) f.peace--; if (f.domeT > 0) f.domeT--;
       if (f.cloakT > 0) { if (--f.cloakT === 0) { f.first = 0; this.emit('uncloak', { f, x: f.x, y: f.y + 0.9, z: f.z }); } }
       // 暗黑森林：跑過水窪或嘎吱作響的地板會露出行蹤，慢慢走就不會
       if (this.rules.dark && this.stage.wet && f.ground && f.y < 0.6 && U.hyp(f.vx, f.vz) > 2.7 * T) for (const q of this.stage.wet.L) if (U.hyp(f.x - q[0], f.z - q[1]) < q[2]) { f.exposeT = Math.max(f.exposeT, 46); if (this.t % 12 === f.i % 12) this.emit('splash', { f, x: f.x, y: f.y, z: f.z, kind: this.stage.wet.kind }); break; }
@@ -203,7 +213,7 @@
       if (b.jump && f.ground && this.lineUse(f)) return true;
       const pk = b.skl && f.def.pick ? f.def.pick(this, f) : null; if (pk && pk.free && (f.ground || f.rootT <= 0)) return this.skill(f, pk);
       // 空中攻擊只有一下，打完就落下；只有掉出場外時才能用跳躍與技能回來。失重模式例外：隔 SF.AIRGAP 格可以再打一下，每一下都是獨立的單發
-      if (!f.ground && f.airAtk && this.ter.ground(f.x, f.z, f.y + 0.5, 0) > -20) return false;
+      if (!f.ground && f.airAtk && this.ter.ground(f.x, f.z, f.y + 0.5, 0) > -20) return f.esc === 1 && b.jump && f.jumps > 0 && f.rootT <= 0 ? this.airJump(f) : false;
       if (b.ult && f.ult >= 100 && f.ground) { this.take(f, 'ult'); f.ult = 0; this.start(f, 'ul'); this.superFreeze(f); return true; }
       // 閃避只能在地面用，而且只有起步的一瞬間躲得掉
       if (b.dash && f.dashes > 0 && f.rootT <= 0 && f.ground && !f.carry) { this.take(f, 'dash'); return this.dash(f), true; }
@@ -214,13 +224,13 @@
       }
       if (b.jump && f.rootT <= 0 && !(lvl === 2 && !f.ground)) {
         if (f.ground) { this.take(f, 'jump'); this.jump(f, 1); return true; }
-        if (f.jumps > 0) { this.take(f, 'jump'); f.jumps--; this.jump(f, 0.93); this.emit('djump', { x: f.x, y: f.y, z: f.z }); return true; }
+        if (f.jumps > 0 && f.esc <= 1) return this.airJump(f);
       }
       if (lvl) return false;
       if (b.item && f.carry) { this.take(f, 'item'); this.rules.pass(f); return true; }
       if (b.item && f.item && f.rootT <= 0) { this.take(f, 'item'); this.useItem(f); return true; }
       if (b.atk) {
-        if (!f.ground) { if (!f.airAtk) { this.take(f, 'atk'); f.airAtk = 1; f.airGap = this.rules.airMulti ? f.def.m.aa.dur + SF.AIRGAP : 0; this.start(f, 'aa'); return true; } return false; }
+        if (!f.ground) { if (!f.airAtk) { this.take(f, 'atk'); f.airAtk = 1; f.esc = 0; f.airGap = this.rules.airMulti ? f.def.m.aa.dur + SF.AIRGAP : 0; this.start(f, 'aa'); return true; } return false; }
         f.press = b.atk; this.take(f, 'atk'); if (f.rapidT > 0) { f.press = 0; this.start(f, 'ar'); f.chain = 0; return true; }
         const c = f.chainT > 0 ? f.chain % f.def.n : 0;
         this.start(f, 'a' + (c + 1)); f.chain = c + 1; f.chainT = f.mvd.dur + 16; return true;
@@ -316,13 +326,13 @@
       else if (f.mvHit && fr > f.mvHit + 2 && m.combo && !m.fin && (f.buf.skl || f.buf.ult)) { f.buf.dash = f.buf.jump = 0; if (this.actions(f, 1)) return; }
       if (fr >= dur) { f.set('free'); }
     }
-    sHurt(f) { const k = f.gs && f.gs.slip ? 0.965 : 0.86; f.vx *= k; f.vz *= k; if (f.sf >= f.stunT) { f.set('free'); f.jugT = 12; } }
+    sHurt(f) { const k = f.gs && f.gs.slip ? 0.965 : 0.86; f.vx *= k; f.vz *= k; if (f.sf >= f.stunT) { f.set('free'); f.jugT = 12; this.regain(f); } }
     sLaunch(f) {
       f.vx *= 0.988; f.vz *= 0.988;
-      // 在空中被往下打：停頓一結束就能按跳躍救自己，停頓期間先按也算。這一跳只能逃，落地前不能反擊；在場外時技能會補回來，讓人回得去
-      if (f.spk && f.buf.jump && f.sf >= 2) { this.take(f, 'jump'); f.spk = f.prot = f.up = 0; f.vx *= 0.35; f.vz *= 0.35; f.jumps = 0; f.airSk = 0; f.airAtk = 1; f.airGap = 0; f.jugT = 12; f.inv = Math.max(f.inv, 12); this.jump(f, 1); this.emit('djump', { x: f.x, y: f.y, z: f.z, tech: 1, f }); return; }
+      // 在空中被往下打：停頓一結束就能按跳躍救自己，停頓期間先按也算。這一跳只能逃，落地前不能反擊；它不算二段跳，二段跳還在（隔 14 格才接受，連按才不會一口氣用光）；在場外時技能會補回來，讓人回得去
+      if (f.spk && f.buf.jump && f.sf >= 2) { this.take(f, 'jump'); f.spk = f.prot = f.up = 0; f.vx *= 0.35; f.vz *= 0.35; f.jumps = Math.max(f.jumps, 1); f.airSk = 0; f.airAtk = 1; f.airGap = 0; f.esc = 14; f.jugT = 12; f.inv = Math.max(f.inv, 12); this.jump(f, 1); this.emit('djump', { x: f.x, y: f.y, z: f.z, tech: 1, f }); return; }
       const over = this.ter.ground(f.x, f.z, f.y + 0.5, 0) > -20;
-      if (f.sf >= (over ? f.stunT : Math.min(f.stunT, f.airStun || 40))) { f.set('free'); f.jugT = 12; f.jumps = Math.max(f.jumps, 1); f.airSk = 0; f.airAtk = 0; }
+      if (f.sf >= (over ? f.stunT : Math.min(f.stunT, f.airStun || 40))) { f.set('free'); f.jugT = 12; this.regain(f); }
     }
     // 躺著時比較難打中，但只要被打中就會被拉起來繼續挨打（命中率在 LIE）
     // 攻擊＝原地起身反擊；推方向＝朝那邊翻滾站起；閃避＝往面前翻滾；其他鍵＝原地站起
@@ -376,7 +386,7 @@
     sTrap(f) {
       f.vx *= 0.9; f.vz *= 0.9; const g = this.ter.ground(f.x, f.z, f.y, 0.1), base = g > -20 ? g : f.y - 1; f.vy = (base + 1.1 - f.y) * 0.05;
       for (const k of KEYS) if (f.buf[k] === 9) { f.stunT -= 2.4; f.buf[k] = 0; }
-      if (f.sf >= f.stunT) { this.emit('pop', { x: f.x, y: f.y + 0.8, z: f.z, r: 1 }); f.set('free'); f.jumps = 1; f.inv = 10; }
+      if (f.sf >= f.stunT) { this.emit('pop', { x: f.x, y: f.y + 0.8, z: f.z, r: 1 }); f.set('free'); this.regain(f); f.inv = 10; }
     }
     sHeld(f) { if (!f.held || f.held.grab !== f || f.held.state !== 'throw') { f.held = null; f.set('launch'); f.stunT = 14; } }
     // 被抓著的人如果會被塞進牆裡，就貼回抓他的人身上
@@ -503,7 +513,7 @@
       if (s.hot) { f.ground = false; f.y += 0.05; this.lava(f, s); return; }
       if (this.fallHurt(f, v)) return;
       if (s.bounce && f.state !== 'launch') { f.ground = false; f.vy = s.bounce * T; f.jumps = 1 + f.mods.jumps; f.airAtk = f.airSk = 0; if (f.state === 'move' && m.dive) f.set('free'); this.emit('bounce', { x: f.x, y: f.y, z: f.z, s }); return; }
-      f.vy = 0; f.jumps = 1 + f.mods.jumps + (f.sodaT > 0 ? 1 : 0); f.airAtk = f.airSk = 0; f.floatT = f.def.float || 0; f.ledgeN = 0; f.padT = 0;
+      f.vy = 0; f.jumps = 1 + f.mods.jumps + (f.sodaT > 0 ? 1 : 0); f.airAtk = f.airSk = f.esc = 0; f.floatT = f.def.float || 0; f.ledgeN = 0; f.padT = 0;
       if (f.state === 'launch') {
         f.spk = 0;
         const sp = U.hyp(f.vx, f.vz) * 60;
@@ -527,7 +537,7 @@
       const g = this.nearestGround(f.x, f.z, f.y + 1, 5), dx = g ? g.x - f.x : 0, dz = g ? g.z - f.z : 0;
       this.emit('lava', { x: f.x, y: f.y, z: f.z });
       this.hurt(f, s.hot * (f.boss ? 0.4 : 1), f.lastHitBy, { el: 'fire', lvl: 2 }); if (f.state === 'dead') return;
-      f.set('free'); f.vy = 13.5 * T; f.vx = dx * 1.5 * T; f.vz = dz * 1.5 * T; f.padT = 26; f.burnT = 60; f.burnBy = f.lastHitBy; f.jumps = 1; f.airSk = 0;
+      f.set('free'); f.vy = 13.5 * T; f.vx = dx * 1.5 * T; f.vz = dz * 1.5 * T; f.padT = 26; f.burnT = 60; f.burnBy = f.lastHitBy; f.ground = false; this.regain(f);
     }
     wall(f, h) {
       const vn = f.vx * h.nx + f.vz * h.nz, sp = -vn * 60; if (sp < 6.5) return;

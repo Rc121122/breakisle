@@ -34,6 +34,8 @@ jobs:
         run: node tools/ulttest.js
       - name: Gift rush and dark forest test
         run: node tools/stakes.js
+      - name: Double jump after a knockback
+        run: node tools/jumptest.js
       - name: Wall corner test
         run: node tools/cornertest.js
       - name: Map check (overlaps, crossings, floating things, moving parts)

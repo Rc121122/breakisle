@@ -1,0 +1,12 @@
+// 每一招從遊戲鏡頭看的樣子：蓄力、開始打得到、最後打得到、打完。用法：xvfb-run -a node tools/swingshot.js 角色 輸出.png [mark] [招式,招式]
+// 加 mark 會把範圍標示一起畫出來，用來比對光有沒有剛好到邊
+const E = require('./env'), SF = require('./load')(15); SF.FONT = 'sans-serif'; const V = SF.V, T = THREE, W = 640, H = 400, r = E.renderer(W, H); r.outputColorSpace = T.LinearSRGBColorSpace; r.shadowMap.enabled = true;
+const [, , id, out, mark, list] = process.argv, D = SF.fighter(id), none = () => ({ mx: 0, mz: 0 }), rows = [];
+for (const mv of list ? list.split(',') : Object.keys(D.m).filter((k) => k !== 'lg')) {
+  const m = D.m[mv], h = m.hits[0], tl = SF.tele(m)[0], ev = m.ev && +Object.keys(m.ev)[0], f0 = h ? h.f0 : tl ? tl.f0 : ev || 6, f1 = h ? (h.hold ? h.f0 + 14 : h.f1) : tl ? Math.min(tl.f1, tl.f0 + 8) : f0 + 6, air = mv === 'aa' || mv === 'as' || mv === 'bm', at = [Math.max(1, f0 - 4), f0, Math.round((f0 + f1) / 2), f1, f1 + 5, f1 + 11], ims = [];
+  const w = new SF.World({ stage: process.env.STAGE || 'forge', mode: 'train', refill: false, items: false, hazards: false, seed: 3, players: [{ id, team: 0, human: true }, { id: 'dewcap', team: 1 }] }), [f, o] = w.fighters; w.place(f, 0, 5); w.place(o, 9, -9); f.dir = f.pdir = 0.9;
+  const v = new V.View(r, w, { quality: 2, reach: mark === 'mark' }); v.resize(W, H); v.post = new V.Post(r); v.post.size(W, H, 4); v.camUpdate(0, 1); for (let i = 0; i < 5; i++) { w.step([none()]); v.update(1 / 60, 1, false); } if (air) { f.y += 2.2; f.py = f.y; f.vy = 0; f.ground = false; } f.dir = f.pdir = 0.9; w.start(f, mv); f.dir = 0.9; v.camUpdate(0, 1);
+  for (let t = 1; t <= at[5]; t++) { w.step([none()]); v.update(1 / 60, 1, w.freeze > 0); if (w.freeze > 0) { t--; continue; } if (at.includes(t)) { v.post.render(v.scene, v.cam); const s = 235, c = E.C.createCanvas(s, s * 0.8), p = new T.Vector3(f.vis.x, f.vis.y + 0.7, f.vis.z).project(v.cam); const z = 210 * Math.max(1, (h && h.R ? h.R : 3) / 2.4) , sx = (p.x * 0.5 + 0.5) * W, sy = (0.5 - p.y * 0.5) * H; c.getContext('2d').drawImage(E.grab(r, W, H), sx - z, sy - z * 0.8, z * 2, z * 1.6, 0, 0, s, s * 0.8); ims.push([c, t]); } }
+  v.dispose(); rows.push([mv, ims, f0, f1]);
+}
+const s = 235, C = E.C.createCanvas(s * 6, s * 0.8 * rows.length), x = C.getContext('2d'); x.font = 'bold 15px sans-serif'; rows.forEach(([mv, ims, f0, f1], j) => ims.forEach(([im, t], i) => { x.drawImage(im, i * s, j * s * 0.8); x.fillStyle = t >= f0 && t <= f1 ? '#c00' : '#111'; x.fillText(`${i ? '' : mv + ' '}${t}`, i * s + 6, j * s * 0.8 + 18); })); E.save(C, out); console.log(id, rows.length, r.getContext().getError());

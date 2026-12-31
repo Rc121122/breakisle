@@ -33,7 +33,7 @@
   }
   const INFO = {};
   async function go() {
-    $('go').disabled = true; document.body.className = 'run'; bad = 0; const res = { v: 2, dev, os: (ua.match(/OS (\d+[_.]\d+)/) || [])[1] || '', eng, runs: [], live: LIVE }; try { if (navigator.wakeLock) await navigator.wakeLock.request('screen'); } catch (e) { /* not needed */ }
+    $('go').disabled = true; document.body.className = 'run'; bad = 0; const res = { v: 3, dev, os: (ua.match(/OS (\d+[_.]\d+)/) || [])[1] || '', eng, runs: [], live: LIVE }; try { if (navigator.wakeLock) await navigator.wakeLock.request('screen'); } catch (e) { /* not needed */ }
     try {
       if (document.fonts) await Promise.race([Promise.all([document.fonts.load('900 20px "SF Sans"', 'Aa'), document.fonts.load('700 20px "SF Sans"', 'Aa')]), wait(2500)]);
       try { const ad = navigator.gpu && (await navigator.gpu.requestAdapter()); INFO.webgpu = ad ? (ad.features.has('timestamp-query') ? 2 : 1) : 0; } catch (e) { INFO.webgpu = -1; } say('Checking that the device is idle', 0); await wait(800); const I = []; let p = await raf(); for (let i = 0; i < 90; i++) { const t = await raf(); I.push(t - p); p = t; } res.idle = { hz: r2(1000 / Q(I, 0.5)), jit: r2(Q(I, 0.95) - Q(I, 0.5)) }; res.probe = [r2(probe())]; const order = ['old', 'new', 'new', 'old'];

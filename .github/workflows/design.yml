@@ -26,6 +26,8 @@ jobs:
         run: node tools/speedtest.js
       - name: Floor and respawn test
         run: node tools/floortest.js - 3
+      - name: Color blind palette check
+        run: node tools/cbcheck.js
       - name: Player name test
         run: node tools/nametest.js
       - name: Ultimates and low gravity test

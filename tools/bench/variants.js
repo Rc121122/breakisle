@@ -3,6 +3,7 @@
   const v = g.view, r = g.r, p = g.post, hide = (test) => { const L = []; return { on() { v.scene.traverse((o) => { if (o.isMesh && o.visible && test(o)) { L.push([o, o.material.visible]); } }); for (const [o] of L) o.layers.disableAll(); }, off() { for (const [o] of L) o.layers.enable(0); L.length = 0; } }; }, key = (o) => (o.material.customProgramCacheKey ? o.material.customProgramCacheKey() : ''), draw = () => g.draw3(v);
   return {
     full: { on() {}, off() {}, draw },
+    ...(globalThis.SF && SF.V.LK && r.capabilities ? { classic: { on() { this.u = SF.V.LK.uLook.value; SF.V.LK.uLook.value = 0; }, off() { SF.V.LK.uLook.value = this.u; }, draw }, noCloud: { on() { this.u = SF.V.LK.uCloud.value; SF.V.LK.uCloud.value = 0; }, off() { SF.V.LK.uCloud.value = this.u; }, draw } } : {}),
     noShadowPass: { on() { r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = false; }, off() { r.shadowMap.autoUpdate = true; }, draw },
     noOutline: Object.assign(hide((o) => /^outl/.test(key(o))), { draw }),
     noXray: Object.assign(hide((o) => o.material.depthFunc === THREE.GreaterDepth), { draw }),

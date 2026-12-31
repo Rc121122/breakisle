@@ -1,0 +1,4 @@
+// node sheet.js OUT.png cols a.rgba b.rgba ...   puts raw pictures (1344x621) side by side at two thirds size
+const C = require('/home/user/work/node_modules/@napi-rs/canvas'), fs = require('fs'), [, , out, n0, ...F] = process.argv, n = +n0, W = 1344, H = 621, k = +(process.env.K || 0.7), c = C.createCanvas(Math.round(W * k) * n, Math.round(H * k) * Math.ceil(F.length / n)), x = c.getContext('2d');
+F.forEach((f, i) => { const b = fs.readFileSync(f), t = C.createCanvas(W, H), y = t.getContext('2d'), d = y.createImageData(W, H); for (let r = 0; r < H; r++) d.data.set(b.subarray(r * W * 4, (r + 1) * W * 4), (H - 1 - r) * W * 4); for (let q = 3; q < d.data.length; q += 4) d.data[q] = 255; y.putImageData(d, 0, 0); x.drawImage(t, (i % n) * Math.round(W * k), ((i / n) | 0) * Math.round(H * k), Math.round(W * k), Math.round(H * k)); });
+fs.writeFileSync(out, c.toBuffer('image/png'));

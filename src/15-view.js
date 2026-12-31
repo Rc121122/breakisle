@@ -2,8 +2,8 @@
 (function () {
   const T3 = THREE, { V, U } = SF, PI = Math.PI;
   const EL = { blunt: [0xffd34d, 0xff8a2c], steam: [0xffb866, 0xff7a3c], fire: [0xffb02e, 0xff4a1c], slash: [0xff6b7d, 0xffffff], water: [0x6fe8ff, 0x2f9fe0], sound: [0xb98cff, 0x25f0c0], thorn: [0xb7f07a, 0xff7ab8], ice: [0xc9f6ff, 0x5cc8f0], bolt: [0xfff48a, 0x8fb0ff], wind: [0xdff6ff, 0x8fd3ff], spore: [0xffb3c6, 0xc8f7a8], flash: [0xffffff, 0xffc145], ink: [0x8f7bff, 0x1b1036], moon: [0xffe08a, 0xb9a7ff], thread: [0xff5a8a, 0x20c5b5] };
-  // 自己綠、隊友藍、敵人紅，和血條同一套顏色
-  V.teamColor = (w, f) => { const h = w.fighters.find((q) => q.me); return f === h ? 0x4be37a : (h ? f.team === h.team : f.team === 0) ? 0x3fc7ff : 0xff5a4e; };
+  // 自己綠、隊友藍、敵人紅，和血條同一套顏色；色盲選項會換掉（14y-tone.js）
+  V.teamColor = (w, f) => SF.tone.ring[SF.side(f, w.fighters.find((q) => q.me))];
 
   class View {
     constructor(r, w, o) {
@@ -21,13 +21,13 @@
     }
     addF(f) {
       const tc = V.teamColor(this.w, f), m = new V.Model(f.def.id, { xray: 1, outline: 0x1d1426 }), an = new V.Animator(m, f.def); m.omat.uw.value = 0.021; const g = m.group; g.scale.setScalar(f.size); this.scene.add(g);
-      const ring = new T3.Mesh(new T3.RingGeometry(0.52, 0.64, 32).rotateX(-PI / 2), new T3.MeshBasicMaterial({ color: tc, transparent: true, opacity: f.me ? 0.95 : 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 })); ring.renderOrder = 7; ring.scale.setScalar(f.size); this.scene.add(ring);
+      const foe = SF.tone.mark && SF.side(f, this.w.fighters.find((q) => q.me)) === 2, ring = new T3.Mesh(new T3.RingGeometry(foe ? 0.6 : 0.52, foe ? 0.76 : 0.64, foe ? 4 : 32).rotateX(-PI / 2), new T3.MeshBasicMaterial({ color: tc, transparent: true, opacity: f.me ? 0.95 : 0.55, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 })); ring.renderOrder = 7; ring.scale.setScalar(f.size); this.scene.add(ring);
       const blob = new T3.Mesh(new T3.CircleGeometry(0.5, 20).rotateX(-PI / 2), new T3.MeshBasicMaterial({ color: 0x1d1426, transparent: true, opacity: this.low ? 0.32 : 0.16, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 })); blob.renderOrder = 6; blob.scale.setScalar(f.size); this.scene.add(blob);
       const arrow = f.me ? new T3.Mesh(new T3.CircleGeometry(0.17, 3).rotateX(-PI / 2).rotateY(PI / 2 * -1 + PI), new T3.MeshBasicMaterial({ color: tc, depthWrite: false, transparent: true })) : null; if (arrow) { arrow.renderOrder = 7; this.scene.add(arrow); }
       f.vis = new T3.Vector3(f.x, f.y, f.z); return { f, m, an, g, ring, blob, arrow, flash: 0, fc: new T3.Color(1, 1, 1), shield: null, bub: null, sp: 0, st: 0, held: null, heldId: '', tc, dust: 0, alpha: 1 };
     }
     resize(w, h) { this.asp = w / h; this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
-    zoneV() { const z = this.w.rules.zone, d = this.fx.disc(); d.upd = (q) => { const R = this.w.rules, u = q.m.material.uniforms; u.m.value = 2; u.c.value.set(R.own < 0 ? 0xffffff : R.own === 0 ? 0x3fc7ff : 0xff5a4e); q.m.position.set(z.x, z.y + 0.05, z.z); q.m.scale.setScalar(z.r); }; const b = new V.GB(); b.ico(0, 0, 0, 0, 0.34, 0.5, 0.34, 0xffffff, { glow: 0.8 }); this.core = new T3.Group(); const m = new T3.Mesh(b.build(), V.toon({ rim: [1, 1, 1, 0.6] })); this.core.add(m, new T3.Mesh(m.geometry, V.outline(0.03))); this.scene.add(this.core); }
+    zoneV() { const z = this.w.rules.zone, d = this.fx.disc(); d.upd = (q) => { const R = this.w.rules, u = q.m.material.uniforms; u.m.value = 2; u.c.value.set(R.own < 0 ? 0xffffff : SF.tone.ring[R.own === 0 ? 1 : 2]); q.m.position.set(z.x, z.y + 0.05, z.z); q.m.scale.setScalar(z.r); }; const b = new V.GB(); b.ico(0, 0, 0, 0, 0.34, 0.5, 0.34, 0xffffff, { glow: 0.8 }); this.core = new T3.Group(); const m = new T3.Mesh(b.build(), V.toon({ rim: [1, 1, 1, 0.6] })); this.core.add(m, new T3.Mesh(m.geometry, V.outline(0.03))); this.scene.add(this.core); }
 
     /* ---------- 打擊回饋 ---------- */
     near(x, z) { const h = this.focus || this.w.fighters[0]; if (!h) return 0.5; return U.sat(1.15 - U.hyp(x - h.x, z - h.z) / 13); }
@@ -72,7 +72,7 @@
           case 'jump': fx.smoke(e.x, e.y + 0.05, e.z, e.big ? 10 : 4 * q, 0xfff4e0, 0.2, 2.4); this.f[e.f.i].an.kick(3.6); S('jump', 0.35); break;
           case 'djump': fx.ring(e.x, e.y, e.z, 1.1, 0xffffff, 0.3); S('jump', 0.4, 1.25); break;
           case 'land': { const h = U.sat(e.v / 24); fx.smoke(e.x, e.y + 0.05, e.z, Math.round((3 + h * 9) * q), 0xfff4e0, 0.3, 2 + h * 4); this.f[e.f.i].an.kick(-3 - h * 4); if (e.tumble || e.spawn) { fx.ring(e.x, e.y, e.z, 1.6, 0xfff4e0, 0.35); this.shake(0.12 * n); S('thud', 0.7); } else S('land', 0.3); break; }
-          case 'slam': fx.ring(e.x, e.y, e.z, e.r * 1.5, 0xffe9c0, 0.45); fx.smoke(e.x, e.y + 0.05, e.z, Math.round(12 * q), 0xf4dfc0, e.r * 0.4, 6); fx.spray(8 * q, { x: e.x, y: e.y + 0.2, z: e.z, k: 5, c: 0xb59a7a, s: 0.1, s1: 0.05, l: 0.6, g: 18, vr: 8, fl: 1 }, 5, 7, 6.28); this.shake((e.f === this.hero ? 0.3 : 0.16) * n, 0, 1); S('slam', 0.8); break;
+          case 'slam': fx.ring(e.x, e.y, e.z, e.f.mvd && e.f.mvd.shock ? 0.9 : e.r, 0xffe9c0, 0.32); /* 落地震波的圈＝真正的範圍；揮擊附帶的塵土只在落點 */ fx.smoke(e.x, e.y + 0.05, e.z, Math.round(12 * q), 0xf4dfc0, e.r * 0.4, 6); fx.spray(8 * q, { x: e.x, y: e.y + 0.2, z: e.z, k: 5, c: 0xb59a7a, s: 0.1, s1: 0.05, l: 0.6, g: 18, vr: 8, fl: 1 }, 5, 7, 6.28); this.shake((e.f === this.hero ? 0.3 : 0.16) * n, 0, 1); S('slam', 0.8); break;
           case 'dash': for (let i = 0; i < 5; i++) fx.p.add({ x: e.x + (Math.random() - 0.5) * 0.7, y: e.y + 0.3 + i * 0.25, z: e.z + (Math.random() - 0.5) * 0.7, vx: Math.sin(e.dir) * -5, vz: Math.cos(e.dir) * -5, k: 3, st: 6, c: 0xffffff, s: 0.05, s1: 0.01, l: 0.22 }); fx.smoke(e.x, e.y + 0.05, e.z, 5 * q, 0xfff4e0, 0.2, 2); S('dash', 0.5); break;
           case 'perfect': { const me = e.f === this.hero; fx.ring(e.x, e.y - 0.7, e.z, 5.5, 0x7ff0ff, 0.6); fx.burst(e.x, e.y, e.z, 1.5, 0x7ff0ff, 0.2); fx.spray(14 * q, { x: e.x, y: e.y, z: e.z, k: 2, c: 0xc9f6ff, s: 0.15, s1: 0.02, l: 0.6, dr: 3 }, 6, 3, 6.28); if (me) { this.J.sat = 0.15; this.J.tint = 0.6; this.tc.set(0x1f5fd0); this.J.chr = 0.03; this.zoomKick(1.2); } if (this.o.net ? w.fighters.length === 2 && w.fighters.every((q) => q.human) : me) this.slowmo(0.3, 0.42); S('perfect', me ? 1 : 0.4); break; }
           case 'muzzle': fx.burst(e.x, e.y, e.z, e.rapid ? 0.28 : e.bow ? 0.45 : 0.6, e.bow ? 0xff8fb0 : 0xffd34d, 0.09); if (!e.bow) fx.spray(4 * q, { x: e.x, y: e.y, z: e.z, k: 1, c: 0xffe9c0, s: 0.12, s1: 0.03, l: 0.35 }, 3, 2, 1, e.f.dir); break;
@@ -133,7 +133,7 @@
       if (K === 'icicle') fx.spray(16 * q, { x, y, z, k: 5, c: 0xc9f6ff, s: 0.17, s1: 0.05, l: 0.7, g: 15, vr: 9, fl: 1 }, 6, 8, 6.28);
       if (K === 'pop' || K === 'popcorn') fx.spray((K === 'pop' ? 7 : 16) * q, { x, y, z, k: 1, c: 0xfff3cf, s: 0.17, s1: 0.08, l: 0.8, g: 14, fl: 1 }, 5, 8, 6.28);
       if (K === 'popcorn' || e.el === 'fire') { fx.spray(Math.round(14 * q), { x, y, z, k: 0, c: 0xff8a2c, add: 0.75, s: 0.5, s1: 0.08, l: 0.45, dr: 4 }, r * 4, 5, 6.28); fx.smoke(x, y, z, Math.round(7 * q), 0x6a4a5a, r * 0.3, r * 2); }
-      fx.burst(x, y + 0.2, z, r * 1.15, c1, 0.18); fx.ring(x, y - 0.4, z, r * 1.15, c1, 0.42); fx.spray(Math.round(10 * q), { x, y, z, k: 3, st: 3, c: c2, s: 0.09, s1: 0.01, l: 0.35, dr: 4 }, r * 6, 7, 6.28); this.shake((K === 'pop' ? 0.06 : 0.14 + r * 0.06) * n); if (r > 2.4) this.zoomKick(0.5 * n);
+      fx.burst(x, y + 0.2, z, r * 1.15, c1, 0.18); fx.ring(x, y - 0.4, z, r, c1, 0.42); fx.spray(Math.round(10 * q), { x, y, z, k: 3, st: 3, c: c2, s: 0.09, s1: 0.01, l: 0.35, dr: 4 }, r * 6, 7, 6.28); this.shake((K === 'pop' ? 0.06 : 0.14 + r * 0.06) * n); if (r > 2.4) this.zoomKick(0.5 * n);
     }
     tele(s) {
       const d = this.fx.disc(); if (!d) return; const u = d.m.material.uniforms, own = s.owner, mine = own && this.hero && own.team === this.hero.team; u.m.value = 0; u.c.value.set(mine ? 0x1cc7b6 : own ? 0xff7a2c : 0xff3b30); let ice = null; if (s.kind === 'icicle' || s.kind === 'star') { ice = V.prop(s.kind === 'star' ? 'shard' : 'ice'); this.scene.add(ice); }
@@ -155,7 +155,7 @@
       }
       for (const it of w.items) { let v = this.iv.get(it); if (!v) { const g = V.prop(it.id); g.scale.setScalar(1.35); this.scene.add(g); const d = fx.disc(); if (d) { d.upd = (q) => { if (it.gone) return false; const u = q.m.material.uniforms; u.m.value = 2; u.c.value.set(0xfff3b0); const y = w.ter.ground(it.x, it.z, it.y + 0.3, 0); if (y < -20) { q.m.visible = false; return; } q.m.visible = true; q.m.position.set(it.x, y + 0.05, it.z); q.m.scale.setScalar(0.75); }; } v = { g }; this.iv.set(it, v); } v.g.position.set(it.x, it.y + 0.25 + (it.on ? Math.sin(this.t * 3 + it.x) * 0.1 : 0), it.z); v.g.rotation.y += sdt * 2; v.g.visible = it.life > 180 || Math.floor(it.life / 8) % 2 === 0; if (!it.on && Math.random() < 0.5) fx.p.add({ x: it.x, y: it.y + 0.3, z: it.z, vy: 1, k: 2, c: 0xffe066, s: 0.13, s1: 0.02, l: 0.5 }); }
       for (const [it, v] of this.iv) if (it.gone || !w.items.includes(it)) { it.gone = 1; this.scene.remove(v.g); this.iv.delete(it); }
-      this.zones(sdt); this.kitTick(sdt, a); fx.update(sdt || (frozen ? 0 : dt)); if (this.core) { const z = w.rules.zone, R = w.rules; this.core.position.set(z.x, z.y + 2.5 + Math.sin(this.t * 2) * 0.15, z.z); this.core.rotation.y += dt * 1.4; this.core.children[0].material.u.uFlashC.value.set(R.own < 0 ? 0xffffff : R.own === 0 ? 0x3fc7ff : 0xff5a4e); this.core.children[0].material.u.uFlash.value = 0.75; }
+      this.zones(sdt); this.kitTick(sdt, a); fx.update(sdt || (frozen ? 0 : dt)); if (this.core) { const z = w.rules.zone, R = w.rules; this.core.position.set(z.x, z.y + 2.5 + Math.sin(this.t * 2) * 0.15, z.z); this.core.rotation.y += dt * 1.4; this.core.children[0].material.u.uFlashC.value.set(R.own < 0 ? 0xffffff : SF.tone.ring[R.own === 0 ? 1 : 2]); this.core.children[0].material.u.uFlash.value = 0.75; }
       for (const t of this.texts) t.t += dt; this.texts = this.texts.filter((t) => t.t < t.l);
       this.juice(dt); this.camUpdate(dt); this.stage.clear(dt, this.cam, this.f.filter((v) => v.seen && v.f.state !== 'dead' && v.f.state !== 'spawn' && (v.f === this.hero || !v.f.hidden)).map((v) => ({ x: v.f.vis.x, y: v.f.vis.y, z: v.f.vis.z, size: v.f.size })));
     }
@@ -196,7 +196,7 @@
       if (v.lk > 0) v.lk -= rdt; if (f.link && f.state !== 'dead' && !arm) { if (v.lk > 0) { fl = 0.5 + 0.38 * Math.sin(this.t * 40) * (0.4 + 0.6 * this.o.flash); c = cc.set(0xff1230); } else if (!hit && !low && fl < 0.2) { fl = 0.13 + 0.09 * Math.sin(this.t * 7); c = cc.set(0xff2d55); } }
       if (f.state === 'dead') fl = Math.min(fl, 0.9);
       U1.uFlash.value = fl; U1.uFlashC.value.copy(c); const e = f.empower > 0 ? 1.1 : 0.25; U1.uRim.value.set(f.empower > 0 ? 0.5 : 1, f.empower > 0 ? 0.95 : 0.95, f.empower > 0 ? 1 : 0.85, e);
-      const gy = this.w.ter.ground(f.x, f.z, f.y + 0.3, 0.15); const onG = gy > -20; v.ring.visible = v.blob.visible = onG && f.state !== 'dead'; if (v.arrow) v.arrow.visible = v.ring.visible; if (onG) { const h = U.sat((y - gy) / 6), gyy = Math.min(gy, y); v.ring.position.set(x, gyy + 0.05, z); v.blob.position.set(x, gyy + 0.04, z); v.blob.scale.setScalar(f.size * (1.15 - h * 0.6)); if (v.arrow) { v.arrow.position.set(x + Math.sin(v.g.rotation.y) * 0.86, gyy + 0.06, z + Math.cos(v.g.rotation.y) * 0.86); v.arrow.rotation.y = v.g.rotation.y; } }
+      const gy = this.w.ter.ground(f.x, f.z, f.y + 0.3, 0.15); const onG = gy > -20; v.an.gy = onG ? gy : null; v.ring.visible = v.blob.visible = onG && f.state !== 'dead'; if (v.arrow) v.arrow.visible = v.ring.visible; if (onG) { const h = U.sat((y - gy) / 6), gyy = Math.min(gy, y); v.ring.position.set(x, gyy + 0.05, z); v.blob.position.set(x, gyy + 0.04, z); v.blob.scale.setScalar(f.size * (1.15 - h * 0.6)); if (v.arrow) { v.arrow.position.set(x + Math.sin(v.g.rotation.y) * 0.86, gyy + 0.06, z + Math.cos(v.g.rotation.y) * 0.86); v.arrow.rotation.y = v.g.rotation.y; } }
       // 護符、泡泡、手上道具
       if ((f.charm > 0 || v.st > 0) && !v.shield) { v.shield = fx.bubble(1.05 * f.size); v.shield.material.uniforms.c.value.set(0xffd166); this.scene.add(v.shield); } if (v.st > 0) v.st -= dt; if (v.shield) { v.shield.visible = f.charm > 0 || v.st > 0; v.shield.position.set(x, y + 0.85 * f.size, z); v.shield.material.uniforms.a.value = 0.6; }
       const gd = f.shielding(); if (gd && !v.wall) { v.wall = fx.bubble(1.3); v.wall.material.uniforms.c.value.set(0x8dffd0); this.scene.add(v.wall); } if (v.wall) { v.wall.visible = gd; if (gd) { const k = U.easeOut(U.sat((f.mf - f.move.shield[0]) / 8)); v.wall.scale.setScalar(1.3 * f.size * k * (1 + Math.sin(this.t * 14) * 0.02)); v.wall.position.set(x, y + 0.85 * f.size, z); v.wall.material.uniforms.a.value = 0.85; } }
@@ -211,14 +211,14 @@
     glitter(x, y, z, f, c, up, l) { const a = Math.random() * 6.283, r = 0.35 + Math.random() * 0.45; this.fx.p.add({ x: x + Math.cos(a) * r * f.size, y: y + (0.15 + Math.random() * 1.5) * f.size * (f.state === 'down' ? 0.35 : 1), z: z + Math.sin(a) * r * f.size, vy: up * (0.4 + Math.random()), k: 2, c, a: 1, s: (0.1 + Math.random() * 0.13) * f.size, s1: 0.01, l: l * (0.7 + Math.random() * 0.6), vr: 5, th: 0 }); }
     // 招式範圍與時間的光線
     reachUpd(v, a, dt) {
-      const f = v.f, m = f.move, u0 = v.reach && v.reach.material.uniforms; let e = null, ph = 0;
+      const f = v.f, m = f.move, u0 = v.reach && v.reach.material.uniforms; let e = null, ph = 0; if (!this.o.reach) { if (v.reach) v.reach.visible = false; return; }
       if (m && !(f.hidden && this.hero && f.team !== this.hero.team && !this.w.seen(this.hero, f))) { const L = SF.tele(m), fr = f.mf + a - 1; for (let i = 0; i < L.length; i++) { const q = L[i]; if (fr <= q.f1 + 1) { e = q; const s0 = i ? L[i - 1].f1 + 1 : 0; ph = fr < q.f0 ? 0 : 1; v.rp = U.sat((fr - s0) / Math.max(1, q.f0 - s0)); break; } } if (!e && L.length) { e = L[L.length - 1]; ph = 2; v.rp = U.sat((fr - e.f1) / Math.max(8, (m.fin ? m.dur : e.f1 + 9) - e.f1)); } }
       if (!e) { if (v.reach) v.reach.visible = false; return; }
       if (!v.reach) { v.reach = V.reach(); this.scene.add(v.reach); }
       const r = v.reach, u = r.material.uniforms, sz = f.size, x = U.lerp(f.px, f.x, a), z = U.lerp(f.pz, f.z, a), y = U.lerp(f.py, f.y, a), gy = this.w.ter.ground(f.x, f.z, f.y + 0.3, 0.15); void u0;
       const s = Math.sin(f.dir), c = Math.cos(f.dir), off = e.k ? e.L / 2 + 0.3 : (e.off || 0) * sz; if (ph !== 1 || !e.lock) { r.position.set(x + s * off, (gy > -20 ? Math.min(gy, y) : y) + 0.075, z + c * off); r.rotation.y = f.dir; }
       u.k.value = e.k; if (e.k) u.sz.value.set(e.w * sz, e.L / 2); else u.sz.value.set(e.R * sz, e.R * sz); u.hf.value = e.arc && e.arc < 350 ? (e.arc * PI) / 360 : 3.2; u.p.value = ph ? 1 : v.rp; u.on.value = ph === 1 ? 1 : 0; const fin = ph === 2 && m.fin; u.rest.value = fin ? Math.max(0.001, 1 - v.rp) : 0; u.al.value = ph === 2 && !fin ? 0.9 * (1 - v.rp) : 1; if (ph === 2 && !fin) u.on.value = 1 - v.rp;
-      const h = this.hero; u.c.value.set(f === h ? 0x8dffb0 : h && f.team === h.team ? 0x8fdcff : 0xff8a6a); r.visible = true;
+      u.c.value.set(SF.tone.reach[SF.side(f, this.hero)]); r.visible = true;
     }
     juice(dt) {
       const J = this.J; const d = (k, r) => (J[k] = Math.max(0, J[k] - J[k] * r * dt - 0.02 * dt));

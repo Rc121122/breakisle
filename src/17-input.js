@@ -16,7 +16,9 @@
     for (const n of ['touchstart', 'touchmove']) el.addEventListener(n, (e) => e.preventDefault(), { passive: false });
   };
   I.at = (x, y) => { let b = null, bd = 1e9; for (const q of I.btns) { const d = U.hyp(x - q.x, y - q.y) / q.r; if (d < 1.22 && d < bd) { bd = d; b = q; } } return b; };
-  I.grab = (p) => { const b = I.at(p.x, p.y); if (b) { p.k = b.k; I.hit[b.k] = 1; I.held['t' + b.k] = 1; I.buzz(8); } else if (p.x < I.W * 0.55 && !I.stick && p.y > I.H * 0.22 && I.pts.size && I.touch) { p.k = 'stick'; I.stick = p; p.cx = p.x; p.cy = p.y; } };
+  I.grab = (p) => { const b = I.at(p.x, p.y); if (b) { p.k = b.k; I.hit[b.k] = 1; I.held['t' + b.k] = 1; I.buzz(8); } else if (!I.stick && I.touch && I.inStick(p.x, p.y)) { p.k = 'stick'; I.stick = p; p.cx = I.fix ? I.sc.x : p.x; p.cy = I.fix ? I.sc.y : p.y; } };
+  // 搖桿有兩種：跟隨（拇指按在哪就從哪開始，拉遠會跟著走）、固定（圓心不動，按在圓圈附近才算）。搖桿被搬到右邊時，跟隨的範圍也換到右半邊
+  I.inStick = (x, y) => { const c = I.sc; if (I.fix) return U.hyp(x - c.x, y - c.y) < c.r * 2.2; return y > I.H * 0.22 && (c && c.x > I.W / 2 ? x > I.W * 0.45 : x < I.W * 0.55); };
   // 手指滑到另一顆按鈕也算按下
   I.slide = (p) => { const b = I.at(p.x, p.y); if (b && b.k !== p.k && b.k !== 'pause') { I.held['t' + p.k] = 0; p.k = b.k; I.hit[b.k] = 1; I.held['t' + b.k] = 1; } };
   I.buzz = (n) => { if (I.vib && I.touch && globalThis.navigator && navigator.vibrate) try { navigator.vibrate(n); } catch (_) { /* 不支援 */ } };
@@ -29,7 +31,7 @@
   // 給戰鬥用的輸入；長按攻擊會自動連打
   I.game = () => {
     const h = I.held, o = { mx: 0, mz: 0 }; let x = (h.right ? 1 : 0) - (h.left ? 1 : 0), y = (h.down ? 1 : 0) - (h.up ? 1 : 0);
-    if (I.stick) { const p = I.stick, R = I.sr || 52; let dx = p.x - p.cx, dy = p.y - p.cy; const d = U.hyp(dx, dy); if (d > R * 1.25) { p.cx += dx * (1 - (R * 1.25) / d); p.cy += dy * (1 - (R * 1.25) / d); dx = p.x - p.cx; dy = p.y - p.cy; } const m = U.sat((d / R - 0.14) / 0.6); if (d > 1) { x = (dx / d) * m; y = (dy / d) * m; } }
+    if (I.stick) { const p = I.stick, R = I.sr || 52; let dx = p.x - p.cx, dy = p.y - p.cy; let d = U.hyp(dx, dy); if (d > R * 1.25 && !I.fix) { p.cx += dx * (1 - (R * 1.25) / d); p.cy += dy * (1 - (R * 1.25) / d); dx = p.x - p.cx; dy = p.y - p.cy; d = R * 1.25; } const m = U.sat((d / R - 0.14) / 0.6); if (d > 1) { x = (dx / d) * m; y = (dy / d) * m; } }
     if (I.pad && (I.pad.x || I.pad.y)) { x = I.pad.x; y = I.pad.y; }
     const m = U.hyp(x, y); if (m > 1) { x /= m; y /= m; } o.mx = x; o.mz = y;
     for (const k of ['atk', 'skl', 'ult', 'jump', 'dash', 'item']) if (I.hit[k]) o[k] = 1;

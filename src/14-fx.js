@@ -40,11 +40,23 @@
     }
   }
   const DR = PI / 180;
-  // 刀光弧面
-  const ARC = (() => { const N = 28, v = [], ix = []; for (let i = 0; i <= N; i++) for (const k of [0, 1]) v.push(i / N, k, 0); for (let i = 0; i < N; i++) { const a = i * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } const g = new T3.BufferGeometry(); g.setAttribute('position', new T3.Float32BufferAttribute(v, 3)); g.setIndex(ix); return g; })();
-  const arcMat = () => new T3.ShaderMaterial({ transparent: true, depthWrite: false, side: T3.DoubleSide, blending: T3.CustomBlending, blendSrc: T3.OneFactor, blendDst: T3.OneMinusSrcAlphaFactor, uniforms: { a0: { value: 0 }, a1: { value: 1 }, R: { value: 2 }, p: { value: 0 }, c: { value: new T3.Color() }, c2: { value: new T3.Color(1, 1, 1) }, thr: { value: 0 }, w: { value: 0.55 } },
-    vertexShader: `uniform float a0, a1, R, p, thr, w; varying vec2 u; void main(){ u = position.xy; vec3 q; if (thr > 0.5) { float f = position.x; float hw = 0.34 * R * sin(3.14159 * pow(f, 0.65)) * (1.0 - p * 0.6); q = vec3((position.y - 0.5) * 2.0 * hw, 0.0, 0.25 + f * R * (0.85 + p * 0.35)); } else { float a = mix(a0, a1, position.x); float tp = sin(3.14159 * clamp(position.x * 0.9 + 0.08, 0.0, 1.0)); float r = R * (1.0 + p * 0.1) * (1.0 - (1.0 - position.y) * w * tp); q = vec3(sin(a) * r, 0.0, cos(a) * r); } gl_Position = projectionMatrix * modelViewMatrix * vec4(q, 1.0); }`,
-    fragmentShader: `uniform float p, thr; uniform vec3 c, c2; varying vec2 u; void main(){ float a; if (thr > 0.5) { float s = 1.0 - abs(u.y - 0.5) * 2.0; a = smoothstep(0.0, 0.35, s) * smoothstep(p * 1.3 - 0.3, p * 1.3, u.x + 0.08); a *= smoothstep(0.0, 0.25, u.x); } else { float head = smoothstep(p * 1.5 - 0.55, p * 1.5 - 0.1, u.x); a = head * smoothstep(0.0, 0.35, u.y) * smoothstep(0.0, 0.12, u.x); } a *= 1.0 - smoothstep(0.55, 1.0, p); vec3 k = mix(c, c2, smoothstep(0.62, 0.95, thr > 0.5 ? 1.0 - abs(u.y - 0.5) * 2.0 : u.y)); gl_FragColor = vec4(k * a, a * 0.7); }` });
+  // 揮擊的光：形狀、時間都直接從真正的判定算出來，所以光碰到哪裡就是打到哪裡，光亮著就是打得中，光散掉就是打完了。
+  // md：0 橫掃的弧、1 突刺的錐、2 由上往下劈（或往上撈）的直弧、3 貼著地面往外衝的震波
+  const ARC = (() => { const N = 40, v = [], ix = []; for (let i = 0; i <= N; i++) for (const k of [0, 1]) v.push(i / N, k, 0); for (let i = 0; i < N; i++) { const a = i * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } const g = new T3.BufferGeometry(); g.setAttribute('position', new T3.Float32BufferAttribute(v, 3)); g.setIndex(ix); return g; })();
+  const arcMat = () => new T3.ShaderMaterial({ transparent: true, depthWrite: false, side: T3.DoubleSide, blending: T3.CustomBlending, blendSrc: T3.OneFactor, blendDst: T3.OneMinusSrcAlphaFactor, uniforms: { a0: { value: 0 }, a1: { value: 1 }, R: { value: 2 }, md: { value: 0 }, sl: { value: 0 }, dp: { value: 0 }, full: { value: 0 }, hd: { value: 0 }, fd: { value: 0 }, sd: { value: 0 }, wd: { value: 0 }, c: { value: new T3.Color() }, c2: { value: new T3.Color(1, 1, 1) } },
+    vertexShader: `uniform float a0, a1, R, md, sl, dp, full; varying vec2 u; void main(){ u = position.xy; float x = u.x, y = u.y, a = mix(a0, a1, x), r; vec3 q;
+      if (md > 1.5 && md < 2.5) { r = R * mix(0.42, 1.0, y); q = vec3(sin(a) * r * sl, sin(a) * r * 0.86, cos(a) * r); }
+      else { if (md < 0.5) { float e = max(full, smoothstep(0.0, 0.16, x) * smoothstep(1.0, 0.84, x)); r = R * mix(mix(0.8, 0.34, e), 1.0, y); } else if (md < 1.5) { float k = 2.0 * x - 1.0; r = R * mix(0.14, 1.0 - 0.2 * k * k, y); } else r = R * mix(0.16, 1.0, y);
+        q = vec3(sin(a) * r, sl * sin(a) * r + dp * (r / R) * (r / R), cos(a) * r); }
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(q, 1.0); }`,
+    fragmentShader: `uniform float md, hd, fd, sd, wd, full; uniform vec3 c, c2; varying vec2 u; void main(){ float a, w, x = u.x, y = u.y, f = 1.0 - fd;
+      if (md < 0.5 || (md > 1.5 && md < 2.5)) { float g = hd - x, rim = smoothstep(0.5, 0.96, y), on = max(smoothstep(-0.03, 0.0, g), md < 0.5 ? 0.3 : 0.0), s = 0.78 + 0.22 * sin(y * 30.0 + sin(x * 11.0 + sd) * 2.2);
+        float lead = smoothstep(0.16, 0.0, g) * smoothstep(0.0, 0.4, y) * f; a = on * ((0.26 * smoothstep(0.0, 0.3, y) + 0.74 * rim) * s * mix(1.0, md > 1.5 ? 0.3 : 0.62, clamp(g, 0.0, 1.0)) + 0.6 * lead);
+        a *= f * smoothstep(fd * 0.9 - 0.15, fd * 0.9 + 0.05, y); if (full < 0.5) a *= smoothstep(fd * 1.2 - 0.3, fd * 1.2, x); w = max(smoothstep(0.8, 0.9, y), lead * 0.9); }
+      else if (md < 1.5) { float k = abs(2.0 * x - 1.0), s = 0.62 + 0.38 * sin(x * 44.0 + sd + y * 3.0); a = smoothstep(hd + 0.02, hd - 0.1, y) * smoothstep(0.0, 0.2, y) * mix(s, 1.0, smoothstep(0.62, 0.9, y)) * (1.0 - 0.35 * k);
+        a = max(a, smoothstep(0.34, 0.12, k) * smoothstep(hd + 0.02, hd - 0.06, y) * smoothstep(0.0, 0.12, y)); a *= f * smoothstep(fd * 1.1 - 0.3, fd * 1.1, y); w = max(smoothstep(0.3, 0.12, k), smoothstep(0.86, 0.95, y)); }
+      else { float s = 0.5 + 0.5 * sin(x * (30.0 + wd * 14.0) + sd + sin(y * 9.0 + sd) * wd * 2.0), e = hd - y; a = smoothstep(-0.02, 0.0, e) * (0.3 + 0.35 * s * smoothstep(0.1, 0.5, y) + 0.7 * smoothstep(0.2, 0.03, e)) * smoothstep(0.0, 0.25, y); a *= f * smoothstep(fd - 0.25, fd, y); w = smoothstep(0.1, 0.02, e); if (full < 0.5) a *= smoothstep(0.0, 0.02, x) * smoothstep(1.0, 0.98, x); }
+      a = min(a, 1.0); if (a < 0.01) discard; vec3 k = mix(c, c2, w * 0.9); gl_FragColor = vec4(k * a, a * 0.82); }` });
   const discMat = () => new T3.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { p: { value: 0 }, c: { value: new T3.Color(1, 0.2, 0.1) }, m: { value: 0 }, t: V.time, al: { value: 1 } }, vertexShader: 'varying vec2 u; void main(){ u = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `varying vec2 u; uniform float p, m, t, al; uniform vec3 c; void main(){ float r = length(u); if (r > 1.0) discard; float a = 0.0; vec3 k = c;
       if (m < 0.5) { a = 0.16 + 0.34 * step(r, p); a = max(a, smoothstep(0.9, 0.93, r)); float an = atan(u.y, u.x); a = max(a, 0.5 * step(0.8, r) * step(0.5, fract(an * 3.8197 + t * 1.5))); k = mix(c, vec3(1.0, 0.95, 0.8), 0.55 * smoothstep(0.93, 0.96, r)); }
@@ -83,7 +95,7 @@
   class FX {
     constructor(scene, o) {
       this.sc = scene; this.o = o || {}; this.p = new Particles(scene, this.o.low ? 520 : MAX); this.arcs = []; this.discs = []; this.t = 0; const S = (this.sph = new T3.SphereGeometry(1, 24, 16)); void S;
-      for (let i = 0; i < 16; i++) { const m = new T3.Mesh(ARC, arcMat()); m.visible = false; m.frustumCulled = false; m.renderOrder = 18; scene.add(m); this.arcs.push({ m, t: 1, l: 0.2 }); }
+      for (let i = 0; i < 16; i++) { const m = new T3.Mesh(ARC, arcMat()); m.visible = false; m.frustumCulled = false; m.renderOrder = 18; scene.add(m); this.arcs.push({ m, on: 0, at: 0 }); } this.did = new WeakMap();
       const dg = new T3.CircleGeometry(1, 40).rotateX(-PI / 2); for (let i = 0; i < 40; i++) { const m = new T3.Mesh(dg, discMat()); m.visible = false; m.renderOrder = 6; scene.add(m); this.discs.push({ m, free: true, t: 0, l: 0 }); }
       this.ropes = []; const rg = new T3.CylinderGeometry(0.055, 0.055, 1, 6).rotateX(PI / 2).translate(0, 0, 0.5); for (let i = 0; i < 6; i++) { const m = new T3.Mesh(rg, new T3.MeshBasicMaterial({ color: 0xffd0e0 })); m.visible = false; scene.add(m); this.ropes.push({ m, t: 0 }); }
       this.bolts = []; for (let i = 0; i < 4; i++) { const g = new T3.BufferGeometry(); g.setAttribute('position', new T3.Float32BufferAttribute(new Float32Array(14 * 2 * 3), 3)); const ix = []; for (let k = 0; k < 13; k++) { const a = k * 2; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } g.setIndex(ix); const m = new T3.Mesh(g, new T3.MeshBasicMaterial({ color: 0xfffbd0, side: T3.DoubleSide, transparent: true, depthWrite: false })); m.visible = false; m.frustumCulled = false; m.renderOrder = 21; scene.add(m); this.bolts.push({ m, t: 0 }); }
@@ -96,14 +108,46 @@
     ring(x, y, z, r, c, l, al) { const d = this.disc(); if (!d) return; d.kind = 1; d.l = l || 0.4; d.t = 0; const u = d.m.material.uniforms; u.m.value = 1; u.c.value.set(c); u.al.value = al || 0.95; d.m.position.set(x, y + 0.06, z); d.m.scale.setScalar(r); d.m.rotation.set(0, 0, 0); return d; }
     disc() { const d = this.discs.find((q) => q.free); if (!d) return null; d.free = false; d.m.visible = true; d.upd = null; d.kind = 0; d.m.material.uniforms.p.value = 0; d.m.material.uniforms.al.value = 1; return d; }
     freeDisc(d) { if (d) { d.free = true; d.m.visible = false; } }
-    arc(f, s, col, col2) { const a = this.arcs.reduce((p, q) => (q.t / q.l > p.t / p.l ? q : p)); a.t = 0; a.l = s.thrust ? 0.17 : 0.22; a.f = f; const m = a.m, u = m.material.uniforms; u.a0.value = s.a0 * DR; u.a1.value = s.a1 * DR; u.R.value = s.r * (f.size || 1); u.thr.value = s.thrust ? 1 : 0; u.c.value.set(col); u.c2.value.set(col2 === undefined ? 0xffffff : col2); u.p.value = 0; m.visible = true; a.y = s.y * (f.size || 1); a.tilt = s.tilt * DR; m.rotation.order = 'YXZ'; a.dir = f.dir; m.position.set(f.x, f.y + a.y, f.z); if (Math.abs(s.tilt) > 60) { m.rotation.set(-PI / 2 * 0, f.dir, PI / 2); } else m.rotation.set(0, f.dir, a.tilt); }
+    // 揮擊的光。招式裡的揮擊一律照判定畫（strike），不是招式的（例如丟東西）才用 s 裡寫的大小
+    arc(f, s, col, col2) { if (f.mvd && f.state === 'move') return this.strike(f, f.mvd, col, col2); this.blade({ f, m: null, f0: 1, f1: 4, R: s.r, a0: s.a0 * DR, a1: s.a1 * DR, md: s.thrust ? 1 : 0, y: s.y, sl: 0, dp: 0, full: 0 }, col, col2); }
+    // 一招剛開始時叫一次：每個判定配一道光。之後每格由 update 看招式走到第幾格來亮、滅
+    strike(f, m, col, col2) {
+      const d = this.did.get(f); if (d && d.m === m && f.mf >= d.t) { d.t = f.mf; return; } this.did.set(f, { m, t: f.mf }); const T = (V.SLASH[f.def && f.def.id] || {})[f.mv] || {}, W = m.sw || [];
+      // 抓人：張開的手臂前面推著一道光，抓得到的地方就是光的邊
+      const g = m.grab || m.pounce; if (g) { const R = m.grab ? 0.9 + g[2] - 0.7 : 1.45; this.blade({ f, m, f0: g[0], f1: g[1], hold: 1, R, a0: -0.85, a1: 0.85, md: 0, y: 0.85, sl: 0, dp: 0, full: 0 }, col, col2); }
+      // 沒有揮擊、但一瞬間作用到一整片的技能（快門、震地、縫合）：那一刻整片一起亮，亮到哪裡就作用到哪裡
+      if (!m.hits.length && m.tl) for (const q of m.tl) if (!q.k && q.f1 - q.f0 < 12) { const a = q.arc && q.arc < 350 ? (q.arc / 2) * DR : PI; this.blade(Object.assign({ f, m, f0: q.f0, f1: q.f1, R: q.R, a0: -a, a1: a, md: 3, y: 0.3, sl: 0, dp: 0, full: a === PI ? 1 : 0 }, T), T.c || col, col2); }
+      for (const h of m.hits) {
+        const s = W.find((q) => !q.slow) || W[W.length - 1] || {}, tilt = s.tilt || 0; const c = h.el === 'fire' ? 0xff8a2c : col; let md = T.md;
+        // 判定是身體撞過去的：光貼在身體前面
+        if (!h.R) { const R = h.x + h.r; this.blade(Object.assign({ f, m, f0: h.f0, f1: h.f1, hold: 1, land: h.hold, R: h.x > 0.4 ? R : h.r, a0: h.x > 0.4 ? -0.95 : -PI, a1: h.x > 0.4 ? 0.95 : PI, md: 0, y: h.y, sl: 0, dp: 0, full: h.x > 0.4 ? 0 : 1 }, T), c, col2); continue; }
+        const arc = Math.min(360, h.arc), half = (arc / 2) * DR, dir = s.a1 !== undefined && s.a1 < s.a0 ? -1 : 1, all = arc >= 350; if (md === undefined) md = s.thrust || arc < 50 ? 1 : Math.abs(tilt) > 55 && arc < 130 ? 2 : 0;
+        // 光畫在腰的高度：從斜上方看，才會跟腳下的地面、對手的身體對得準
+        // 會打到腳下的（lo）：光的外緣往下彎
+        const low = (h.lo || 0.4) > 0.9 ? -(h.lo * 0.62) : 0, o = { f, m, f0: h.f0, f1: h.f1, R: h.R, y: (s.y || 0.9) * (md === 1 ? 0.75 : 0.62), dp: low, sl: 0, full: all ? 1 : 0, dir };
+        if (md === 2) { const up = T.up; this.blade(Object.assign({}, o, { md: 2, a0: (up ? -52 : 118) * DR, a1: (up ? 96 : low ? -40 : -20) * DR, dp: 0, full: 0, sl: 0.34 * (tilt < 0 ? -1 : 1), pre: 2 }), c, col2); this.blade(Object.assign({}, o, { md: 3, a0: -half, a1: half, y: low ? 0.3 : 0.16, dp: low }), c, col2); }
+        else this.blade(Object.assign(o, { md, a0: -half * dir, a1: half * dir, sl: md === 0 ? Math.tan(U.clamp(tilt, -32, 32) * DR) * (all ? 0.5 : -0.8) * dir : 0 }, T), c, col2);
+      }
+    }
+    blade(o, col, col2) { const b = this.arcs.reduce((p, q) => (!q.on ? (p.on ? q : p) : p.on && q.at < p.at ? q : p)), u = b.m.material.uniforms; Object.assign(b, { m2: null, hold: 0, land: 0, pre: 1, dir: 1 }, { on: 1, at: this.t, fr: o.m ? o.f.mf - 1 : 0, fd: 0, o }); b.m.visible = false; const z = o.f.size || 1; for (const k of ['a0', 'a1', 'md', 'sl', 'full']) u[k].value = o[k]; u.R.value = o.R * z; u.dp.value = o.dp * z; u.wd.value = o.wd || 0; u.sd.value = Math.random() * 6.28; u.c.value.set(col); u.c2.value.set(col2 === undefined ? 0xffffff : col2); u.hd.value = u.fd.value = 0; return b; }
+    slash(dt) {
+      for (const b of this.arcs) if (b.on) {
+        const o = b.o, f = o.f, m = o.m, u = b.m.material.uniforms, live = !m || (f.mvd === m && f.mf >= b.fr - 1.5), n = dt * 60; let fr;
+        if (live && !b.fd) { fr = b.fr = m ? Math.min(f.mf, Math.max(f.mf - 1, b.fr + n)) : b.fr + n; if (fr < o.f0 - (o.pre || 1)) { b.m.visible = false; continue; } }
+        // 被打斷：還沒打出去就不畫；打到一半就馬上收掉
+        else if (!b.fd && b.fr < o.f0 - 0.5) { b.on = 0; b.m.visible = false; continue; }
+        const over = o.land ? f.ground || f.landed : fr > o.f1 + 0.5; if (b.fd || !live || over) { b.fd = Math.min(1, b.fd + n / (o.md === 3 ? 7 : 6)); if (b.fd >= 1) { b.on = 0; b.m.visible = false; continue; } }
+        else { const s = o.f0 - (o.pre || 1), e = o.md === 2 ? o.f0 + 0.5 : o.md === 1 || o.md === 3 ? o.f0 + 1 : o.hold ? o.f0 + 2 : Math.max(o.f0 + 1, o.f1), k = U.sat((fr - s) / (e - s)); u.hd.value = 0.02 + 1.02 * (o.md === 3 || o.md === 1 ? U.easeOut(k) : k); const p = f.vis || f, z = f.size || 1; b.m.position.set(p.x, p.y + o.y * z, p.z); b.m.rotation.y = f.dir; }
+        u.fd.value = b.fd; b.m.visible = true;
+      }
+    }
     burst(x, y, z, s, c, l) { this.p.add({ x, y, z, k: 7, c, s: s * 0.55, s1: s, e: 1, l: l || 0.13, a: 1, a1: 0.2, th: Math.random(), rot: Math.random() * 6 }); this.p.add({ x, y, z, k: 0, c, s: s * 1.35, s1: s * 0.6, l: (l || 0.13) * 1.4, a: 0.42, a1: 0, add: 0.7 }); }
     bolt(x, y, z, h, c) { const b = this.bolts.reduce((p, q) => (q.t < p.t ? q : p)), P = b.m.geometry.attributes.position; let ox = 0, oz = 0; for (let i = 0; i < 14; i++) { const k = i / 13, w = 0.3 * (1 - k * 0.5); if (i > 0 && i < 13) { ox += (Math.random() - 0.5) * 1.1; oz += (Math.random() - 0.5) * 0.5; } const e = 1 - k; P.setXYZ(i * 2, x + ox * e - w, y + h * (1 - k), z + oz * e); P.setXYZ(i * 2 + 1, x + ox * e + w, y + h * (1 - k), z + oz * e); } P.needsUpdate = true; b.t = 0.28; b.m.visible = true; b.m.material.color.set(c || 0xfffbd0); }
     beam(x, y, z, r, c, l) { const b = this.beams.reduce((p, q) => (q.t < p.t ? q : p)); b.t = b.l = l || 0.6; b.r = r; b.m.position.set(x, y, z); b.m.material.uniforms.c.value.set(c); b.m.visible = true; }
     rope(o) { const r = this.ropes.reduce((p, q) => (q.t < p.t ? q : p)); Object.assign(r, o); r.m.visible = true; return r; }
     update(dt) {
       this.t += dt; this.p.update(dt);
-      for (const a of this.arcs) if (a.m.visible) { a.t += dt; const u = a.t / a.l; if (u >= 1) { a.m.visible = false; continue; } a.m.material.uniforms.p.value = u; const f = a.f; if (f.vis) a.m.position.set(f.vis.x, f.vis.y + a.y, f.vis.z); }
+      this.slash(dt);
       for (const d of this.discs) if (!d.free) { if (d.kind === 1) { d.t += dt; if (d.t >= d.l) { this.freeDisc(d); continue; } d.m.material.uniforms.p.value = d.t / d.l; } else if (d.upd && d.upd(d, dt) === false) this.freeDisc(d); }
       for (const b of this.bolts) if (b.t > 0) { b.t -= dt; b.m.material.opacity = b.t > 0.18 ? 1 : (b.t / 0.18) * (Math.random() < 0.5 ? 0.4 : 1); if (b.t <= 0) b.m.visible = false; }
       for (const b of this.beams) if (b.t > 0) { b.t -= dt; const u = Math.max(0, b.t / b.l); b.m.material.uniforms.a.value = u; b.m.scale.set(b.r * (0.25 + 0.75 * U.easeOut(1 - u)) * (0.4 + 0.6 * u), 1, b.r * (0.25 + 0.75 * U.easeOut(1 - u)) * (0.4 + 0.6 * u)); if (b.t <= 0) b.m.visible = false; }
@@ -111,5 +155,7 @@
     }
     bubble(r) { const m = new T3.Mesh(this.sph, bubbleMat()); m.scale.setScalar(r); m.renderOrder = 17; return m; }
   }
+  // 光的樣子跟一般規則不同的招式。cast：光是發出去的（槍口、風、震波），武器本來就不會伸到那麼遠，檢查工具不挑
+  V.SLASH = { rumble: { a3: { md: 0 }, a4: { md: 2, up: 1, cast: 1 }, sk: { md: 3, cast: 1 } }, inkwell: { a3: { md: 0 } }, flurry: { sk: { md: 3, wd: 1, y: 0.6, cast: 1 } }, skid: { a4: { md: 1, cast: 1 }, aa: { md: 1, cast: 1 } }, cobble: { a2: { cast: 1 } }, dewcap: { sk: { c: 0x8dffb0 } }, flick: { aa: { md: 1 }, sk: { c: 0xfff0b8, y: 0.6 }, ul: { c: 0xfff0b8, y: 0.6 } } };
   V.FX = FX;
 })();

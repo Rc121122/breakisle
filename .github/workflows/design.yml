@@ -32,6 +32,8 @@ jobs:
         run: node tools/nametest.js
       - name: Ultimates and low gravity test
         run: node tools/ulttest.js
+      - name: Gift rush and dark forest test
+        run: node tools/stakes.js
       - name: Wall corner test
         run: node tools/cornertest.js
       - name: Map check (overlaps, crossings, floating things, moving parts)

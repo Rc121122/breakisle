@@ -101,7 +101,7 @@
       case 'lootland': fx.ring(e.q.x, e.q.y - 0.4, e.q.z, e.q.kind === 'gift' ? 2 : 0.7, e.q.kind === 'gift' ? 0xff8fc4 : 0xd9a3ff, 0.35); if (e.q.kind === 'gift') S('thud', 0.6); break;
       case 'ore': fx.p.add({ x: e.x, y: e.y + 0.3, z: e.z, vy: 2, k: 2, c: 0xd9a3ff, s: 0.22, s1: 0.02, l: 0.4 }); if (me) A.play('ting', 0.45, 1.2 + (e.f.ore % 6) * 0.08); break;
       case 'level': fx.beam(e.x, e.y, e.z, 0.9, 0xc77dff, 0.6); say('LEVEL ' + e.l, '等級 ' + e.l, 3, 1); if (me) A.play('fuse', 0.8); break;
-      case 'gift': fx.beam(e.x, e.y - 1, e.z, 1.1, 0xffe066, 0.8); fx.spray(24 * q, { x: e.x, y: e.y, z: e.z, k: 5, c: 0xff5fa2, s: 0.13, s1: 0.05, l: 1, g: 8, vr: 9, fl: 1 }, 5, 7, 6.28); this.text({ x: e.x, y: e.y + 1.2, z: e.z, tag: SF.T('FULL POWER!', '火力全開！'), c: 3, s: 1.1 }); S('fuse', me ? 1 : 0.5); break;
+      case 'gift': fx.beam(e.x, e.y - 1, e.z, 1.1, 0xffe066, 0.8); fx.spray(24 * q, { x: e.x, y: e.y, z: e.z, k: 5, c: 0xff5fa2, s: 0.13, s1: 0.05, l: 1, g: 8, vr: 9, fl: 1 }, 5, 7, 6.28); this.text({ x: e.x, y: e.y + 1.2, z: e.z, tag: SF.T('DAMAGE x2', '傷害加倍'), c: 3, s: 1.1 }); S('fuse', me ? 1 : 0.5); break;
       case 'crown': this.recolor(); fx.beam(e.x, e.y, e.z, 1.6, 0xffcf33, 1); fx.ring(e.x, e.y, e.z, 4.5, 0xffcf33, 0.7); fx.spray(30 * q, { x: e.x, y: e.y + 1.5, z: e.z, k: 2, c: 0xffe066, s: 0.24, s1: 0.03, l: 1.1, dr: 2 }, 8, 7, 6.28); A.play(me ? 'fuse' : 'gong', 0.8); A.voice(e.f, 'l', me ? 1 : 0.7, 0); A.stir(0.4); if (me) { this.J.lines = 0.6; this.flash(0xfff0b0, 0.4); } break;
       case 'infect': this.recolor(); fx.smoke(e.x, e.y + 0.4, e.z, 18 * q, 0x7bd14b, 0.7, 4); fx.ring(e.x, e.y, e.z, 3, 0x7bd14b, 0.6); A.play('squish', 0.9); if (me || A.maybe(0.35)) A.play('evil', me ? 0.9 : 0.5); A.stir(me ? 0.6 : 0.25); break;
       case 'stand': break;
@@ -207,13 +207,14 @@
     // 揮擊的光：招式一開始就排好，之後照真正的判定亮、滅
     if (f.state === 'move' && f.mvd) fx.strike(f, f.mvd, f.empower > 0 ? 0x7ff0ff : f.def.color);
     // 隱形：自己與隊友看得到半透明的樣子
-    const gh = f.hidden > 1 ? (this.w.rules.dark ? 0.55 : 0.3) : 1; if (v.gh !== gh) { v.gh = gh; v.m.mat.transparent = gh < 1; v.m.mat.opacity = gh; v.m.mat.needsUpdate = true; v.m.out.visible = gh === 1;  if (v.m.xr) v.m.xr.visible = gh === 1; }
+    const gh = f.hidden > 1 ? (this.w.rules.dark ? 0.55 : 0.3) : 1; if (v.gh !== gh) { if (R.dark && f === this.hero && gh < 1 && on && this.w.t > 200) { fx.ring(x, y + 0.05, z, 1.5, 0xc9a2ff, 0.45); if (SF.A) SF.A.play('ting', 0.45, 1.25); } /* 自己消失了：下一擊是偷襲 */ v.gh = gh; v.m.mat.transparent = gh < 1; v.m.mat.opacity = gh; v.m.mat.needsUpdate = true; v.m.out.visible = gh === 1;  if (v.m.xr) v.m.xr.visible = gh === 1; }
     // 重力翻轉：身體往那個方向倒
     v.tilt = U.damp(v.tilt || 0, f.gv ? 1 : 0, 10, dt); if (f.gv) v.gvd = f.gv; if (v.tilt > 0.01 && v.gvd) { if (v.gvd.y) { AX.set(0, 0, 1); v.g.position.y += v.tilt * 1.6 * f.size; Q.setFromAxisAngle(AX, PI * v.tilt); } else { AX.set(v.gvd.z, 0, -v.gvd.x).normalize(); Q.setFromAxisAngle(AX, 0.95 * v.tilt); } v.g.quaternion.premultiply(Q); if (f.gv && Math.random() < 0.4) p.add({ x: x + rnd(), y: y + Math.random() * 1.6, z: z + rnd(), vx: f.gv.x * 4, vy: f.gv.y * 4, vz: f.gv.z * 4, k: 3, st: 5, c: 0xb9a7ff, s: 0.05, s1: 0.01, l: 0.35 }); }
     if (f.dizzyT > 0 && on) { v.dz = (v.dz || 0) + dt; if (v.dz > 0.05) { v.dz = 0; const a = this.t * 7; for (let i = 0; i < 2; i++) p.add({ x: x + Math.cos(a + i * PI) * 0.5, y: y + 1.95 * f.size, z: z + Math.sin(a + i * PI) * 0.5, k: 2, c: 0xffe066, s: 0.2, s1: 0.05, l: 0.22 }); } }
     if (f.blindT > 0 && on && Math.random() < 0.3) p.add({ x: x + rnd() * 0.6, y: y + 1.5 * f.size, z: z + rnd() * 0.3, vy: 0.8, k: 2, c: 0xffffff, s: 0.24, s1: 0.03, l: 0.4 });
     // 王冠與禮物光環
     if (f.king && !v.crown) { v.crown = V.prop('crown'); this.scene.add(v.crown); } if (v.crown) { v.crown.visible = !!f.king && v.g.visible && on; const b = v.m.bones.head; b.getWorldPosition(v.crown.position); v.crown.position.y += (v.m.c.top + 0.06) * f.size; v.crown.scale.setScalar(f.size * 1.05); v.crown.rotation.y += dt; }
+    if (f.giftT > 0 && on && f !== this.hero && dt > 0) { v.x2 = (v.x2 === undefined ? 0.6 : v.x2) - dt; if (v.x2 <= 0) { v.x2 = 1.1; this.text({ x, y: y + 2.15 * f.size, z, tag: 'x2', c: 3, s: 1.25 }); } } // 對手帶著禮物：頭上一直跳 x2，離他遠一點
     if (f.giftT > 0 && Math.random() < 0.6) p.add({ x: x + rnd() * 1.1, y: y + Math.random() * 1.6, z: z + rnd() * 1.1, vy: 2, k: 2, c: Math.random() < 0.5 ? 0xffe066 : 0xff8fc4, s: 0.18, s1: 0.02, l: 0.5 });
     if (f.domeT > 0 && Math.random() < 0.2) p.add({ x: x + rnd(), y: y + Math.random() * 1.6, z: z + rnd(), vy: 1, k: 2, c: 0x8dffd0, s: 0.14, s1: 0.02, l: 0.5 });
     if (R.ring && f.poison > this.w.t - 40 && Math.random() < 0.5) p.add({ x: x + rnd() * 0.8, y: y + 0.4 + Math.random(), z: z + rnd() * 0.8, vy: 1.6, k: 8, c: 0xb45cff, s: 0.12, s1: 0.03, l: 0.6 });

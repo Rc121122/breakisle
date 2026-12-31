@@ -18,8 +18,8 @@
     zone: { cobble: [0.93, 1.069], dewcap: [0.784, 1.244], flick: [1.433, 0.702], inkwell: [0.69, 1.43], timber: [1.206, 0.838], skid: [1.665, 0.596], moonpip: [0.628, 1.61], hemly: [1.428, 0.726], rumble: [1.225, 0.81], flurry: [0.768, 1.312] }, ffa: { cobble: [0.896, 1.118], flurry: [0.907, 1.088], dewcap: [1.123, 0.912], flick: [1.268, 0.808], inkwell: [0.957, 1.053], timber: [1.035, 0.966], skid: [1.021, 1.015], moonpip: [0.787, 1.278], hemly: [0.964, 1.032], rumble: [1.048, 0.953] },
     royale: { cobble: [0.802, 1.205], flurry: [0.952, 1.033], dewcap: [0.924, 1.099], flick: [1.36, 0.741], inkwell: [1, 0.986], timber: [1.049, 0.945], skid: [1.145, 0.875], moonpip: [0.965, 1.0], hemly: [1.151, 0.855], rumble: [1.133, 0.874] },
     duo: { cobble: [0.861, 1.164], flurry: [0.948, 1.038], dewcap: [0.901, 1.125], flick: [1.365, 0.749], inkwell: [1.011, 0.998], timber: [1.025, 0.972], skid: [0.982, 1.052], moonpip: [0.828, 1.227], hemly: [1.087, 0.915], rumble: [1.045, 0.955] },
-    dark: { cobble: [0.829, 1.205], flurry: [0.911, 1.084], dewcap: [1.158, 0.884], flick: [1.393, 0.732], inkwell: [0.972, 1.036], timber: [0.986, 1.013], skid: [1.015, 1.021], moonpip: [0.75, 1.335], hemly: [0.958, 1.038], rumble: [1.009, 0.987] },
-    gift: { cobble: [0.98, 1.019], flurry: [0.922, 1.071], dewcap: [1.062, 0.962], flick: [1.225, 0.835], inkwell: [0.815, 1.227], timber: [0.969, 1.03], skid: [1.161, 0.889], moonpip: [0.876, 1.139], hemly: [1.048, 0.95], rumble: [1.058, 0.944] },
+    dark: { cobble: [0.789, 1.261], flurry: [0.928, 1.063], dewcap: [1.224, 0.835], flick: [1.331, 0.765], inkwell: [1.026, 0.98], timber: [0.956, 1.044], skid: [0.885, 1.165], moonpip: [0.785, 1.275], hemly: [0.96, 1.033], rumble: [1.03, 0.965] },
+    gift: { cobble: [0.938, 1.065], flurry: [0.987, 0.999], dewcap: [1.091, 0.936], flick: [1.195, 0.856], inkwell: [0.806, 1.24], timber: [0.937, 1.064], skid: [1.173, 0.879], moonpip: [0.822, 1.213], hemly: [1.058, 0.941], rumble: [1.111, 0.896] },
     flag: { cobble: [1.091, 0.914], flurry: [1, 0.996], dewcap: [1.05, 0.952], flick: [1.089, 0.916], inkwell: [0.832, 1.202], timber: [1.161, 0.862], skid: [1.309, 0.76], moonpip: [0.902, 1.118], hemly: [1.197, 0.835], rumble: [1.067, 0.936] } };
   SF.newMods = () => ({ dmg: 1, hp: 1, spd: 1, cd: 1, kb: 1, vamp: 0, jumps: 0, dashes: 0, dashCd: 1, splat: 1, arm: 1, ult: 1, charm: 0, def: 1, size: 1 });
 
@@ -42,7 +42,7 @@
       Object.assign(this, {
         state: 'free', sf: 0, mv: null, mf: 0, chain: 0, chainT: 0, hitstop: 0, stunT: 0, inv: 0, slowT: 0, burnT: 0, burnBy: null, rootT: 0, sodaT: 0, wslow: 0,
         empower: 0, armT: 0, prot: 0, spk: 0, hang: 0, jug: 0, jugT: 0, jumps: 1, airAtk: 0, airSk: 0, floatT: 0, padT: 0, pushx: 0, pushz: 0, acc: 0, ground: false, gs: null,
-        cloakT: 0, first: 0, dizzyT: 0, blindT: 0, link: null, gv: null, ffT: 0, ffBy: null, peace: 0, domeT: 0, swT: 0, by: null, up: 0, zip: null, held: null, grab: null, hidden: 0, exposeT: 0, ledgeN: 0, ledge: null, landLag: 0, haltT: 0, haltCd: 0, haltMe: 0, neu: 0, lie: 1, lg: 0, cl: null, mvHit: 0, trapHits: 0, runT: 0, rapidT: 0, rapidN: 0, drainT: 0, fallT: 0, fallBy: null, airGap: 0, gvW: 0, chT: -99,
+        cloakT: 0, first: 0, amb: 0, dizzyT: 0, blindT: 0, link: null, gv: null, ffT: 0, ffBy: null, peace: 0, domeT: 0, swT: 0, by: null, up: 0, zip: null, held: null, grab: null, hidden: 0, exposeT: 0, ledgeN: 0, ledge: null, landLag: 0, haltT: 0, haltCd: 0, haltMe: 0, neu: 0, lie: 1, lg: 0, cl: null, mvHit: 0, trapHits: 0, runT: 0, rapidT: 0, rapidN: 0, drainT: 0, fallT: 0, fallBy: null, airGap: 0, gvW: 0, chT: -99,
       });
       this.st = { gauge: 0 };
       for (const k of KEYS) this.buf[k] = 0;
@@ -162,10 +162,10 @@
       if (f.lastHitT > 0 && --f.lastHitT === 0) f.lastHitBy = null;
       if (f.dashes < f.dashMax && ++f.dashT >= 150 * m.dashCd) { f.dashT = 0; f.dashes++; }
       if (f.slowT > 0) f.slowT--; if (f.rootT > 0) f.rootT--; if (f.sodaT > 0) f.sodaT--; if (f.chainT > 0) f.chainT--; else if (f.state === 'free') f.chain = 0;
-      if (f.exposeT > 0) f.exposeT--; if (f.rapidT > 0) f.rapidT--; if (f.drainT > 0) f.drainT--; if (f.fallT > 0) f.fallT--; if (f.airGap > 0 && --f.airGap === 0 && !f.ground && f.state !== 'launch') { f.airAtk = 0; if (f.state === 'free') this.emit('airready', { f }); }
+      if (f.exposeT > 0) { f.exposeT--; if (this.rules.dark && f.exposeT > 0 && SF.DARK.run && f.state === 'free' && U.hyp(f.vx, f.vz) > 2.7 * T && !this.fighters.some((o) => o !== f && o.active() && U.hyp(o.x - f.x, o.z - f.z) < SF.DARK.run)) f.exposeT--; } if (f.rapidT > 0) f.rapidT--; if (f.drainT > 0) f.drainT--; if (f.fallT > 0) f.fallT--; if (f.airGap > 0 && --f.airGap === 0 && !f.ground && f.state !== 'launch') { f.airAtk = 0; if (f.state === 'free') this.emit('airready', { f }); }
       if (f.ult < 100) f.ult = Math.min(100, f.ult + 0.045 * m.ult);
       if (f.burnT > 0) { f.burnT--; if (f.burnT % 15 === 0) this.chip(f, 7, f.burnBy); if (f.state === 'dead') return; }
-      if (f.dizCd > 0) f.dizCd--; if (f.dizzyT > 0) f.dizzyT--; if (f.blindT > 0) f.blindT--; if (f.link && --f.link.t <= 0) f.link = null; if (f.first > 0 && f.first <= 50) f.first--; if (f.giftT > 0) f.giftT--; if (f.ffT > 0) f.ffT--; if (f.peace > 0) f.peace--; if (f.domeT > 0) f.domeT--;
+      if (f.dizCd > 0) f.dizCd--; if (f.dizzyT > 0) f.dizzyT--; if (f.blindT > 0) f.blindT--; if (f.link && --f.link.t <= 0) f.link = null; if (f.first > 0 && f.first <= 50) f.first--; if (f.amb > 0) f.amb--; if (f.giftT > 0) f.giftT--; if (f.ffT > 0) f.ffT--; if (f.peace > 0) f.peace--; if (f.domeT > 0) f.domeT--;
       if (f.cloakT > 0) { if (--f.cloakT === 0) { f.first = 0; this.emit('uncloak', { f, x: f.x, y: f.y + 0.9, z: f.z }); } }
       // 暗黑森林：跑過水窪或嘎吱作響的地板會露出行蹤，慢慢走就不會
       if (this.rules.dark && this.stage.wet && f.ground && f.y < 0.6 && U.hyp(f.vx, f.vz) > 2.7 * T) for (const q of this.stage.wet.L) if (U.hyp(f.x - q[0], f.z - q[1]) < q[2]) { f.exposeT = Math.max(f.exposeT, 46); if (this.t % 12 === f.i % 12) this.emit('splash', { f, x: f.x, y: f.y, z: f.z, kind: this.stage.wet.kind }); break; }
@@ -257,7 +257,7 @@
     start(f, key, def) {
       const m = def || f.def.m[key], prev = f.mvd, pf = f.mf;
       f.beat = 0; if (prev && prev.beat && pf >= prev.beat[0] && pf <= prev.beat[1] && f.press >= 7) f.beat = 1; f.press = 0;
-      f.set('move'); f.lg = 0; f.lie = this.lie = key === 'gu' || (m.fin && m.combo) ? LIE.last : /^a[\dar]$/.test(key) ? LIE.basic : LIE.skill; f.mvd = m; f.mv = key; f.mf = 0; f.hs = new Set(); f.hs2 = new Set(); f.mvHit = 0; f.landed = 0; f.shocked = 0; if (m.hits.length || m.combo || key === 'ul' || m.fin || m.grab) { f.exposeT = this.rules.dark ? 150 : 50; if (f.cloakT) this.emit('uncloak', { f, x: f.x, y: f.y + 0.9, z: f.z }); f.cloakT = 0; if (f.first) f.first = 50; } else if (this.rules.dark) f.exposeT = Math.max(f.exposeT, 110);
+      f.set('move'); f.lg = 0; f.lie = this.lie = key === 'gu' || (m.fin && m.combo) ? LIE.last : /^a[\dar]$/.test(key) ? LIE.basic : LIE.skill; f.mvd = m; f.mv = key; f.mf = 0; f.hs = new Set(); f.hs2 = new Set(); f.mvHit = 0; f.landed = 0; f.shocked = 0; if (m.hits.length || m.combo || key === 'ul' || m.fin || m.grab) { if (this.rules.dark && f.hidden > 1) f.amb = SF.DARK.win; f.exposeT = this.rules.dark ? SF.DARK.show : 50; if (f.cloakT) this.emit('uncloak', { f, x: f.x, y: f.y + 0.9, z: f.z }); f.cloakT = 0; if (f.first) f.first = 50; } else if (this.rules.dark) f.exposeT = Math.max(f.exposeT, 110);
       if (f.beat) this.emit('beat', { f, x: f.x, y: f.y, z: f.z });
       const rg = key === 'sk' || key === 'as' ? Math.max(f.def.sklRange, 3) + 1 : key === 'ul' ? f.def.ultRange + 1 : f.def.range + 2;
       this.aim(f, rg);
@@ -628,6 +628,7 @@
       if (att) {
         dmg *= att.mods.dmg; kb *= att.mods.kb;
         if (att.empower > 0 && !h.zone) { dmg *= 1.3; kb *= 1.1; att.empower = 0; lvl = Math.max(lvl, 2); tag = 'counter'; }
+        if (att.amb > 0 && !h.zone) { const D = SF.DARK; att.amb = att.first = 0; const M = att.mods.dmg; dmg = Math.max(dmg, Math.min(dmg + U.clamp(dmg * D.mul, D.min * M, D.max * M), D.cap * M)); lvl = Math.max(lvl, 2); tag = 'amb'; }
         if (att.first > 0) { att.first = 0; dmg *= 1.4; lvl = Math.max(lvl, 2); tag = 'back'; }
         if (this.rules.kbOut) kb *= this.rules.kbOut(att);
         if (this.rules.dmgOut) dmg *= this.rules.dmgOut(att, v, h, src === att && !att.ground);

@@ -72,7 +72,7 @@
   };
   const UL = { cobble: (d, t, f, L) => d < 3, flurry: (d) => d < 5, dewcap: (d, t, f, L, w) => (f.hp < f.hpMax * 0.62 && d < 5) || f.hp < f.hpMax * 0.4 || w.fighters.some((o) => o.team === f.team && o.active() && o.hp < o.hpMax * 0.35 && U.hyp(o.x - f.x, o.z - f.z) < 5), flick: (d) => d < 6.5, inkwell: (d) => d < 5.5, timber: (d) => d < 3.6, skid: (d) => d > 2 && d < 11, moonpip: (d) => d < 6.5, hemly: (d, t, f, L) => crowd(f, L, 7.6) >= Math.min(2, L.length) && d < 6.5, rumble: (d) => d < 2.8 };
   class AI {
-    constructor(w, f, lv) { this.w = w; this.f = f; this.p = LV[lv === undefined ? 1 : lv]; this.next = 0; this.mx = this.mz = 0; this.press = {}; this.path = null; this.pt = 0; this.tg = null; this.seenMv = null; this.lastS = ''; this.str = 1; this.wait = 0; this.stuck = 0; this.goal = null; this.sd = 1; this.sdT = -99; this.strT = 0; this.rollT = 0; this.rv = 0; this.still = 0; this.ldx = this.ldz = 0; this.zoneB = true; this.zin = 0; this.eng = 0; this.back = 0; this.bkT = 0; this.gap = 0; this.edge = 0; this.held = 0; this.pin = 0; }
+    constructor(w, f, lv) { this.w = w; this.f = f; this.p = LV[lv === undefined ? 1 : lv]; this.next = 0; this.mx = this.mz = 0; this.press = {}; this.path = null; this.pt = 0; this.tg = null; this.seenMv = null; this.lastS = ''; this.str = 1; this.wait = 0; this.stuck = 0; this.goal = null; this.sd = 1; this.sdT = -99; this.strT = 0; this.rollT = 0; this.rv = 0; this.still = 0; this.ldx = this.ldz = 0; this.zoneB = true; this.zin = 0; this.eng = 0; this.back = 0; this.bkT = 0; this.gap = 0; this.edge = 0; this.held = 0; this.pin = 0; this.ex = 0; this.fade = this.shy = false; }
     out(mx, mz, b) { const o = { mx: mx || 0, mz: mz || 0, jumpH: this.hold > 0 }; if (this.hold > 0) this.hold--; Object.assign(o, b); return o; }
     think() { return this.calm(this.plan()); }
     // 這個危險區要不要理會。隨機的部分每半秒才換一次主意，不然會一步進一步退
@@ -189,6 +189,15 @@
         const z = R.zone, D = U.hyp(z.x - f.x, z.z - f.z), e = f.def.gun ? f.def.range + 0.2 : f.def.range + 1.4; this.zin = D < z.r * (this.zin ? 0.9 : 0.6) ? 1 : 0;
         const tin = t && U.hyp(t.x - z.x, t.z - z.z) < z.r * 0.95; this.zf = t && (this.zin ? d < e + (this.zf ? 1.6 : 0) || tin : d < (f.def.gun ? 2.2 : f.def.range) + (this.zf ? 0.9 : 0.3)) ? 1 : 0;
         if (!this.zf) want = [z.x + SF.M.sin(f.i * 2.1) * z.r * 0.42, z.z + SF.M.cos(f.i * 2.1) * z.r * 0.42, this.posted ? 1.1 : 0.5], this.posted = U.hyp(want[0] - f.x, want[1] - f.z) < want[2] ? 1 : 0; else this.posted = 0;
+      }
+      // 暗黑森林：打完就跑，躲回隱形再偷襲一次；對方正在挨打就繼續追
+      if (R.dark) { if (f.exposeT > this.ex + 30) this.fade = r() < (this.hide === undefined ? 0.15 + p.skill * 0.45 : this.hide); this.ex = f.exposeT; }
+      // 搶禮物：手上沒禮物就別跟有禮物的人硬拼
+      if (R.mode === 'gift' && w.t % 45 === f.i) this.shy = r() < p.aim * 0.6;
+      const slip = !want && f.ground && (R.dark ? this.fade && f.exposeT > 0 : R.mode === 'gift' && this.shy && f.giftT <= 0 && t && t.giftT > 0 && d < 5);
+      if (slip && (!t || (t.state !== 'hurt' && t.state !== 'launch' && t.state !== 'down') || d > 3)) {
+        if (!t || d > 8) { const q = this.safe(-(f.z || 1) * this.str, (f.x || 1) * this.str); return this.out(q[0], q[1], b); } // 沒人追就繞著場地走，等自己消失
+        const m = this.to(t.x, t.z), q = this.safe(-m[0] - m[1] * this.str * 0.5, -m[1] + m[0] * this.str * 0.5); if (this.dev < 1.5) return this.out(q[0], q[1], b);
       }
       if (t && !want) {
         const far = f.def.range > 4, rg = f.def.range;

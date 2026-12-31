@@ -5,6 +5,10 @@
   // n 人數、teams 是否分隊、time 秒數、g 選單分組、online 能不能連線玩
   // 感染模式的數值：fp 首位感染者的力量隨同伴人數下降，a 開頭是首位滿力時，s 開頭是每少一個人類時倖存者的加成與回血
   SF.INF = { fp: [1, 0.55, 0.23, 0.08, 0], hp: 0.74, dmg: 0.84, ahp: 2.8, admg: 1.45, sd: 0.11, sf: 0.1, sh: 0.3, wait: 200 };
+  // 搶禮物：有禮物和沒禮物時的 [傷害, 擊退] 倍率
+  SF.GIFT = { on: [2, 1.25], off: [0.2, 0.62] };
+  // 暗黑森林：從隱形狀態出手的第一下多打 mul 倍，至少多 min、最多多 max，加完不超過 cap（大招不會一下就把滿血的人打倒）；win 是出手後幾格內打中才算；show 是出手後現形幾格，附近 run 公尺內沒人又在跑的話，現形的時間減半
+  SF.DARK = { mul: 2.5, min: 150, max: 300, cap: 460, win: 90, show: 100, run: 3 };
   SF.MODES = [
     { id: 'ffa', g: 0, name: lo('Free-for-all', '四人亂鬥'), sub: lo('Most knockouts in 2:30', '2 分 30 秒比擊倒數'), desc: lo('Four players, no friends. Knock others out more often than they knock you out.', '四個人各打各的，擊倒最多的人獲勝。'), n: 4, teams: false, time: 150, online: 1, color: 0xff8a3d },
     { id: 'zone', g: 0, name: lo('Star Core', '星核爭奪'), sub: lo('3 on 3, hold the middle', '3 對 3 搶佔中央'), desc: lo('Hold the wide ring to fill your bar. With both teams inside, the bigger group still gains at half speed.', '佔住大圈累積進度，先到 100% 獲勝。兩隊都在圈內時，人多的一方仍能以一半速度前進。'), n: 6, teams: true, time: 180, online: 1, color: 0x4dd6ff },
@@ -14,8 +18,8 @@
     { id: 'king', g: 1, name: lo('King Hunt', '國王模式'), sub: lo('Beat the king to be the king', '打倒國王就換你當'), desc: lo('The king is far stronger. Whoever beats him takes the crown at full health. Longest reign wins.', '國王能力大幅提升，打倒他的人成為新國王並補滿體力。當國王最久的人獲勝。'), n: 5, teams: false, time: 150, online: 1, color: 0xffc933 },
     { id: 'infect', g: 1, name: lo('Outbreak', '感染模式'), sub: lo('Survive for two minutes', '撐過兩分鐘'), desc: lo('The first infected is a giant who shrugs off mobs, but shrinks as others turn. Fewer survivors means stronger survivors.', '首位感染者又大又強，被圍毆會狂暴，同伴變多後慢慢變弱。人類越少，剩下的人就越強。'), n: 6, teams: true, time: 120, online: 1, color: 0x7bd14b },
     { id: 'flag', g: 1, name: lo('Flag Run', '搶旗模式'), sub: lo('3 on 3, first to three flags', '3 對 3，先搶三面旗'), desc: lo('Carry their flag to your base. Carriers are slow, so pass it with the item button.', '把對方的旗帶回自己基地。拿旗的人走得很慢，按道具鍵可以傳給隊友。'), n: 6, teams: true, time: 180, online: 1, color: 0x3a86ff },
-    { id: 'dark', g: 2, name: lo('Dark Forest', '暗黑森林'), sub: lo('Everyone is invisible', '所有人都隱形'), desc: lo('Only faint footprints give you away. Attacking shows you for a few seconds.', '只看得到淡淡的腳印。攻擊或放技能會現形，幾秒後又消失。'), n: 4, teams: false, time: 150, online: 1, color: 0x3b4a6b },
-    { id: 'gift', g: 2, name: lo('Gift Rush', '搶禮物'), sub: lo('No gift, no damage', '沒禮物就打不痛'), desc: lo('All damage is very low until you catch a gift from the sky.', '所有傷害都很低，搶到空投禮物的人才能暫時恢復全力。'), n: 4, teams: false, time: 150, online: 1, color: 0xff5fa2 },
+    { id: 'dark', g: 2, name: lo('Dark Forest', '暗黑森林'), sub: lo('Hide, ambush, run', '躲起來偷襲，打完就跑'), desc: lo('Your first hit out of hiding deals huge damage, then everyone sees you. Run clear to vanish and strike again.', '從隱形中打出的第一下傷害極高，但出手就會現形。跑遠一點很快又會消失，再偷襲一次。'), n: 4, teams: false, time: 150, online: 1, color: 0x3b4a6b },
+    { id: 'gift', g: 2, name: lo('Gift Rush', '搶禮物'), sub: lo('A gift doubles your damage', '有禮物傷害加倍'), desc: lo('Catch a gift from the sky for ten seconds of double damage. Without one, your hits barely hurt.', '搶到空投的禮物，十秒內傷害加倍。沒有禮物時，打人幾乎不痛。'), n: 4, teams: false, time: 150, online: 1, color: 0xff5fa2 },
     { id: 'moon', g: 2, name: lo('Low Gravity', '失重模式'), sub: lo('Jump high, hit in the air', '跳很高，在空中打'), desc: lo('Huge jumps. Keep swinging in the air, one hit at a time. Air attacks and air skills hit 60% harder.', '跳躍大幅提升，在空中可以一次一次地出手，空中攻擊和技能傷害多六成。'), n: 4, teams: false, time: 150, online: 1, color: 0xb9a7ff },
     { id: 'spin', g: 2, name: lo('Roulette Brawl', '隨機亂鬥'), sub: lo('New fighter every 30 seconds', '每 30 秒換角色'), desc: lo('No picking. A wheel gives everyone a new fighter every 30 seconds.', '不能選角，每 30 秒轉盤幫所有人換一個新角色。'), n: 4, teams: false, time: 150, online: 1, nopick: 1, color: 0x2ec4b6 },
     { id: 'tower', g: 3, name: lo('Skyward Tower', '登天塔'), sub: lo('Eight floors, pick your upgrades', '八層挑戰，自選強化'), desc: lo('One life, all the way up.', '只有一條命往上打。'), n: 1, teams: true, time: 0, color: 0xd9a441 },
@@ -60,7 +64,7 @@
     }
     else if (o.mode === 'moon') { R.grav = 0.42; R.airMulti = 1; R.dmgOut = (a, v, h, air) => (air || (a && !a.ground && h.far) ? 1.6 : 0.85); brawl(); }
     else if (o.mode === 'gift') {
-      R.dmgOut = (a) => (a.giftT > 0 ? 1.15 : 0.28); R.kbOut = (a) => (a.giftT > 0 ? 1.1 : 0.72); brawl(); const t0 = R.tick; R.next = 240;
+      const G = SF.GIFT; R.dmgOut = (a) => (a.giftT > 0 ? G.on : G.off)[0]; R.kbOut = (a) => (a.giftT > 0 ? G.on : G.off)[1]; brawl(); const t0 = R.tick; R.next = 240;
       R.tick = () => { t0(); if (R.over) return; if (--R.next <= 0) { R.next = 520 + w.rng() * 160; const D = w.stage.drops, q = D && w.rng.pick(D.filter((p) => p !== R.lastD)), s = D ? { x: q[0], y: w.ter.top(q[0], q[1]), z: q[1] } : spot(0, 0, 0, 9); R.lastD = q; if (s && R.loot.length < 2) { drop('gift', s.x, s.y + 13, s.z, { slow: 1, life: 1300 }); w.emit('warn', { text: lo('A gift is coming down', '禮物空投來了'), kind: 'gift' }); } } lootTick((f) => { f.giftT = 600; w.emit('gift', { f, x: f.x, y: f.y + 1, z: f.z }); }); };
       R.goal = (f) => { const q = f.giftT > 120 ? null : near(f, R.loot, 14); return q ? [q.x, q.z, 0.2] : null; };
     } else if (o.mode === 'spin') {

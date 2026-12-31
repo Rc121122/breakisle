@@ -18,6 +18,7 @@
 - 1.10.8（2026-12-31）：只改文字。標題的島數用 `SF.STAGES.length` 算；登天塔過關畫面寫的回復量要跟 `g.finish` 一樣（五成）；`src/index.html` 和安裝說明檔的模式數、地圖數是手寫的，加模式或地圖時要一起改。
 - 1.10.5（2026-12-30）：效能。數字、測法和沒留下的改動在 `design/performance.md`，量測工具在 `tools/bench/`。`src/15z-ready.js` 在倒數時把著色器、動作、小地圖準備好；打到一半才會出現的新材質要加進它的 `samples()`，不然會卡一下。不動的介面零件用 `G.keep(key, …)` 畫一次再貼，key 要包含所有會影響外觀的東西。
 - 1.10.9（2026-12-31）：拿掉 1.10.6 到 1.10.8 的新光影（`V.LK`、`g.look`、`sway`、`MAT` 都不在了，紀錄在 `design/performance.md`），畫面回到 1.10.5 的樣子。十個角色換成新的走、跑、煞車、受擊、倒地和起身動作，播放和銜接在 `12-anim.js`，倒地時背要貼地靠 `15-view.js` 給的 `v.an.gy`。改了動作後跑 `tools/motioncheck.js`、`tools/snapcheck.js`、`tools/jumpcheck.js`、`tools/chaincheck.js`。
+- 1.10.10（2026-12-31）：搶禮物和暗黑森林的賭注變大。數值在 `06-rules.js` 的 `SF.GIFT`、`SF.DARK`，偷襲的狀態是 `f.amb`（`05-world.js`），電腦的打完就跑和避開帶禮物的人在 `07-ai.js` 的 `slip`。畫面：`tag: 'amb'`（`15-view.js`）、對手頭上的 x2（`15x-kit.js`）。測試：`node tools/stakes.js`。
 - 電腦玩家：`tools/jitter.js`（量原地來回抖動、頂著牆走和發呆的時間，並指出是 `src/07-ai.js` 的哪一行決定的）。改電腦行為或加會動的地形之後要跑，跳針應該低於每分鐘 0.1 秒。
 - 記憶體（2026-12-27，v1.9.1）：手機記憶體不夠會把畫面資源收走。`node --expose-gc tools/memtest.js`（需要 `xvfb-run -a`）連打好幾場，每場結算的總量不能一直往上；`tools/soundmem.js` 量換歌時的聲音；`tools/losttest.js` 把資源收走再還回來，前後畫面要一樣。
 - 新的東西丟掉時要記得：燈光的陰影貼圖（`light.dispose()`）、自己開的貼圖和緩衝。貼圖一律用 `V.tex(寬, 高, 畫法)`，資源收走後才能重畫。畫面一律經過 `g.post`，螢幕那層沒有多重取樣。
